@@ -35,12 +35,15 @@ with tempfile.TemporaryDirectory() as d:
     (main/'assets').mkdir()
     (main/'assets/app.js').write_text('"/embed/";"embed-frame"')
     run('install')
-    assert not (main/'rxfa-embed.js').exists()
-    assert (main/'index.html').read_text()==sample
+    nav.write_text(json.dumps([other,runpy.run_path('setup.py')['PREVIOUS']]))
+    (main/'index.html').write_text((main/'index.html').read_text().replace('?v=062',''))
+    run('install')
+    assert (main/'rxfa-embed.js').is_symlink()
+    assert (main/'index.html').read_text().count('rxfa-embed.js?v=062')==1
     assert not (main/'rxfa-launcher.js').exists()
     assert all((root/'rxfa.html').resolve()==Path('web/index.html').resolve() for root in [main,voyager,fluidd])
     items=json.loads(nav.read_text())
-    assert len(items)==2 and items[0]==other and items[1]['target']=='embed' and items[1]['title']=='Filament Autoloader'
+    assert len(items)==2 and items[0]==other and items[1]['target']=='_self' and items[1]['href']=='/?rxfa-panel=1' and items[1]['title']=='Filament Autoloader'
     for root in [voyager,fluidd]:
         assert (root/'index.html').read_text().count('rxfa-launcher.js')==1
     run('remove')

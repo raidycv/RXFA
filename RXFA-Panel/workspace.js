@@ -1,5 +1,5 @@
 function compatibility(text){
- if(!text)return 'RXFA 0.6.1 · Demo settings';
+ if(!text)return 'RXFA 0.6.2 · Demo settings';
  const version=text.match(/^variable_panel_api:\s*(\d+)\s*$/m);
  if(/^variable_panel_api\b/im.test(text)&&version?.[1]!=='5')throw Error('Unsupported RXFA panel API. Check the configuration version.');
  if(version&&!/^\[gcode_macro RXFA_SERVICE\]/im.test(text))throw Error('Incomplete API 5 configuration. Missing RXFA_SERVICE.');

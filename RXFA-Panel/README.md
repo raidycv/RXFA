@@ -1,6 +1,6 @@
-# RXFA Control Panel · v0.6.1 beta
+# RXFA Control Panel · v0.6.2 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.1.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.2.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 ## Installation
 
@@ -50,7 +50,15 @@ Open **Filament Autoloader** from the menu or floating button, or visit `http://
 
 ### Mainsail
 
-Select **Filament Autoloader** beside the RX icon. The panel opens inside Mainsail. The direct `/rxfa.html` address is still a standalone page. After upgrading from v0.6, rerun setup and hard-refresh the original Mainsail tab. Setup migrates the old entry in `~/printer_data/config/.theme/navi.json` and preserves other entries. Older builds use a compatibility script in the dashboard web root. Rerun setup if a dashboard upgrade removes it.
+Select **Filament Autoloader** in the Mainsail sidebar. The installer adds a script to Mainsail and updates only the RXFA entry in `~/printer_data/config/.theme/navi.json`. Keep the checkout in place.
+
+**Upgrading from 0.6 or 0.6.1?** After updating in Moonraker, run the following once to migrate the sidebar.
+
+```bash
+python3 ~/RXFA/RXFA-Panel/setup.py install --ui mainsail
+```
+
+Hard-refresh the original Mainsail dashboard. The standalone `/rxfa.html` page has no sidebar. If a Mainsail update replaces its index, rerun the command above.
 
 Specify `--ui mainsail --root "$HOME/mainsail" --config "$HOME/printer_data/config"` to override the paths. For Fluidd use `--ui fluidd`.
 
