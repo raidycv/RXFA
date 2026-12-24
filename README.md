@@ -1,0 +1,41 @@
+# RXFA · RX Filament Autoloader
+
+**[▶ Watch it work on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Print on MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Hardware checklist](Hardware/README.md) &nbsp; · &nbsp; [Klipper setup](Klipper/)
+
+[<img src="Media/Feeder.png" alt="The blue RXFA mounted beside the printer, with the filament inlet on the left" width="310">](https://www.youtube.com/shorts/GogxG9mgiCw)
+
+I built RXFA because I got tired of pushing filament through two meters of PTFE tubing every time I changed a spool. 😂
+
+Slide the filament into the inlet and the sensor triggers the servo. The carriage closes, the BMG gears feed the filament to the toolhead, and the carriage opens again. During printing, the toolhead extruder pulls the filament freely.
+
+I use RXFA on three of my DIY printers. If you’ve built my [RX Toolhead](https://makerworld.com/en/models/2816460-rx-toolhead-v5-5-using-bambu-h2s-a1-gear-hotend#profileId-3135684), you’ll recognize the blue and black!
+
+[Feed cycle animation](Media/Feed-cycle.mp4) · [Interactive 3D model](Media/Interactive.html) · [Offline checklist](docs/index.html)  
+Download the HTML files and open them in your browser.
+
+## Choose your build
+
+![Standard and Simplified assemblies](Media/Versions.png)
+
+| | Standard | Simplified |
+|---|---|---|
+| Servo | 17 g digital | MG90S metal gear |
+| Carriage | Two self-lubricating SF-1 bushings, 5 × 7 × 10 mm | Printed bores slide directly on the rods |
+| Servo mounting | Two M3 × 10 mm countersunk screws | Two M2 screws sized to fit |
+| Parts | [Standard BOM](Hardware/README.md#standard) | [Simplified BOM](Hardware/README.md#simplified) |
+| Files | [STL](STL/Standard/) · [CAD](CAD/Standard/) | [STL](STL/Simplified/) · [CAD](CAD/Simplified/) |
+| Assembly | [Standard guide](Assembly/Standard/) | [Simplified guide](Assembly/Simplified/) |
+
+Both builds use two 5 × 45 mm smooth rods. Keep the frame, carriage, crank and link from the same version together.
+
+## Before you start
+
+1. Check the fit of the 6 mm crank bearing against the slotted link. Read the clearance notes in your guide before choosing between the regular link and the optional trial part.
+2. **Twist the spring into the main frame before installing the carriage.** It should stay in place when you let go.
+3. Check the full stroke by hand with power off. Set up the [Klipper configuration](Klipper/) for your pins, servo travel and tube length before loading filament.
+
+## Share your build
+
+Show me how you mounted yours! Post a make on [MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) or open an issue with your build version, photos and feedback.
+
+**RAIDY · RX Projects** · [License](LICENSE) · [Changelog](CHANGELOG.md)
