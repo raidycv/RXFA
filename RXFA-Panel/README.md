@@ -1,6 +1,6 @@
-# RXFA Control Panel · v0.6.2 beta
+# RXFA Control Panel · v0.6.3 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.2.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.3.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 ## Installation
 
@@ -22,7 +22,7 @@ git pull --ff-only &&
 python3 RXFA-Panel/setup.py install
 ```
 
-Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Review both files and restart Klipper when idle with the mechanism clear. Select **Connect printer**.
+Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Review both files and restart Klipper when idle with the mechanism clear. The installed panel reads Moonraker automatically. Check the hostname and sensor readings before moving filament.
 
 [Voyager UI](README.md#voyager-ui) · [Klipper setup](PINS.md) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](UNINSTALL.md)
 
@@ -70,7 +70,7 @@ Run as the dashboard owner. Keep the checkout in place. The dashboard web server
 
 ## Getting started with 0.6
 
-Open **web/index.html** to try Calibration, Maintenance and Diagnostics offline. The panel starts in demo mode. For the calibration demo, enter maintenance, toggle entry to Clear, toggle the toolhead twice, then follow the checks. A staged demo load needs Simulate heat and Finish load. Demo values and diagnostics stay separate from live data.
+Open **web/index.html** to try Calibration, Maintenance and Diagnostics offline. Only an offline file opens in demo mode. A printer-hosted panel stays locked if live status is unavailable. For the calibration demo, enter maintenance, toggle entry to Clear, toggle the toolhead twice, then follow the checks. A staged demo load needs Simulate heat and Finish load. Demo values and diagnostics stay separate from live data.
 
 **Hardware testing is pending.** The web interface alone cannot add firmware controls. Review the included **examples/RXFA.cfg** against your actual wiring, driver settings, endstop polarity and servo limits. The panel checks for API 5. Older configurations can use the original controls but cannot use manual service or firmware counters. Pin setup preserves existing macros when editing a previously installed configuration.
 

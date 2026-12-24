@@ -1,0 +1,27 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync('web/index.html','utf8'),ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+const element=()=>({innerText:'Load',style:{},classList:{toggle(){}},children:[],append(){},prepend(){},replaceChildren(){},setAttribute(){},showModal(){this.returnValue='ok';this.onclose()}});
+const els=Object.fromEntries(ids.map(i=>[i,element()]));
+let queue=[],calls=[],sample;
+const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'http:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
+vm.createContext(env);const run=s=>vm.runInContext(s,env);
+sample={'gcode_macro _AUTOLOADER':{active:0,load_speed:80,max_travel:620,retry_count:0,retry_limit:4},extruder:{temperature:200,target:205,can_extrude:true},pause_resume:{is_paused:false},print_stats:{state:'standby'},virtual_sdcard:{is_active:false},webhooks:{state:'ready'},'filament_switch_sensor loader_entry':{enabled:true,filament_detected:true},'filament_switch_sensor material_0':{enabled:true,filament_detected:false}};
+run(html.split('<script>')[1].split('</script>')[0]);
+(async()=>{
+ assert(els.load.disabled && els.scenario.hidden);
+ await new Promise(setImmediate);
+ assert.equal(els.badge.textContent,'Connected');
+ assert(!els.load.disabled && els.mode.hidden);
+ run('demo()');assert(run('live'));
+ const good=env.fetch;
+ env.fetch=async()=>{throw Error('offline')};
+ await run('poll()');
+ assert.equal(els.badge.textContent,'Disconnected');
+ assert(els.load.disabled && els.unload.disabled && els.scenario.hidden);
+ assert(!els.mode.hidden && !els.installGuide.hidden && run('live && !data'));
+ env.fetch=good;
+ await els.mode.onclick();
+ assert.equal(els.badge.textContent,'Connected');
+ assert(calls.length===2 && calls.every(([url,opt])=>!opt.method||opt.method==='GET'));
+ console.log('PASS live startup, connection loss, lockout and read-only retry');
+})().catch(e=>{console.error(e);process.exitCode=1});

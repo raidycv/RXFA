@@ -32,14 +32,19 @@ with tempfile.TemporaryDirectory() as d:
     run('install')
     assert (main/'index.html').read_text().count('rxfa-embed.js')==1
     assert (main/'rxfa-embed.js').is_symlink()
+    nav.write_text(json.dumps([other,runpy.run_path('setup.py')['LEGACY']]))
+    (main/'index.html').write_text((main/'index.html').read_text().replace('?v=063','?v=062'))
+    run('install')
+    assert json.loads(nav.read_text())==[other,runpy.run_path('setup.py')['ENTRY']]
+    assert (main/'index.html').read_text().count('rxfa-embed.js?v=063')==1
     (main/'assets').mkdir()
     (main/'assets/app.js').write_text('"/embed/";"embed-frame"')
     run('install')
     nav.write_text(json.dumps([other,runpy.run_path('setup.py')['PREVIOUS']]))
-    (main/'index.html').write_text((main/'index.html').read_text().replace('?v=062',''))
+    (main/'index.html').write_text((main/'index.html').read_text().replace('?v=063',''))
     run('install')
     assert (main/'rxfa-embed.js').is_symlink()
-    assert (main/'index.html').read_text().count('rxfa-embed.js?v=062')==1
+    assert (main/'index.html').read_text().count('rxfa-embed.js?v=063')==1
     assert not (main/'rxfa-launcher.js').exists()
     assert all((root/'rxfa.html').resolve()==Path('web/index.html').resolve() for root in [main,voyager,fluidd])
     items=json.loads(nav.read_text())

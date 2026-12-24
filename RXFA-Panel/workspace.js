@@ -1,5 +1,5 @@
 function compatibility(text){
- if(!text)return 'RXFA 0.6.2 · Demo settings';
+ if(!text)return 'RXFA 0.6.3 · Demo settings';
  const version=text.match(/^variable_panel_api:\s*(\d+)\s*$/m);
  if(/^variable_panel_api\b/im.test(text)&&version?.[1]!=='5')throw Error('Unsupported RXFA panel API. Check the configuration version.');
  if(version&&!/^\[gcode_macro RXFA_SERVICE\]/im.test(text))throw Error('Incomplete API 5 configuration. Missing RXFA_SERVICE.');
@@ -72,11 +72,11 @@ function showStats(){
  put('meanTime',ok&&s.timed?(s.seconds/s.timed).toFixed(1)+' s':'—');
  put('travelTotal',ok?(s.feed_mm/1000).toFixed(3)+' m':'—');
  put('scope',!live?'Demo · this browser':ok?'Printer · since Klipper start':'Waiting for API 5');
- put('metricNote','Travel sums commanded feeder distances. Early endstop triggers or slip can reduce actual travel. Average includes heat and staging waits for '+s.timed+' loads observed in this browser. Demo scenarios count as simulations.');
+ put('metricNote','Travel sums commanded feeder distances. Early endstop triggers or slip can reduce actual travel. Average includes heat and staging waits for '+s.timed+' loads observed in this browser. '+(live?'':'Demo scenarios count as simulations.'));
  put('issues',s.errors.map(x=>new Date(x.at).toLocaleString()+'   ·   '+x.msg+'\n'+x.tip).join('\n\n')||'No issues recorded in this browser.')
 }
 const lessons=[
- ['Verify connection','For a real installation, connect to Moonraker above and check the hostname. Start with an empty toolhead and an idle printer. Enter maintenance to suspend automatic loading.'],
+ ['Verify connection','Check the connected Moonraker hostname above. Start with an empty toolhead and an idle printer. Enter maintenance to suspend automatic loading.'],
  ['Check both sensors','With maintenance active, operate each switch separately using a short scrap of filament. Confirm both Detected and Clear for each switch, then remove the scrap. In demo, use the toggle buttons.'],
  ['Test the servo','Disconnect the linkage for the first test. Engage, then release the servo. Check for binding and verify the open and closed positions before reconnecting.'],
  ['Check direction','Keep both sensors clear. Engage the servo, feed 1 mm at low speed and check that the gears turn toward the toolhead. Release and exit maintenance. If reversed, correct direction in Pin setup before continuing.'],
@@ -125,7 +125,7 @@ const operations={arm:'ENTER',leave:'EXIT',engage:'GRIP',release:'RELEASE',forwa
 function refreshWork(){
  observe();
  const d=data,armed=d?.service;
- $('installGuide').hidden=!['http:','https:'].includes(globalThis.location?.protocol)||!!(live&&d);
+ $('installGuide').hidden=!['http:','https:'].includes(globalThis.location?.protocol)||connecting||pending||!!(live&&d);
  $('configureRX').disabled=pending||writing;
  put('setupReason',live?'Printer setup · Check configuration and sensors':'First installation? Verify pins and add the RXFA macros.');
  for(const id of ['overview','manual','guide','historyPage'])$(id).setAttribute('aria-pressed',String(id===view));

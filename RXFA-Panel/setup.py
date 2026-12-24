@@ -14,7 +14,7 @@ LEGACY = dict(title='RXFA', href='/rxfa.html', target='_blank', position=96,
 PREVIOUS = dict(LEGACY, title='Filament Autoloader', target='embed')
 ENTRY = dict(PREVIOUS, href='/?rxfa-panel=1', target='_self')
 PREVIOUS_TAG = b'<script defer src="/rxfa-embed.js"></script>'
-COMPAT = b'<script defer src="/rxfa-embed.js?v=062"></script>'
+TAG_062 = b'<script defer src="/rxfa-embed.js?v=062"></script>'
 
 OLD = {'rxfa.html': {'9a2724b1caf58a758fcc9994fe5838bb36fad71e1fed7151d5e11e877fe89554',
                      '6cc069453ef0580e5c5db792684947b616dfd4c082f3a655ca0ccaac9a2c8931'},
@@ -24,14 +24,16 @@ def require(ok, msg):
     if not ok:
         raise SystemExit(msg)
 
+COMPAT = TAG_062.replace(b'062', b'063')
+
 def plan_ui(root, native, remove, config):
     root = root.resolve()
     idx = root/'index.html'
     require(idx.is_file() and not idx.is_symlink() and root != BASE/'web', 'Check dashboard root '+str(root))
     html = idx.read_bytes()
     require(html.count(b'rxfa-launcher') == html.count(TAG) <= 1, 'Custom RXFA tag in '+str(idx))
-    require(html.count(b'rxfa-embed') == html.count(COMPAT) + html.count(PREVIOUS_TAG) <= 1, 'Custom embed tag in '+str(idx))
-    new = html.replace(TAG, b'').replace(COMPAT, b'').replace(PREVIOUS_TAG, b'')
+    require(html.count(b'rxfa-embed') == html.count(COMPAT) + html.count(TAG_062) + html.count(PREVIOUS_TAG) <= 1, 'Custom embed tag in '+str(idx))
+    new = html.replace(TAG, b'').replace(COMPAT, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
     use_compat = native and not remove
     if not remove and (not native or use_compat):
         pos = new.lower().rfind(b'</body>')

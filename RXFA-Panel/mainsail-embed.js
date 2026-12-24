@@ -4,11 +4,12 @@
   const style = document.createElement('style');
   style.id = 'rxfa-dock-style';
   style.textContent = `
-    #rxfa-dock {display:block;width:100%;border:0;background:#0d0f12}
+    #rxfa-dock {display:block;box-sizing:border-box;width:100%;max-width:100%;border:0;background:#0d0f12}
     [data-rxfa-page] {display:none!important}
     [data-rxfa-current] {background:rgba(128,128,128,.23)!important;box-shadow:inset -3px 0 #f44942}
     @media (min-width:700px) {
-      #content[data-rxfa-open] {padding-left:var(--rxfa-width)!important}
+      [data-rxfa-open] > .v-main__wrap {min-width:0;width:100%}
+      [data-rxfa-open] {box-sizing:border-box;min-width:0;padding-left:var(--rxfa-width)!important}
       .v-navigation-drawer[data-rxfa-drawer] {transform:translateX(0)!important;visibility:visible!important}
     }`;
   document.head.append(style);
@@ -18,6 +19,8 @@
     const {frame,main,drawer}=state;
     const width = drawer.offsetWidth || 0;
     main.style.setProperty('--rxfa-width', width+'px');
+    const reserved = window.innerWidth >= 700 ? width : 0;
+    frame.style.width = Math.max(1, document.documentElement.clientWidth - reserved)+'px';
     const top = frame.getBoundingClientRect().top + window.scrollY;
     frame.style.height = Math.max(1,window.innerHeight-top)+'px';
   }
@@ -42,7 +45,7 @@
     const frame=document.createElement('iframe');
     frame.id='rxfa-dock';
     frame.title='Filament Autoloader';
-    frame.src='/rxfa.html';
+    frame.src='/rxfa.html?v=063';
     const observer=new ResizeObserver(resize);
     state={frame,main,page,drawer,link,observer,scroll:window.scrollY};
     link.setAttribute('data-rxfa-current','');
@@ -62,7 +65,7 @@
   }
   window.addEventListener('click',event=>{
     const link=event.target.closest?.('a[href]');
-    const drawer=link?.closest('.v-navigation-drawer,nav,aside');
+    const drawer=link?.closest('.v-navigation-drawer') || link?.closest('nav,aside');
     if (!drawer || event.button!==0) return;
     if (!isPanel(link)) {close();return}
     event.preventDefault();

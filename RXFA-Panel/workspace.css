@@ -40,3 +40,32 @@ h3{font-size:15px}
 #configureRX{background:#21436a;color:#eef7ff;border-color:#376797;padding:7px 12px}
 #msg{font-size:14px;overflow-wrap:anywhere}
 @media(max-width:600px){#pages button{font-size:12px}header img{width:76px}header>div{gap:5px}#settings #actions button{font-size:12px;padding:8px}#pinOpen,#openSet,#mode{font-size:12px;padding:6px}}
+/* Use the available Mainsail content width, including tablet split views. */
+html,body,main,article,section,.controls,.path,.row,.lower>*{min-width:0}
+#intro,#foot{flex-wrap:wrap}
+#subtitle,#printer,#hint,#msg,#foot p{overflow-wrap:anywhere}
+header>div>.row{min-width:0}
+#badge{white-space:nowrap}
+#homeView article:not(.lower){grid-template-columns:minmax(0,1.95fr) minmax(260px,1fr)}
+#homeView .lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr)}
+#homeView .schematic svg{height:auto}
+@media(max-width:960px){
+ #homeView article{gap:12px}
+ #homeView .controls{padding:14px;gap:10px}
+ .sensor{padding:0 9px}
+ .sensor small{font-size:11px}
+ .sensor b{font-size:13px}
+ #homeView .lower section{padding:14px}
+ header img{width:84px}
+}
+@media(max-width:735px){
+ #homeView article:not(.lower){grid-template-columns:minmax(0,1fr)}
+ #homeView .lower{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #homeView .lower section:last-child{grid-column:1/-1}
+}
+@media(max-width:420px){
+ #homeView .lower{grid-template-columns:1fr}
+ #pages{flex-wrap:wrap}
+ .sensors{padding:12px 0}
+ .sensor{padding:0 5px;overflow-wrap:anywhere}
+}

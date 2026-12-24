@@ -3,7 +3,7 @@ const html=fs.readFileSync('web/index.html','utf8'),ids=[...html.matchAll(/ id="
 const element=()=>({innerText:'Load',style:{},classList:{toggle(){}},children:[],append(){},prepend(){},replaceChildren(){},setAttribute(){},showModal(){this.returnValue='ok';this.onclose()}});
 const els=Object.fromEntries(ids.map(i=>[i,element()]));
 let queue=[],calls=[],sample;
-const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'http:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
+const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'file:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
 function flush(){while(queue.length)queue.shift()()}

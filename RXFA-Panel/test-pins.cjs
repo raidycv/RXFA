@@ -4,7 +4,7 @@ const el=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],el()]));
 const files={},calls=[],conf={mcu:{},'mcu EBB36':{},respond:{},pause_resume:{},virtual_sdcard:{}};
 let active=false,change=false,bad=false;
-const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'http:',host:'test'},
+const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'file:',host:'test'},
  fetch:async(url,opt)=>{
   const ok=result=>({ok:true,json:async()=>({result})});
   if(url==='/printer/info')return ok({state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
@@ -62,7 +62,7 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  console.log('PASS nested extruder config, heater and thermistor preservation, duplicate and collision checks')
  for(const key of Object.keys(files))delete files[key];
  files['printer.cfg']=main;calls.length=0;bad=active=change=false;
- run("confirmAction=async()=>true;live=true;data=null;render()");
+ run("confirmAction=async()=>true;location.protocol='http:';live=true;data=null;render()");
  assert.equal(els.installGuide.hidden,false);
  assert(els.load.disabled);
  await els.configureRX.onclick();
