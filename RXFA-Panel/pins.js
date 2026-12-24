@@ -23,17 +23,67 @@ function validatePins(p){
   const id=canonical(v);ensure(!used.has(id),'Pin '+bare(v)+' is assigned to two different functions.');used.add(id)
  }
 }
+const switchPrefix='filament_switch_sensor ';
+function validSwitch(name){
+ return typeof name==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(name)&&name.toLowerCase()!=='loader_entry'
+}
+function linkedSwitch(src){
+ const lines=src.match(/^variable_tool_sensor:.*$/gm)||[];
+ if(!lines.length)return '';
+ const name=lines[0].match(/^variable_tool_sensor: '([\w-]+)'$/)?.[1];
+ ensure(lines.length===1&&validSwitch(name)&&!/^\[filament_switch_sensor material_0\]/mi.test(src),'Invalid RXFA sensor link.');
+ const refs=[...src.matchAll(/printer\['filament_switch_sensor ([^']+)'\]/g)].map(m=>m[1]).filter(n=>n!=='loader_entry');
+ ensure(refs.length&&refs.every(n=>n===name),'RXFA sensor and macro references disagree.');
+ return name
+}
+function linkSwitch(src,name){
+ ensure(validSwitch(name)&&!linkedSwitch(src),'Invalid switch selection.');
+ const start=src.indexOf('[filament_switch_sensor material_0]');
+ const end=src.indexOf('# ===',start);
+ ensure(start>=0&&end>start,'Missing stock toolhead switch.');
+ return (src.slice(0,start)+src.slice(end))
+  .replace('[gcode_macro _AUTOLOADER]',"[gcode_macro _AUTOLOADER]\nvariable_tool_sensor: '"+name+"'")
+  .replaceAll('filament_switch_sensor material_0',switchPrefix+name)
+  .replace('# Must match the material_0 switch pin and polarity below.','# Shared with the existing toolhead switch in the printer configuration.')
+  .replace('SENSOR=material_0','SENSOR='+name)
+}
+let selectedSwitch='';
+function setupSwitch(){
+ const picker=$('reuseTool'),input=boardInputs.feed.tool;
+ const saved=linkedSwitch(prx);
+ selectedSwitch=saved;
+ const conf=hardware?.conf||{};
+ const names=Object.keys(conf).filter(k=>k.startsWith(switchPrefix)&&validSwitch(k.slice(switchPrefix.length))&&typeof conf[k].switch_pin==='string').map(k=>k.slice(switchPrefix.length)).sort();
+ const fixed=!!hardware?.rx||!!saved;
+ $('sensorChoice').hidden=!saved&&(!hardware||fixed||!names.length);
+ input.readOnly=!!saved;
+ if($('sensorChoice').hidden)return;
+ presetOptions(picker,saved?[[saved,saved+' · existing switch']]:[['','Create new · material_0',names.includes('material_0')],...names.map(n=>[n,'Use existing · '+n])]);
+ picker.disabled=fixed;
+ picker.value=saved||(names.includes('material_0')?'material_0':'');
+ let manual=pinDraft.tool;
+ picker.onchange=()=>{
+  if(!selectedSwitch)manual=pinDraft.tool;
+  selectedSwitch=picker.value;
+  input.readOnly=!!selectedSwitch;
+  input.value=selectedSwitch?(hardware?conf[switchPrefix+selectedSwitch]?.switch_pin||'':pinDraft.tool):manual;
+  put('sensorNote',selectedSwitch?'Uses the same pin for the feeder stop. Existing runout settings stay in place.':'Enter the pin for a new toolhead switch.');
+  input.oninput()
+ };
+ picker.onchange()
+}
 function rxPins(src,vals){
  if(vals)validatePins(vals);
  const prev=vals?rxPins(src).pins:null;
  parseConfig(src);
+ const links=linkedSwitch(src)?pinLinks.filter(([,section])=>section!==switchPrefix+'material_0'):pinLinks;
  let sec='',seen=new Set(),pins={};
  const lines=src.split('\n').map(l=>{
   const h=l.match(/^\s*\[([^\]]+)\]/);
   if(h){sec=h[1].trim().toLowerCase();return l}
   const m=l.match(/^([ \t]*)(\w+)([ \t]*[:=][ \t]*)([^#;\r]*?)([ \t]*(?:[#;].*)?\r?)$/);
   if(!m)return l;
-  const rule=pinLinks.find(([,s,key])=>s===sec&&key===m[2].toLowerCase());if(!rule)return l;
+  const rule=links.find(([,s,key])=>s===sec&&key===m[2].toLowerCase());if(!rule)return l;
   const [k]=rule,id=sec+'/'+m[2].toLowerCase();
   ensure(!seen.has(id),'Duplicate pin field '+id);seen.add(id);
   if(k in pins)ensure(pins[k]===m[4],'Mismatched '+k+' sensor definitions. Resolve them first.');
@@ -41,7 +91,7 @@ function rxPins(src,vals){
   const value=vals?(k==='shared'?bare(vals.tool)+', '+bare(vals.entry):vals[k]):m[4];
   return !vals||k==='shared'&&bare(vals.entry)===bare(prev.entry)&&bare(vals.tool)===bare(prev.tool)?l:m[1]+m[2]+m[3]+value+m[5]
  });
- ensure(seen.size===pinLinks.length,'Expected the RXFA TMC2209 pin layout and its own duplicate_pin_override.');
+ ensure(seen.size===links.length,'Expected the RXFA TMC2209 pin layout and its own duplicate_pin_override.');
  const shared=pins.shared.split(',').map(x=>x.trim()).sort();
  ensure(JSON.stringify(shared)===JSON.stringify([bare(pins.tool),bare(pins.entry)].sort()),'The override list contains other pins. Merge it manually before installing.');
  delete pins.shared;
@@ -90,7 +140,8 @@ const owned=new Set([...templateRX.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLo
 const samplePrinter='[include Eddy_Tap_EBB_Gen2.cfg]\n[include EBB36_GEN2.cfg]\n[include macros.cfg]\n';
 let openedRX=false;
 let pmain=samplePrinter,prx=templateRX,hardware=null,localMain=false,choosing='',writing=false,pinDraft={},finished=false;
-function pinGuard(conf,p,existing){
+function pinGuard(conf,p,existing,sensor=''){
+ if(sensor)ensure(validSwitch(sensor)&&conf[switchPrefix+sensor]?.switch_pin===p.tool,'Toolhead switch missing or changed. Read printer again.');
  const loaded=Object.keys(conf).some(s=>s.toLowerCase()==='gcode_macro _autoloader');
  ensure(!loaded||existing,'Another RXFA configuration is already active. Resolve its location first.');
  const resolve=resolveBoardPins(conf);
@@ -101,10 +152,11 @@ function pinGuard(conf,p,existing){
  }
  for(const [section,options] of Object.entries(conf)){
   const name=section.toLowerCase();
-  if(owned.has(name)){
+  if(owned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
    ensure(existing&&loaded,'Conflicting Klipper section ['+section+']. Resolve it first.');continue
   }
   for(const [k,v] of Object.entries(options)){
+   if(sensor&&section===switchPrefix+sensor&&k==='switch_pin')continue;
    if(!/(^|_)pins?$/.test(k))continue;
    for(const item of String(v).split(','))ensure(!used.has(resolve(item)),'Pin already used by ['+section+'] '+k+'.')
   }
@@ -129,20 +181,24 @@ async function getExisting(){
  const main=await getFile('printer.cfg'),rx=found.length?await getFile(configName):null;
  return {main,rx}
 }
-function makePlan(main,rx,p){
+function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):''){
  const plan=includePlan(main),src=rx??templateRX;
  validatePins(p);
- const out=rxPins(src,p).text;
+ if(rx)ensure(sensor===linkedSwitch(rx),'Existing RXFA sensor definition must be preserved.');
+ let out=rxPins(src,p).text;
+ if(sensor&&!rx)out=linkSwitch(out,sensor);
+ ensure(linkedSwitch(out)===sensor&&rxPins(out).pins.tool===p.tool,'Check toolhead switch mapping.');
  const pinChanges=rxPins(src).pins;
  const changes=Object.keys(p).filter(k=>p[k]!==pinChanges[k]).map(k=>wiringMap[k][0]+'  '+pinChanges[k]+' → '+p[k]);
- return {...plan,main,rx,out,p:{...p},changes,update:out!==rx}
+ if(sensor)changes.unshift('Reuse '+sensor+' · '+p.tool+' · keep existing runout settings');
+ return {...plan,main,rx,out,sensor,p:{...p},changes,update:out!==rx}
 }
 async function deploy(plan,id,report){
  const backups=[];
  async function checkCurrent(expected){
   const files=await getExisting();
   ensure(files.main===plan.main&&files.rx===expected,'Files changed. Read the printer again before installing.');
-  const conf=await beforeInstall();pinGuard(conf,plan.p,plan.rx!==null&&!plan.add);
+  const conf=await beforeInstall();pinGuard(conf,plan.p,plan.rx!==null&&!plan.add,plan.sensor);
   ensure(!document.hidden,'Keep the page open.')
  }
  await checkCurrent(plan.rx);
@@ -162,7 +218,7 @@ async function deploy(plan,id,report){
  return backups
 }
 function pinLock(v){
- $('pinSettings').disabled=v;$('feedPreset').inert=v;
+ $('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
  writing=v;
  for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
  for(const input of $('pinFields').querySelectorAll('input'))input.disabled=v
@@ -176,8 +232,8 @@ function previewPins(){
    put('pinPreview',includePlan(pmain).preview);
    put('pinError','Complete all seven pins before saving.');return
   }
-  const plan=makePlan(pmain,hardware?hardware.rx:prx,pinDraft);
-  if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add);
+  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch);
+  if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
   put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
   if(hardware&&!plan.update&&!plan.add)put('pinNote','RXFA.cfg and its include already exist. Verify the active printer, then restart Klipper when idle if the macros are missing.');
@@ -191,7 +247,7 @@ function showPins(){
  pinDraft=(hardware?hardware.rx:openedRX)?rxPins(prx).pins:Object.fromEntries(Object.keys(wiringMap).map(k=>[k,'']));
  boardInputs.feed={};$('ack').checked=false;
  put('pinSource',hardware?'Printer / '+location.host:'Offline / Pin setup');
- put('pinNote',hardware?(hardware.rx===null?'New installation. Choose a motor socket and enter your servo and sensor pins.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
+ put('pinNote',hardware?(hardware.rx===null?'New installation. Choose a motor socket and check the servo and switch pins.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
  $('inspect').hidden=!['http:','https:'].includes(location.protocol);
  $('choosePrinter').hidden=$('chooseRX').hidden=!!hardware;
  $('installPins').hidden=$('ackLabel').hidden=!hardware;
@@ -205,6 +261,7 @@ function showPins(){
   l.append(input);$('pinFields').append(l)
  }
  mountBoard('feed',pinDraft,hardware?.conf);
+ setupSwitch();
  previewPins()
 }
 $('pinSettings').onclick=()=>{
@@ -237,7 +294,7 @@ $('localPinFile').onchange=async()=>{
 function downloadConfig(name,text){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,prx,pinDraft).out);
+$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch).out);
 $('getMain').onclick=()=>downloadConfig('printer.cfg',includePlan(pmain).text);
 $('inspect').onclick=async()=>{
  if(writing||pending)return;
@@ -251,7 +308,7 @@ $('inspect').onclick=async()=>{
 };
 $('installPins').onclick=async()=>{
  if(writing||!hardware||finished||!$('ack').checked||pending)return;
- const plan=makePlan(hardware.main,hardware.rx,pinDraft);
+ const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch);
  if(!plan.update&&!plan.add)return;
  if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Restart manually after checking both files.','Install'))return;
  const id=Date.now();pinLock(true);

@@ -2,11 +2,19 @@
 
 The preview contains the original RXFA.cfg template. Open Pin setup in the header or in Settings. Save or undo numeric changes before opening the pin editor.
 
+## Reuse a toolhead switch
+
+On a new install, **Pin setup → Read printer** lists active Klipper filament switches under **Toolhead filament switch**. If `material_0` already exists it is preselected. Verify it is the actual toolhead switch. The pin field is read-only when linked.
+
+RXFA keeps the original section, including its runout and insertion commands. It uses the same pin and polarity for the feeder endstop and reads the selected switch in the macros and panel. Review existing actions before moving filament. The switch must be enabled. Motion sensors and the dedicated feeder entry switch are excluded.
+
+If no switch exists, enter the new toolhead pin to create `material_0`. Existing RXFA files retain their sensor definitions. An existing independent `duplicate_pin_override` section still requires manual integration.
+
 ## First installation
 
 1. Use the web installation instructions in README.md. The same printer address must proxy /printer/ and /server/ to the intended Moonraker. Keep access controls in place. The preview server and downloaded HTML have no printer attached.
 2. Back up your full printer configuration independently. Klipper should already be ready with pause_resume, virtual_sdcard, print_stats and respond configured. Check the RXFA example for supported manual stepper features, motor current, gearing, servo endpoints and RESUME integration. The installer does not change RESUME, driver type or hardware calibration. Set up your machine-specific RXFA.cfg offline first if the TMC2209 defaults are unsuitable.
-3. Select **Set up Klipper** or open **Pin setup → Read printer** **before** typing your pin names. Confirm the printer address. This can run before RXFA is loaded. It reads the config root printer.cfg and RXFA.cfg when present. New setups start with blank pin fields. Choose the exact [board revision and socket](BOARDS.md), confirm the MCU name, then select **Apply motor pins**. Enter the servo and two sensor pins separately.
+3. Select **Set up Klipper** or open **Pin setup → Read printer** **before** typing your pin names. Confirm the printer address. This can run before RXFA is loaded. It reads the config root printer.cfg and RXFA.cfg when present. New setups start with blank pin fields. Choose the exact [board revision and socket](BOARDS.md), confirm the MCU name, then select **Apply motor pins**. Enter the servo and entry switch pins. Choose an existing toolhead switch or enter a new pin.
 4. Verify every field against your board. Use the exact MCU name, for example ^EBB36:PD0 only for a board named EBB36 with the sensor on PD0. The entry pin is also used by loader_print_insert. The toolhead filament sensor is also the feeder endstop. The two bare pin names are synchronized in duplicate_pin_override. An existing independently managed override section requires manual integration.
 5. Keep the printer idle and unpaused. Review the preview and acknowledge the checks. Choose **Install RXFA.cfg + include** and confirm. The installer backs up printer.cfg and any existing RXFA.cfg in the config root with timestamped .bak names. It writes and verifies RXFA.cfg first, then updates printer.cfg if needed. Do not run another edit or start a job during this process.
 6. Inspect both files before manually restarting Klipper. Verify the two switches, release and grip with the linkage disconnected, then check motion direction under supervision. Insertion can cause automatic movement. A restart can move the servo.

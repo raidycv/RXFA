@@ -125,6 +125,47 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert.equal(files['RXFA.cfg'],out);
  assert.equal(calls.length,3);
  assert(els.load.disabled);
+
+ for(const name of ['material_0','My_Runout-2']){
+  const key='filament_switch_sensor '+name;
+  for(const f of Object.keys(files))delete files[f];
+  const section='['+key+']\nswitch_pin: ^!EBB36:PD0\npause_on_runout: True\nrunout_gcode:\n    MY_PAUSE\n';
+  files['printer.cfg']=main.replace('[printer]',section+'[printer]');
+  conf[key]={switch_pin:'^!EBB36:PD0',pause_on_runout:'True',runout_gcode:'MY_PAUSE'};
+  env.sensor=name;calls.length=0;
+  await els.configureRX.onclick();
+  assert(!els.sensorChoice.hidden);
+  if(name==='material_0')assert.equal(els.reuseTool.value,name);
+  els.reuseTool.value=name;els.reuseTool.onchange();
+  assert(run('boardInputs.feed.tool.readOnly'));
+  assert.equal(run('pinDraft.tool'),'^!EBB36:PD0');
+  run('pinDraft={...p,tool:pinDraft.tool};previewPins()');
+  els.ack.checked=true;els.ack.onchange();
+  assert(!els.installPins.disabled,els.pinError.textContent);
+  const plan=run('makePlan(hardware.main,null,pinDraft,selectedSwitch)');
+  assert(plan.out.includes("variable_tool_sensor: '"+name+"'"));
+  assert(!plan.out.includes('['+key+']'));
+  assert(!plan.out.includes('[filament_switch_sensor material_0]'));
+  assert(plan.out.includes('endstop_pin: ^!EBB36:PD0'));
+  assert(plan.out.includes("printer['"+key+"']"));
+  assert(plan.out.includes('pins: EBB36:PD0, PB10'));
+  env.reused=plan.out;
+  assert.equal(run('rxPins(reused).pins.tool'),'^!EBB36:PD0');
+  assert.equal(run('rxPins(reused,rxPins(reused).pins).text'),plan.out);
+  env.reusePlan=plan;
+  conf[key].switch_pin='EBB36:PD2';
+  await assert.rejects(run('deploy(reusePlan,456,()=>{})'),/changed/);
+  conf[key].switch_pin='^!EBB36:PD0';
+  conf.fan={pin:'EBB36:PD0'};
+  await assert.rejects(run('deploy(reusePlan,456,()=>{})'),/already used/);
+  delete conf.fan;assert.equal(calls.length,0);
+  await els.installPins.onclick();
+  assert.equal(files['printer.cfg'],after.replace('[printer]',section+'[printer]'));
+  assert.equal(files['RXFA.cfg'],plan.out);
+  assert.equal(run('makePlan(reusePlan.text,reused,rxPins(reused).pins).update'),false);
+  delete conf[key];
+ }
+ console.log('PASS existing material_0 and named switch, runout preservation, stale wiring and collisions');
  console.log('PASS setup from locked panel, checked pins, verified include, motion remains locked');
  console.log('PASS fresh install, pin remap, backup, existing file, idle guard, edit conflict, interrupted write, include order, CRLF, wildcard and SAVE_CONFIG')
 })().catch(e=>{console.error(e);process.exitCode=1})

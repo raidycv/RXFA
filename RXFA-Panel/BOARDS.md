@@ -1,6 +1,6 @@
 # RXFA motor socket presets
 
-**Feeder** · Open **Pin setup → Read printer** first. Select the board revision, MCU and socket that match the wiring. Select **Apply motor pins** to fill STEP, DIR, ENABLE and UART. This edits the form only. Enter servo and switch pins separately.
+**Feeder** · Open **Pin setup → Read printer** first. Select the board revision, MCU and socket that match the wiring. Select **Apply motor pins** to fill STEP, DIR, ENABLE and UART. This edits the form only. Enter the servo and feeder switch pins. For the toolhead, [reuse a configured switch](PINS.md#reuse-a-toolhead-switch) or enter a new pin.
 
 **Toolhead** · In **Toolhead extruder motor pins**, load the file containing both `[extruder]` and `[tmc2209 extruder]`. Select the toolboard and its exact Klipper MCU name. For `[mcu EBB]`, enter `EBB`. Use `mcu` for the primary controller. Editing the extruder is optional and independent of the feeder.
 
