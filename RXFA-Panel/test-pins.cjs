@@ -126,6 +126,10 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert.equal(calls.length,3);
  assert(els.load.disabled);
 
+ conf['gcode_macro UNLOAD_FILAMENT']={gcode:'MY_UNLOAD'};
+ assert(src.includes('[gcode_macro RXFA_UNLOAD_FILAMENT]'));
+ assert(!src.includes('[gcode_macro UNLOAD_FILAMENT]'));
+ assert.throws(()=>run("pinGuard({...conf,'gcode_macro RXFA_UNLOAD_FILAMENT':{}},p,false)"),/Conflicting/);
  for(const name of ['material_0','My_Runout-2']){
   const key='filament_switch_sensor '+name;
   for(const f of Object.keys(files))delete files[f];

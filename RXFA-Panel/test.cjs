@@ -20,5 +20,12 @@ for(const k of ['abort','load','unload','finish','retry'])for(const a of [0,1,2,
 assert(!run("allowed({...data,hot:false},'unload')"));assert(!run("allowed({...data,enabled:false},'load')"));assert.throws(()=>run('decode({})'));
 sample.print_stats.state='printing';await els.load.onclick();assert(!calls.some(c=>c[1].method==='POST'));
 sample.print_stats.state='standby';await run('polling=false;poll()');await els.load.onclick();assert.deepEqual(calls.filter(c=>c[1].method==='POST').map(c=>JSON.parse(c[1].body).script),['LONG_LOAD_FILAMENT']);
-await new Promise(setImmediate);env.fetch=async()=>{throw Error('offline')};await run('polling=false;poll()');assert(els.load.disabled&&els.abort.disabled);console.log('PASS demo, motion gates, stale-state rejection, POST mapping and disconnect')
+await new Promise(setImmediate);
+sample['filament_switch_sensor material_0'].filament_detected=true;
+for(const version of [1,undefined]){
+ sample['gcode_macro _AUTOLOADER'].rxfa_unload=version;
+ await run('poll()');await els.unload.onclick();await new Promise(setImmediate)
+}
+assert.deepEqual(calls.filter(c=>c[1].method==='POST').map(c=>JSON.parse(c[1].body).script),['LONG_LOAD_FILAMENT','RXFA_UNLOAD_FILAMENT','UNLOAD_FILAMENT']);
+env.fetch=async()=>{throw Error('offline')};await run('polling=false;poll()');assert(els.load.disabled&&els.abort.disabled);console.log('PASS demo, motion gates, stale-state rejection, POST mapping and disconnect')
 })().catch(e=>{console.error(e);process.exitCode=1})

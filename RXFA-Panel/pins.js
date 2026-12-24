@@ -136,11 +136,11 @@ function includePlan(src){
  }
  return {text:rows.join(''),add,glob,preview:add?[...includes.slice(-3),'+ [include RXFA.cfg]'].join('\n'):glob?'Wildcard already includes RXFA.cfg.':'[include RXFA.cfg] already present.'}
 }
-const owned=new Set([...templateRX.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLowerCase()));
 const samplePrinter='[include Eddy_Tap_EBB_Gen2.cfg]\n[include EBB36_GEN2.cfg]\n[include macros.cfg]\n';
 let openedRX=false;
 let pmain=samplePrinter,prx=templateRX,hardware=null,localMain=false,choosing='',writing=false,pinDraft={},finished=false;
-function pinGuard(conf,p,existing,sensor=''){
+function pinGuard(conf,p,existing,sensor='',output=templateRX){
+ const planned=new Set([...output.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLowerCase()));
  if(sensor)ensure(validSwitch(sensor)&&conf[switchPrefix+sensor]?.switch_pin===p.tool,'Toolhead switch missing or changed. Read printer again.');
  const loaded=Object.keys(conf).some(s=>s.toLowerCase()==='gcode_macro _autoloader');
  ensure(!loaded||existing,'Another RXFA configuration is already active. Resolve its location first.');
@@ -152,7 +152,7 @@ function pinGuard(conf,p,existing,sensor=''){
  }
  for(const [section,options] of Object.entries(conf)){
   const name=section.toLowerCase();
-  if(owned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
+  if(planned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
    ensure(existing&&loaded,'Conflicting Klipper section ['+section+']. Resolve it first.');continue
   }
   for(const [k,v] of Object.entries(options)){
@@ -198,7 +198,7 @@ async function deploy(plan,id,report){
  async function checkCurrent(expected){
   const files=await getExisting();
   ensure(files.main===plan.main&&files.rx===expected,'Files changed. Read the printer again before installing.');
-  const conf=await beforeInstall();pinGuard(conf,plan.p,plan.rx!==null&&!plan.add,plan.sensor);
+  const conf=await beforeInstall();pinGuard(conf,plan.p,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
   ensure(!document.hidden,'Keep the page open.')
  }
  await checkCurrent(plan.rx);
@@ -233,7 +233,7 @@ function previewPins(){
    put('pinError','Complete all seven pins before saving.');return
   }
   const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch);
-  if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor);
+  if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
   put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
   if(hardware&&!plan.update&&!plan.add)put('pinNote','RXFA.cfg and its include already exist. Verify the active printer, then restart Klipper when idle if the macros are missing.');
