@@ -6,6 +6,7 @@ let queue=[],calls=[],sample;
 const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'file:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
+assert(els.backHome.hidden);
 function flush(){while(queue.length)queue.shift()()}
 (async()=>{
 await els.load.onclick();flush();assert.equal(els.tool.textContent,'Detected');await els.unload.onclick();flush();assert.equal(els.tool.textContent,'Clear');

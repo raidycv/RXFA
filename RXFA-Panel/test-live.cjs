@@ -8,6 +8,7 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);
 sample={'gcode_macro _AUTOLOADER':{active:0,load_speed:80,max_travel:620,retry_count:0,retry_limit:4},extruder:{temperature:200,target:205,can_extrude:true},pause_resume:{is_paused:false},print_stats:{state:'standby'},virtual_sdcard:{is_active:false},webhooks:{state:'ready'},'filament_switch_sensor loader_entry':{enabled:true,filament_detected:true},'filament_switch_sensor material_0':{enabled:true,filament_detected:false}};
 run(html.split('<script>')[1].split('</script>')[0]);
 (async()=>{
+ assert(!els.backHome.hidden && html.includes('id="backHome" href="/" target="_top"'));
  assert(els.load.disabled && els.scenario.hidden);
  await new Promise(setImmediate);
  assert.equal(els.badge.textContent,'Connected');

@@ -1,6 +1,6 @@
-# RXFA Control Panel · v0.6.3 beta
+# RXFA Control Panel · v0.6.4 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.3.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.4.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 ## Installation
 
@@ -50,15 +50,15 @@ Open **Filament Autoloader** from the menu or floating button, or visit `http://
 
 ### Mainsail
 
-Select **Filament Autoloader** in the Mainsail sidebar. The installer adds a script to Mainsail and updates only the RXFA entry in `~/printer_data/config/.theme/navi.json`. Keep the checkout in place.
+Select **Filament Autoloader** in the Mainsail sidebar. The installer uses the built-in embed route when it detects support in Mainsail’s assets. Older builds use a sidebar script. The installer updates only the RXFA entry in `~/printer_data/config/.theme/navi.json`. Keep the checkout in place.
 
-**Upgrading from 0.6 or 0.6.1?** After updating in Moonraker, run the following once to migrate the sidebar.
+**Upgrading to 0.6.4?** After updating in Moonraker, run the following once to migrate the sidebar.
 
 ```bash
 python3 ~/RXFA/RXFA-Panel/setup.py install --ui mainsail
 ```
 
-Hard-refresh the original Mainsail dashboard. The standalone `/rxfa.html` page has no sidebar. If a Mainsail update replaces its index, rerun the command above.
+Hard-refresh the original Mainsail dashboard. If the panel opens on its own, select **← Back** beside the RX logo to return to the dashboard. If a Mainsail update replaces its index, rerun the command above.
 
 Specify `--ui mainsail --root "$HOME/mainsail" --config "$HOME/printer_data/config"` to override the paths. For Fluidd use `--ui fluidd`.
 

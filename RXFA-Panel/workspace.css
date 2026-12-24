@@ -69,3 +69,10 @@ header>div>.row{min-width:0}
  .sensors{padding:12px 0}
  .sensor{padding:0 5px;overflow-wrap:anywhere}
 }
+
+.rx-brand{display:flex;align-items:center;gap:14px;flex:none}
+header .rx-brand img{width:72px;height:auto}
+#backHome{display:inline-flex;align-items:center;gap:6px;padding:0 12px;min-height:36px;border:1px solid #414650;border-radius:8px;background:#1a1e24;color:#f5f7fa;text-decoration:none;font-size:14px;font-weight:600}
+#backHome span{font-size:20px;line-height:1}
+#backHome:hover,#backHome:focus-visible{background:#303640;border-color:#89929e}
+@media(max-width:680px){header>div{flex-wrap:wrap;height:auto;padding:8px 0}header .rx-brand img{width:60px}.rx-brand{gap:10px}header>div>.row{flex:1 1 290px}}

@@ -45,7 +45,7 @@
     const frame=document.createElement('iframe');
     frame.id='rxfa-dock';
     frame.title='Filament Autoloader';
-    frame.src='/rxfa.html?v=063';
+    frame.src='/rxfa.html?v=064';
     const observer=new ResizeObserver(resize);
     state={frame,main,page,drawer,link,observer,scroll:window.scrollY};
     link.setAttribute('data-rxfa-current','');
@@ -79,7 +79,7 @@
   function check() {
     if(state && (!state.frame.isConnected || !state.page.isConnected || !state.drawer.isConnected))close();
     if(!pending)return;
-    const link=document.querySelector('.v-navigation-drawer a[href*="rxfa-panel=1"]');
+    const link=document.querySelector('.v-navigation-drawer a[href*="rxfa-panel=1"], .v-navigation-drawer a[href*="/rxfa.html"]');
     if (!link || !document.querySelector('#content #page-container')) return;
     pending=false;
     const url=new URL(location.href);

@@ -12,7 +12,9 @@ TAG = b'<script defer src="/rxfa-launcher.js"></script>'
 LEGACY = dict(title='RXFA', href='/rxfa.html', target='_blank', position=96,
              icon='M1 6h7a4 4 0 0 1 1 7.9L12 18H8.5L5 12h3a1.5 1.5 0 0 0 0-3H1zM1 11h3v7H1zM11 6h3.5l3 4 3-4H24l-5 6 5 6h-3.5l-3-4-3 4H11l5-6z')
 PREVIOUS = dict(LEGACY, title='Filament Autoloader', target='embed')
-ENTRY = dict(PREVIOUS, href='/?rxfa-panel=1', target='_self')
+ENTRY_063 = dict(PREVIOUS, href='/?rxfa-panel=1', target='_self')
+ENTRY = dict(PREVIOUS, href='/rxfa.html?v=064', target='_self')
+EMBED = dict(ENTRY, target='embed')
 PREVIOUS_TAG = b'<script defer src="/rxfa-embed.js"></script>'
 TAG_062 = b'<script defer src="/rxfa-embed.js?v=062"></script>'
 
@@ -24,7 +26,22 @@ def require(ok, msg):
     if not ok:
         raise SystemExit(msg)
 
-COMPAT = TAG_062.replace(b'062', b'063')
+TAG_063 = TAG_062.replace(b'062', b'063')
+COMPAT = TAG_062.replace(b'062', b'064')
+
+def supports_embed(root):
+    # The router and the lazy-loaded iframe page can be in different chunks.
+    route = frame = False
+    for path in (root/'assets').glob('*.js'):
+        if path.is_symlink() or not path.is_file():
+            continue
+        chunk = path.read_bytes()
+        route |= b'/embed/' in chunk
+        frame |= b'embed-frame' in chunk
+        if route and frame:
+            return True
+    return False
+
 
 def plan_ui(root, native, remove, config):
     root = root.resolve()
@@ -32,9 +49,11 @@ def plan_ui(root, native, remove, config):
     require(idx.is_file() and not idx.is_symlink() and root != BASE/'web', 'Check dashboard root '+str(root))
     html = idx.read_bytes()
     require(html.count(b'rxfa-launcher') == html.count(TAG) <= 1, 'Custom RXFA tag in '+str(idx))
-    require(html.count(b'rxfa-embed') == html.count(COMPAT) + html.count(TAG_062) + html.count(PREVIOUS_TAG) <= 1, 'Custom embed tag in '+str(idx))
-    new = html.replace(TAG, b'').replace(COMPAT, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
-    use_compat = native and not remove
+    require(html.count(b'rxfa-embed') == html.count(COMPAT) + html.count(TAG_063) + html.count(TAG_062) + html.count(PREVIOUS_TAG) <= 1, 'Custom embed tag in '+str(idx))
+    new = html.replace(TAG, b'').replace(COMPAT, b'').replace(TAG_063, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
+    embedded = native and not remove and supports_embed(root)
+    entry = EMBED if embedded else ENTRY
+    use_compat = native and not remove and not embedded
     if not remove and (not native or use_compat):
         pos = new.lower().rfind(b'</body>')
         require(pos >= 0, 'Missing closing body in '+str(idx))
@@ -46,15 +65,15 @@ def plan_ui(root, native, remove, config):
         raw = nav.read_bytes() if nav.exists() else b'[]'
         entries = json.loads(raw)
         require(isinstance(entries,list) and all(isinstance(i,dict) for i in entries),'Expected a navigation list.')
-        matches = [i for i in entries if i.get('href') in (ENTRY['href'],LEGACY['href']) or i.get('title') in (LEGACY['title'],ENTRY['title'])]
-        require(not matches or matches in ([ENTRY],[LEGACY],[PREVIOUS]), 'Custom RXFA navigation detected. Review '+str(nav))
-        if (remove and matches) or (not remove and matches != [ENTRY]):
+        matches = [i for i in entries if i.get('href') in (ENTRY['href'],ENTRY_063['href'],LEGACY['href']) or i.get('title') in (LEGACY['title'],ENTRY['title'])]
+        require(not matches or matches in ([ENTRY],[EMBED],[ENTRY_063],[LEGACY],[PREVIOUS]), 'Custom RXFA navigation detected. Review '+str(nav))
+        if (remove and matches) or (not remove and matches != [entry]):
             if remove:
                 entries.remove(matches[0])
             elif matches:
-                entries[entries.index(matches[0])] = ENTRY
+                entries[entries.index(matches[0])] = entry
             else:
-                entries.append(ENTRY)
+                entries.append(entry)
             changes[nav] = (json.dumps(entries,ensure_ascii=False,indent=2)+'\n').encode()
     assets = [('rxfa.html',BASE/'web/index.html'),('rxfa-launcher.js',BASE/'launcher.js')]
     if native:

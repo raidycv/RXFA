@@ -36,19 +36,30 @@ with tempfile.TemporaryDirectory() as d:
     (main/'index.html').write_text((main/'index.html').read_text().replace('?v=063','?v=062'))
     run('install')
     assert json.loads(nav.read_text())==[other,runpy.run_path('setup.py')['ENTRY']]
-    assert (main/'index.html').read_text().count('rxfa-embed.js?v=063')==1
+    assert (main/'index.html').read_text().count('rxfa-embed.js?v=064')==1
+    nav.write_text(json.dumps([other,runpy.run_path('setup.py')['ENTRY_063']]))
+    (main/'index.html').write_text((main/'index.html').read_text().replace('?v=064','?v=063'))
+    run('install')
+    assert json.loads(nav.read_text())[1]==runpy.run_path('setup.py')['ENTRY']
     (main/'assets').mkdir()
-    (main/'assets/app.js').write_text('"/embed/";"embed-frame"')
+    (main/'assets/app.js').write_text('"/embed/"')
+    (main/'assets/page.js').write_text('"embed-frame"')
+    run('install')
+    assert not (main/'rxfa-embed.js').is_symlink()
+    assert (main/'index.html').read_text()==sample
+    assert json.loads(nav.read_text())[1]==runpy.run_path('setup.py')['EMBED']
+    run('install')
+    (main/'assets/page.js').unlink()
     run('install')
     nav.write_text(json.dumps([other,runpy.run_path('setup.py')['PREVIOUS']]))
-    (main/'index.html').write_text((main/'index.html').read_text().replace('?v=063',''))
+    (main/'index.html').write_text((main/'index.html').read_text().replace('?v=064',''))
     run('install')
     assert (main/'rxfa-embed.js').is_symlink()
-    assert (main/'index.html').read_text().count('rxfa-embed.js?v=063')==1
+    assert (main/'index.html').read_text().count('rxfa-embed.js?v=064')==1
     assert not (main/'rxfa-launcher.js').exists()
     assert all((root/'rxfa.html').resolve()==Path('web/index.html').resolve() for root in [main,voyager,fluidd])
     items=json.loads(nav.read_text())
-    assert len(items)==2 and items[0]==other and items[1]['target']=='_self' and items[1]['href']=='/?rxfa-panel=1' and items[1]['title']=='Filament Autoloader'
+    assert len(items)==2 and items[0]==other and items[1]['target']=='_self' and items[1]['href']=='/rxfa.html?v=064' and items[1]['title']=='Filament Autoloader'
     for root in [voyager,fluidd]:
         assert (root/'index.html').read_text().count('rxfa-launcher.js')==1
     run('remove')
