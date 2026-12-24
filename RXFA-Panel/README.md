@@ -1,6 +1,8 @@
-# RXFA Control Panel · v0.6.4 beta
+# RXFA Control Panel · v0.6.5 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.4.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.5.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+
+[Board and socket presets](BOARDS.md) · [Pin setup](PINS.md)
 
 ## Installation
 
@@ -52,7 +54,7 @@ Open **Filament Autoloader** from the menu or floating button, or visit `http://
 
 Select **Filament Autoloader** in the Mainsail sidebar. The installer uses the built-in embed route when it detects support in Mainsail’s assets. Older builds use a sidebar script. The installer updates only the RXFA entry in `~/printer_data/config/.theme/navi.json`. Keep the checkout in place.
 
-**Upgrading to 0.6.4?** After updating in Moonraker, run the following once to migrate the sidebar.
+**Migrating a sidebar installed before 0.6.4?** After updating in Moonraker, run the following once to migrate the sidebar.
 
 ```bash
 python3 ~/RXFA/RXFA-Panel/setup.py install --ui mainsail

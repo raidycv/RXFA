@@ -88,11 +88,14 @@ function includePlan(src){
 }
 const owned=new Set([...templateRX.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLowerCase()));
 const samplePrinter='[include Eddy_Tap_EBB_Gen2.cfg]\n[include EBB36_GEN2.cfg]\n[include macros.cfg]\n';
+let openedRX=false;
 let pmain=samplePrinter,prx=templateRX,hardware=null,localMain=false,choosing='',writing=false,pinDraft={},finished=false;
 function pinGuard(conf,p,existing){
  const loaded=Object.keys(conf).some(s=>s.toLowerCase()==='gcode_macro _autoloader');
  ensure(!loaded||existing,'Another RXFA configuration is already active. Resolve its location first.');
- const used=new Set(Object.values(p).map(canonical));
+ const resolve=resolveBoardPins(conf);
+ const used=new Set(Object.values(p).map(resolve));
+ ensure(used.size===Object.keys(p).length,'Duplicate pin or alias.');
  for(const v of Object.values(p)){
   const [mc]=bare(v).split(':');if(bare(v).includes(':')&&mc!=='mcu')ensure(Object.hasOwn(conf,'mcu '+mc),'Unknown MCU '+mc+'. Use its exact configured name.')
  }
@@ -103,7 +106,7 @@ function pinGuard(conf,p,existing){
   }
   for(const [k,v] of Object.entries(options)){
    if(!/(^|_)pins?$/.test(k))continue;
-   for(const item of String(v).split(','))ensure(!used.has(canonical(item)),'Pin already used by ['+section+'] '+k+'.')
+   for(const item of String(v).split(','))ensure(!used.has(resolve(item)),'Pin already used by ['+section+'] '+k+'.')
   }
  }
  for(const k of ['pause_resume','respond','virtual_sdcard'])ensure(k in conf,'Missing ['+k+'] in the running configuration.')
@@ -159,7 +162,7 @@ async function deploy(plan,id,report){
  return backups
 }
 function pinLock(v){
- $('pinSettings').disabled=v;
+ $('pinSettings').disabled=v;$('feedPreset').inert=v;
  writing=v;
  for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
  for(const input of $('pinFields').querySelectorAll('input'))input.disabled=v
@@ -169,6 +172,10 @@ function previewPins(){
  put('pinError','');put('pinPreview','');
  $('installPins').disabled=$('getMain').disabled=$('getRx').disabled=true;
  try{
+  if(Object.values(pinDraft).some(v=>!v)){
+   put('pinPreview',includePlan(pmain).preview);
+   put('pinError','Complete all seven pins before saving.');return
+  }
   const plan=makePlan(pmain,hardware?hardware.rx:prx,pinDraft);
   if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
@@ -180,9 +187,11 @@ function previewPins(){
  }catch(e){put('pinError',e.message)}
 }
 function showPins(){
- finished=false;pinDraft=rxPins(prx).pins;$('ack').checked=false;
+ finished=false;$('feedPreset').inert=false;
+ pinDraft=(hardware?hardware.rx:openedRX)?rxPins(prx).pins:Object.fromEntries(Object.keys(wiringMap).map(k=>[k,'']));
+ boardInputs.feed={};$('ack').checked=false;
  put('pinSource',hardware?'Printer / '+location.host:'Offline / Pin setup');
- put('pinNote',hardware?(hardware.rx===null?'New installation. Check every example pin before saving.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
+ put('pinNote',hardware?(hardware.rx===null?'New installation. Choose a motor socket and enter your servo and sensor pins.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
  $('inspect').hidden=!['http:','https:'].includes(location.protocol);
  $('choosePrinter').hidden=$('chooseRX').hidden=!!hardware;
  $('installPins').hidden=$('ackLabel').hidden=!hardware;
@@ -191,10 +200,11 @@ function showPins(){
  for(const [k,[label]] of Object.entries(wiringMap)){
   if(k==='step'||k==='entry'){const head=document.createElement('h3');head.textContent=k==='step'?'RXFA feeder motor & servo':'Filament sensors';$('pinFields').append(head)}
   const l=document.createElement('label'),input=document.createElement('input');l.textContent=label;
-  input.value=pinDraft[k];input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',label);
-  const initial=input.value;input.title=label+' · Verify the MCU name, pin and polarity against the board diagram.';input.oninput=()=>{input.classList.toggle('edited',input.value.trim()!==initial);pinDraft[k]=input.value.trim();$('ack').checked=false;previewPins()};
+  boardInputs.feed[k]=input;input.value=pinDraft[k];input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',label);
+  const initial=input.value;input.title=label+' · Verify the MCU name, pin and polarity against the board diagram.';input.oninput=()=>{input.classList.toggle('edited',input.value.trim()!==initial);pinDraft[k]=input.value.trim();$('ack').checked=false;previewPins();$('feedSocket').onchange?.()};
   l.append(input);$('pinFields').append(l)
  }
+ mountBoard('feed',pinDraft,hardware?.conf);
  previewPins()
 }
 $('pinSettings').onclick=()=>{
@@ -204,7 +214,7 @@ $('pinSettings').onclick=()=>{
 };
 function startPins(){
  if(pending||busy||writing)return;
- hardware=null;localMain=false;pmain=samplePrinter;prx=templateRX;showPins();$('wiring').showModal()
+ openedRX=false;hardware=null;localMain=false;pmain=samplePrinter;prx=templateRX;showPins();$('wiring').showModal()
 }
 $('pinOpen').onclick=startPins;
 $('pinClose').onclick=()=>{if(!writing){hardware=null;pmain=samplePrinter;prx=templateRX;$('wiring').close()}};
@@ -221,7 +231,7 @@ $('localPinFile').onchange=async()=>{
   if(choosing==='printer.cfg'){
    ensure(!/^\s*\[gcode_macro _AUTOLOADER\]/mi.test(raw),'Choose printer.cfg, not RXFA.cfg.');
    includePlan(raw);pmain=raw;localMain=true;$('getMain').hidden=false;put('pinNote','Local printer.cfg selected. Downloads only.');previewPins()
-  }else{rxPins(raw);prx=raw;showPins();put('pinNote','Pins loaded from your RXFA file. Downloads only.')}
+  }else{rxPins(raw);openedRX=true;prx=raw;showPins();put('pinNote','Pins loaded from your RXFA file. Downloads only.')}
  }catch(e){put('pinError',e.message)}
 };
 function downloadConfig(name,text){

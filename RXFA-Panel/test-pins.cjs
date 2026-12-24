@@ -32,6 +32,57 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert.equal(add(main.replaceAll('\n','\r\n')),after.replaceAll('\n','\r\n'));
  for(const x of ['[include rxfa.cfg]',inc+inc,base+'[duplicate_pin_override]','[include *]'])assert.throws(()=>add(x));
  run('startPins()');assert(els.pinPreview.textContent.includes('+ [include RXFA.cfg]'));
+ assert(run('Object.values(pinDraft).every(v=>!v)'));
+ assert(els.getRx.disabled);
+ const boards=JSON.parse(fs.readFileSync('boards.json','utf8'));
+ assert.equal(boards.length,new Set(boards.map(b=>b.name)).size);
+ let count=0;
+ for(const b of boards){
+  assert(b.source.startsWith('https://'));
+  env.board=b;
+  for(const [key,row] of Object.entries(b.sockets)){
+   assert.equal(new Set(row).size,4,b.name);
+   assert(row.every(pin=>/^(P[A-Z]\d{1,2}|gpio\d{1,2})$/.test(pin)),b.name);
+   env.socket=key;
+   if(b.type!=='UART'){assert.throws(()=>run("boardPinValues(board,socket,'mcu',{})"));continue}
+   count++;
+   const values=run("boardPinValues(board,socket,'TestMCU',{dir:'!PA9'})");
+   assert.deepEqual(Object.values(values),row.map((p,i)=>[1,2].includes(i)?'!TestMCU:'+p:'TestMCU:'+p));
+  }
+ }
+ assert.equal(count,228);
+ const choose=(name,key,id='feed')=>{
+  const board=els[id+'Board'],socket=els[id+'Socket'];
+  board.value=name;board.onchange();if(key){socket.value=key;socket.onchange()}
+ };
+ choose('BTT Manta M8P V2.0','MOTOR8');
+ assert.equal(run('pinDraft.step'),'');
+ assert(!els.feedApply.disabled,els.feedStatus.textContent);
+ els.feedApply.onclick();
+ assert.deepEqual(Object.values(run('pinDraft')),['PC7','PC8','!PD2','PC6','','','']);
+ choose('BTT Octopus Pro V1.0','MOTOR3');els.feedApply.onclick();assert.equal(run('pinDraft.enable'),'!PA0');
+ choose('BTT Octopus Pro V1.1','MOTOR3');els.feedApply.onclick();assert.equal(run('pinDraft.enable'),'!PA2');
+ choose('BTT Kraken V1.0','S1');assert(els.feedApply.disabled);els.feedApply.onclick();assert.equal(run('pinDraft.enable'),'!PA2');
+ choose('BTT SKR Pico V1.0','E');assert(els.feedApply.disabled);
+ env.liveConf={...conf,'board_pins named':{aliases:'MY_MOTOR=PC7'},stepper_z:{step_pin:'MY_MOTOR'}};
+ run('hardware={main:pmain,rx:null,conf:liveConf};showPins()');
+ choose('BTT Manta M8P V2.0','MOTOR8');
+ assert(els.feedApply.disabled);assert.match(els.feedStatus.textContent,/stepper_z/);
+ assert.throws(()=>run('pinGuard(liveConf,rxPins(templateRX).pins,false)'));
+ choose('BTT EBB36 Gen2 V1.0');els.feedMcu.value='Other';els.feedMcu.oninput();assert(els.feedApply.disabled);
+ els.feedMcu.value='EBB36';els.feedMcu.oninput();assert(!els.feedApply.disabled);
+ run("hardware=null;startPins()");
+ env.extruder='[extruder]\nstep_pin: EBB36:PD0\ndir_pin: !EBB36:PD1\nenable_pin: !EBB36:PD2\n';
+ run("motorShow('tool.cfg',extruder)");choose('BTT EBB36 Gen2 V1.0',null,'toolhead');assert(els.toolheadApply.disabled);
+ env.extruder+='[tmc2209 extruder]\nuart_pin: EBB36:PA15\n';
+ run("motorShow('tool.cfg',extruder)");choose('BTT EBB36 Gen2 V1.0',null,'toolhead');
+ assert(!els.toolheadApply.disabled,els.toolheadStatus.textContent);
+ els.toolheadApply.onclick();
+ assert.deepEqual(Object.values(run('motorValues')),['EBB36:PB14','!EBB36:PA8','!EBB36:PB6','EBB36:PB3']);
+ assert(run('Object.values(pinDraft).every(v=>!v)'));assert.equal(calls.length,0);
+ run('clearMotor();openedRX=true;prx=templateRX;showPins()');assert.equal(run('pinDraft.step'),'PC7');
+ run('startPins()');
+ console.log('PASS '+count+' UART sockets, blank install, revision-specific pins, aliases, MCU validation, toolboard separation and unsupported drivers');
  const p=run('rxPins(templateRX).pins');env.p={...p,entry:'^!PB10',tool:'^EBB36:PD0',servo:'PA7'};
  for(const s of ['PC7','!PC7','PA7\n[include evil.cfg]','PA7 # other','']){env.inval=s;assert.throws(()=>run('validatePins({...p,servo:inval})'))}
  env.conf=conf;env.main=main;run("const plan=makePlan(main,null,p)");

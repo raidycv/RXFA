@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RXFA 0.6.4 • Filament control</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RXFA 0.6.5 • Filament control</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0d0f12;color:#f7f8fa;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--red:#ff443b;--dim:#a2a9b4;--line:#30343b;--mint:#69e1bb}header{background:#050607;border-bottom:1px solid #262930}header>div,main{width:calc(100% - clamp(24px,6vw,96px));margin:auto}header>div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header>div{height:84px}header img{width:126px;display:block}button{background:#252931;color:#fff;font:inherit;font-weight:600;border:1px solid #393f49;padding:12px 16px;border-radius:10px;cursor:pointer}button:hover:enabled{filter:brightness(1.2)}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #82c4ff}#mode{font-size:13px;padding:8px 14px}small,.mono,time{font:12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.06em}small{color:var(--dim);text-transform:uppercase}#badge{color:#ffc46b;font-size:13px}#badge:before,.sensor b:before{display:inline-block;content:'';width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px}main{padding:32px 0}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,39px);letter-spacing:-.04em;line-height:1.25}h2{font-size:22px;letter-spacing:-.035em}h3{font-size:16px}p,time{color:var(--dim)}p{font-size:14px}#intro{margin-bottom:24px}#intro p{margin-top:5px}section,dialog{background:#181b20;border:1px solid var(--line);border-radius:18px;padding:22px;color:inherit}article{display:grid;grid-template-columns:1.95fr 1fr;gap:18px}.path{padding:0;overflow:hidden}.path>.row{padding:20px 24px}.pill{color:var(--mint);background:#16342f;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:600}.schematic{background:radial-gradient(ellipse,#242932 0%,transparent 75%),radial-gradient(#383d45 1px,transparent 1px) 0 0/16px 16px,#111419;border-block:1px solid var(--line);padding:12px 0}svg{width:100%;display:block;max-height:290px}svg text{fill:#bdc4ce;font:600 12px monospace;letter-spacing:.09em}#strand{stroke:var(--red);stroke-width:6;stroke-linecap:round;transition:x2 .5s}#roller{transition:transform .35s}#roller.closed{transform:translateY(-15px)}.spin{animation:spin 2s linear infinite;transform-origin:310px 106px}@keyframes spin{to{transform:rotate(360deg)}}.moving{stroke-dasharray:10 12;animation:flow .65s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}.reverse{animation-direction:reverse}.sensors{display:grid;grid-template-columns:repeat(3,1fr);padding:20px 5px}.sensor{padding:0 19px}.sensor+.sensor{border-left:1px solid var(--line)}.sensor b{display:block;margin-top:5px;font-size:15px}.controls{display:flex;flex-direction:column;gap:14px}.primary{background:#ed352e;border-color:#ef453d}.controls button{width:100%;display:flex;justify-content:space-between}.controls .row{gap:9px}.controls .row button{justify-content:center;font-size:14px;padding-inline:5px}.abort{color:#ff8379;background:transparent;border-color:#79403d}.controls p{min-height:43px}.controls footer{margin-top:auto;color:var(--dim);font-size:12px}.lower{margin-top:18px;grid-template-columns:1fr 1fr 1.45fr}.big{font-size:30px;letter-spacing:-.04em;font-weight:600;margin:10px 0}.big span{color:var(--dim);font-size:16px}meter{width:100%;accent-color:var(--red);margin:6px 0}#events{list-style:none;margin:10px 0 0;padding:0;font-size:13px;max-height:128px;overflow:auto}li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--line)}#foot{flex-wrap:wrap;margin-top:17px;font-size:13px}a{color:#ccd4df}dialog{max-width:min(410px,92%);margin:auto}dialog::backdrop{background:#000a}dialog p{margin:15px 0}#msg{color:#ffac86;margin-bottom:12px}#msg:empty{display:none}
 @media(max-width:850px){article,.lower{grid-template-columns:1fr}.lower{grid-template-columns:1fr 1fr}.lower section:last-child{grid-column:1/-1}.controls{gap:10px}.controls p{min-height:0}.sensor{padding:0 9px}.path>.row,section{padding:16px}.sensor b{font-size:13px}small{font-size:10px}header img{width:92px}header>div{height:68px}main{padding:20px 0}#intro{margin-bottom:15px}.lower,article{gap:10px}.lower{margin-top:10px}.big{font-size:23px}.big span{font-size:13px}}@media(max-width:460px){#badge{font-size:11px}#mode{font-size:12px;padding:7px 9px}.sensor b:before{margin-right:4px}.sensor{padding:0 5px}.sensor b{font-size:12px}.lower section{padding:12px}#printer{display:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -113,6 +113,14 @@ header .rx-brand img{width:72px;height:auto}
 #backHome span{font-size:20px;line-height:1}
 #backHome:hover,#backHome:focus-visible{background:#303640;border-color:#89929e}
 @media(max-width:680px){header>div{flex-wrap:wrap;height:auto;padding:8px 0}header .rx-brand img{width:60px}.rx-brand{gap:10px}header>div>.row{flex:1 1 290px}}
+.boardPreset{margin:14px 0;padding:14px;border:1px solid #384250;border-radius:10px;background:#151c25}
+.boardPreset .boardGrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.boardPreset label{display:grid;gap:5px;color:#bcc7d5;font-size:13px;min-width:0}
+.boardPreset select,.boardPreset input{box-sizing:border-box;width:100%;min-width:0;height:38px;font:14px system-ui;color:#fafafa;background:#0d1015;border:1px solid #404957;border-radius:6px;padding:0 8px}
+.boardPreset p{font-size:13px;line-height:1.45;overflow-wrap:anywhere;color:#c2d4ea}
+.boardPreset a{font-size:13px;color:#94d9ff}
+.boardPreset button{padding:8px 12px;font-size:13px}
+@media(max-width:620px){.boardPreset .boardGrid{grid-template-columns:1fr 1fr}.boardGrid label:first-child{grid-column:1/-1}}
 </style>
 <header><div><div class="rx-brand"><a id="backHome" href="/" target="_top" hidden><span aria-hidden="true">←</span> Back</a><img src="data:image/webp;base64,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" alt="RX Built to Create"></div><div class="row"><b id="badge">Connecting…</b><button id="pinOpen">Pin setup</button><button id="openSet">Settings</button><button id="mode" hidden>Retry connection</button></div></div></header>
 <main><div id="intro" class="row"><div><h1>Filament Autoloader</h1><p id="subtitle">Checking printer status…</p></div><small id="printer" hidden>RXFA / 01</small><select aria-label="Demo scenario" id="scenario" hidden><option value="ready">Demo · Ready</option><option value="cold">Waiting for heat</option><option value="fail">Load failed</option><option value="print">Printing</option></select></div><p id="saved" role="status" style="color:#79dfc0;margin-bottom:10px"></p><div id="msg" role="alert"></div>
@@ -167,12 +175,21 @@ header .rx-brand img{width:72px;height:auto}
 <article class="lower"><section><small>Nozzle temperature</small><div class="big" id="temp"></div><meter id="heat" min="0" max="300" value="0"></meter><p id="hot"></p><strong id="loadMode"></strong><button hidden id="demoHeat">Simulate heat</button></section>
 <section><small>Feed speed setting</small><div class="big" id="speed"></div><p id="travel"></p><p id="tries"></p></section>
 <section><div class="row"><h3>Activity</h3><small id="clock">This session</small></div><ul id="events"></ul></section></article>
-</div><div class="row" id="foot"><p>Path is illustrative. Only sensor readings confirm filament presence.</p><nav aria-label="RXFA resources" style="display:flex;gap:14px;flex-wrap:wrap"><a href="https://github.com/raidycv/RXFA/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download RXFA</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.4.zip" target="_blank" rel="noopener">Panel ZIP</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg" target="_blank" rel="noopener">RXFA.cfg</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UNINSTALL.md" target="_blank" rel="noopener">Uninstall</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UPDATES.md" target="_blank" rel="noopener">Moonraker updates</a><a href="https://github.com/raidycv/RXFA" target="_blank" rel="noopener">GitHub ↗</a></nav></div></main>
+</div><div class="row" id="foot"><p>Path is illustrative. Only sensor readings confirm filament presence.</p><nav aria-label="RXFA resources" style="display:flex;gap:14px;flex-wrap:wrap"><a href="https://github.com/raidycv/RXFA/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download RXFA</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.5.zip" target="_blank" rel="noopener">Panel ZIP</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg" target="_blank" rel="noopener">RXFA.cfg</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UNINSTALL.md" target="_blank" rel="noopener">Uninstall</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UPDATES.md" target="_blank" rel="noopener">Moonraker updates</a><a href="https://github.com/raidycv/RXFA" target="_blank" rel="noopener">GitHub ↗</a></nav></div></main>
 <dialog id="wiring" aria-labelledby="pinTitle">
 <div class="row"><div><small id="pinSource">RXFA / Hardware</small><h2 id="pinTitle">Pin setup</h2></div><button id="pinClose" aria-label="Close pin setup">✕</button></div>
 <p>Use your board’s Klipper pin names. Keep <code>!</code> for inverted logic, <code>^</code> for pull-up or <code>~</code> for pull-down. Use the exact MCU prefix for a second board.</p>
 <div class="row choose"><button id="choosePrinter">Open printer.cfg</button><button id="chooseRX">Open RXFA.cfg</button><button id="inspect">Read printer</button><input type="file" id="localPinFile" accept=".cfg" hidden></div>
 <p id="pinNote"></p>
+<section class="boardPreset" id="feedPreset" hidden>
+<div class="boardGrid">
+<label>Feeder board &amp; revision<select id="feedBoard"></select></label>
+<label>Klipper MCU<input id="feedMcu" list="feedNames" placeholder="MCU name" autocomplete="off" spellcheck="false"><datalist id="feedNames"></datalist></label>
+<label>Motor socket<select id="feedSocket"></select></label>
+</div>
+<p id="feedStatus" role="status"></p>
+<div class="row"><a id="feedSource" target="_blank" rel="noopener" hidden>Board reference ↗</a><button id="feedApply" type="button" disabled>Apply motor pins</button></div>
+</section>
 <div id="pinFields"></div>
 <button id="motorOpen">Toolhead extruder motor pins ↗</button><div id="pinPreview"></div>
 <p id="pinError" role="alert"></p>
@@ -184,6 +201,15 @@ header .rx-brand img{width:72px;height:auto}
 <p>Choose the file containing <code>[extruder]</code>, such as printer.cfg or EBB36_GEN2.cfg. Only existing motor pins are editable. UART appears if defined in this file. Use the previous screen for filament sensors.</p>
 <div class="row choose"><button id="motorBrowse">Open local .cfg</button><input id="motorLocal" type="file" accept=".cfg" hidden><button id="motorList">Browse printer files</button></div>
 <div id="motorPick" class="row choose" hidden><select aria-label="Extruder file" id="motorSelect"></select><button id="motorLoad">Read selected file</button></div>
+<section class="boardPreset" id="toolheadPreset" hidden>
+<div class="boardGrid">
+<label>Extruder board &amp; revision<select id="toolheadBoard"></select></label>
+<label>Klipper MCU<input id="toolheadMcu" list="toolheadNames" placeholder="MCU name" autocomplete="off" spellcheck="false"><datalist id="toolheadNames"></datalist></label>
+<label>Motor socket<select id="toolheadSocket"></select></label>
+</div>
+<p id="toolheadStatus" role="status"></p>
+<div class="row"><a id="toolheadSource" target="_blank" rel="noopener" hidden>Board reference ↗</a><button id="toolheadApply" type="button" disabled>Apply motor pins</button></div>
+</section>
 <div id="motorFields"></div><div id="motorChanges"></div><p role="alert" id="motorWarn"></p>
 <label id="motorAckLabel" hidden><input type="checkbox" id="motorAck"> I verified the file, motor wiring and direction. No pending printer edits.</label>
 <div class="row choose"><button class="primary" id="motorSave" disabled>Download edited file</button></div>
@@ -666,11 +692,14 @@ function includePlan(src){
 }
 const owned=new Set([...templateRX.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLowerCase()));
 const samplePrinter='[include Eddy_Tap_EBB_Gen2.cfg]\n[include EBB36_GEN2.cfg]\n[include macros.cfg]\n';
+let openedRX=false;
 let pmain=samplePrinter,prx=templateRX,hardware=null,localMain=false,choosing='',writing=false,pinDraft={},finished=false;
 function pinGuard(conf,p,existing){
  const loaded=Object.keys(conf).some(s=>s.toLowerCase()==='gcode_macro _autoloader');
  ensure(!loaded||existing,'Another RXFA configuration is already active. Resolve its location first.');
- const used=new Set(Object.values(p).map(canonical));
+ const resolve=resolveBoardPins(conf);
+ const used=new Set(Object.values(p).map(resolve));
+ ensure(used.size===Object.keys(p).length,'Duplicate pin or alias.');
  for(const v of Object.values(p)){
   const [mc]=bare(v).split(':');if(bare(v).includes(':')&&mc!=='mcu')ensure(Object.hasOwn(conf,'mcu '+mc),'Unknown MCU '+mc+'. Use its exact configured name.')
  }
@@ -681,7 +710,7 @@ function pinGuard(conf,p,existing){
   }
   for(const [k,v] of Object.entries(options)){
    if(!/(^|_)pins?$/.test(k))continue;
-   for(const item of String(v).split(','))ensure(!used.has(canonical(item)),'Pin already used by ['+section+'] '+k+'.')
+   for(const item of String(v).split(','))ensure(!used.has(resolve(item)),'Pin already used by ['+section+'] '+k+'.')
   }
  }
  for(const k of ['pause_resume','respond','virtual_sdcard'])ensure(k in conf,'Missing ['+k+'] in the running configuration.')
@@ -737,7 +766,7 @@ async function deploy(plan,id,report){
  return backups
 }
 function pinLock(v){
- $('pinSettings').disabled=v;
+ $('pinSettings').disabled=v;$('feedPreset').inert=v;
  writing=v;
  for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
  for(const input of $('pinFields').querySelectorAll('input'))input.disabled=v
@@ -747,6 +776,10 @@ function previewPins(){
  put('pinError','');put('pinPreview','');
  $('installPins').disabled=$('getMain').disabled=$('getRx').disabled=true;
  try{
+  if(Object.values(pinDraft).some(v=>!v)){
+   put('pinPreview',includePlan(pmain).preview);
+   put('pinError','Complete all seven pins before saving.');return
+  }
   const plan=makePlan(pmain,hardware?hardware.rx:prx,pinDraft);
   if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
@@ -758,9 +791,11 @@ function previewPins(){
  }catch(e){put('pinError',e.message)}
 }
 function showPins(){
- finished=false;pinDraft=rxPins(prx).pins;$('ack').checked=false;
+ finished=false;$('feedPreset').inert=false;
+ pinDraft=(hardware?hardware.rx:openedRX)?rxPins(prx).pins:Object.fromEntries(Object.keys(wiringMap).map(k=>[k,'']));
+ boardInputs.feed={};$('ack').checked=false;
  put('pinSource',hardware?'Printer / '+location.host:'Offline / Pin setup');
- put('pinNote',hardware?(hardware.rx===null?'New installation. Check every example pin before saving.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
+ put('pinNote',hardware?(hardware.rx===null?'New installation. Choose a motor socket and enter your servo and sensor pins.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
  $('inspect').hidden=!['http:','https:'].includes(location.protocol);
  $('choosePrinter').hidden=$('chooseRX').hidden=!!hardware;
  $('installPins').hidden=$('ackLabel').hidden=!hardware;
@@ -769,10 +804,11 @@ function showPins(){
  for(const [k,[label]] of Object.entries(wiringMap)){
   if(k==='step'||k==='entry'){const head=document.createElement('h3');head.textContent=k==='step'?'RXFA feeder motor & servo':'Filament sensors';$('pinFields').append(head)}
   const l=document.createElement('label'),input=document.createElement('input');l.textContent=label;
-  input.value=pinDraft[k];input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',label);
-  const initial=input.value;input.title=label+' · Verify the MCU name, pin and polarity against the board diagram.';input.oninput=()=>{input.classList.toggle('edited',input.value.trim()!==initial);pinDraft[k]=input.value.trim();$('ack').checked=false;previewPins()};
+  boardInputs.feed[k]=input;input.value=pinDraft[k];input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',label);
+  const initial=input.value;input.title=label+' · Verify the MCU name, pin and polarity against the board diagram.';input.oninput=()=>{input.classList.toggle('edited',input.value.trim()!==initial);pinDraft[k]=input.value.trim();$('ack').checked=false;previewPins();$('feedSocket').onchange?.()};
   l.append(input);$('pinFields').append(l)
  }
+ mountBoard('feed',pinDraft,hardware?.conf);
  previewPins()
 }
 $('pinSettings').onclick=()=>{
@@ -782,7 +818,7 @@ $('pinSettings').onclick=()=>{
 };
 function startPins(){
  if(pending||busy||writing)return;
- hardware=null;localMain=false;pmain=samplePrinter;prx=templateRX;showPins();$('wiring').showModal()
+ openedRX=false;hardware=null;localMain=false;pmain=samplePrinter;prx=templateRX;showPins();$('wiring').showModal()
 }
 $('pinOpen').onclick=startPins;
 $('pinClose').onclick=()=>{if(!writing){hardware=null;pmain=samplePrinter;prx=templateRX;$('wiring').close()}};
@@ -799,7 +835,7 @@ $('localPinFile').onchange=async()=>{
   if(choosing==='printer.cfg'){
    ensure(!/^\s*\[gcode_macro _AUTOLOADER\]/mi.test(raw),'Choose printer.cfg, not RXFA.cfg.');
    includePlan(raw);pmain=raw;localMain=true;$('getMain').hidden=false;put('pinNote','Local printer.cfg selected. Downloads only.');previewPins()
-  }else{rxPins(raw);prx=raw;showPins();put('pinNote','Pins loaded from your RXFA file. Downloads only.')}
+  }else{rxPins(raw);openedRX=true;prx=raw;showPins();put('pinNote','Pins loaded from your RXFA file. Downloads only.')}
  }catch(e){put('pinError',e.message)}
 };
 function downloadConfig(name,text){
@@ -865,15 +901,17 @@ function motorMap(src,edit){
 }
 function motorGuard(conf,src,edit,rx){
  const {fields,sections}=motorMap(src,edit);
+ const resolve=resolveBoardPins(conf);
+ ensure(new Set(Object.values(edit).map(resolve)).size===Object.keys(edit).length,'Duplicate motor pin or alias.');
  for(const k in fields){
   ensure(conf[sections[k]]?.[k]===fields[k],'This file does not match the running '+k+'. Check the selected file and restart pending configuration first.');
   const v=edit[k];if(v===fields[k])continue;
   const m=bare(v).split(':');if(m.length>1&&m[0]!=='mcu')ensure('mcu '+m[0] in conf,'Unknown MCU '+m[0]);
   for(const [section,opts] of Object.entries(conf))for(const [opt,val] of Object.entries(opts)){
    if(!/(^|_)pins?$/.test(opt)||section===sections[k]&&opt===k)continue;
-   ensure(!String(val).split(',').some(p=>canonical(p)===canonical(v)),'Pin already assigned in ['+section+'] '+opt)
+   ensure(!String(val).split(',').some(p=>resolve(p)===resolve(v)),'Pin already assigned in ['+section+'] '+opt)
   }
-  if(rx)ensure(!Object.values(rxPins(rx).pins).some(p=>canonical(p)===canonical(v)),'Pin already assigned to RXFA.')
+  if(rx)ensure(!Object.values(rxPins(rx).pins).some(p=>resolve(p)===resolve(v)),'Pin already assigned to RXFA.')
  }
 }
 let motorSrc='',motorFile='',motorValues={},motorOnline=false,motorBusy=false,motorConf=null,motorRX=null;
@@ -912,23 +950,25 @@ function motorReview(){
  }catch(e){put('motorWarn',e.message)}
 }
 function motorShow(name,src,conf=null,rx=null){
- motorValues=motorMap(src).fields;motorFile=name;motorSrc=src;motorOnline=!!conf;motorConf=conf;motorRX=rx;
+ boardInputs.toolhead={};motorValues=motorMap(src).fields;motorFile=name;motorSrc=src;motorOnline=!!conf;motorConf=conf;motorRX=rx;
  $('motorFields').replaceChildren();$('motorAck').checked=false;$('motorAckLabel').hidden=!motorOnline;
  for(const [k,v] of Object.entries(motorValues)){
   const l=document.createElement('label'),input=document.createElement('input');
-  l.textContent=motorNames[k];input.value=v;input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',motorNames[k]);
+  boardInputs.toolhead[k]=input;l.textContent=motorNames[k];input.value=v;input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',motorNames[k]);
   input.title=motorNames[k]+' · Verify against the toolhead board diagram.';input.oninput=()=>{input.classList.toggle('edited',input.value.trim()!==v);motorValues[k]=input.value.trim();$('motorAck').checked=false;motorReview()};
   l.append(input);$('motorFields').append(l)
  }
+ mountBoard('toolhead',{step:motorValues.step_pin},conf);
  put('motorSave',motorOnline?'Save motor pins':'Download edited file');motorReview()
 }
 function motorLock(v){
- motorBusy=v;
+ motorBusy=v;$('toolheadPreset').inert=v;
+ if(!v&&motorSrc)$('toolheadSocket').onchange();
  for(const k of ['motorClose','motorBrowse','motorList','motorLoad','motorSelect','motorSave','motorAck'])$(k).disabled=v;
  for(const i of $('motorFields').querySelectorAll('input'))i.disabled=v
 }
 function clearMotor(){
- motorSrc='';motorConf=motorRX=null;motorOnline=false;$('motorFields').replaceChildren();$('motorAckLabel').hidden=true;$('motorSave').disabled=true;
+ $('toolheadPreset').hidden=true;motorSrc='';motorConf=motorRX=null;motorOnline=false;$('motorFields').replaceChildren();$('motorAckLabel').hidden=true;$('motorSave').disabled=true;
  put('motorChanges','');put('motorWarn','')
 }
 $('motorOpen').onclick=()=>{
@@ -977,6 +1017,215 @@ $('motorSave').onclick=async()=>{
  }catch(e){clearMotor();put('motorWarn',e.message+' Check the selected file and extruder-'+id+'.bak before restarting.')}
  finally{motorLock(false);$('motorSave').disabled=true}
 };
+
+// Facts and per-revision source links are embedded at build time. No network lookup.
+const boardCatalog=[
+{"name":"AFC-Lite V1.0 · BoxTurtle","group":"Expansion","type":"UART","info":"Happy Hare gear numbering. Verify against the socket.","source":"https://github.com/moggieuk/Happy-Hare/blob/b7c0a351c8dec7ff7f0c3a1dfb3b0ca94112703a/installer/boards/Kconfig.afc_lite_1","sockets":{"Gear0":["PD4","PD3","PD6","PD5"],"Gear1":["PC12","PC11","PD1","PD0"],"Gear2":["PE2","PE3","PE0","PE1"],"Gear3":["PD15","PD14","PC7","PC6"]}},
+{"name":"AFC-Pro V1.0","group":"Expansion","type":"UART","info":"Happy Hare gear numbering. Verify against the socket.","source":"https://github.com/moggieuk/Happy-Hare/blob/b7c0a351c8dec7ff7f0c3a1dfb3b0ca94112703a/installer/boards/Kconfig.afc_pro","sockets":{"Gear0":["PE7","PG1","PE10","PE8"],"Gear1":["PB2","PA3","PG0","PF15"],"Gear2":["PA0","PC1","PA2","PA1"],"Gear3":["PF9","PF8","PC0","PF10"],"Gear4":["PF5","PF4","PF7","PF6"],"Gear5":["PF1","PF0","PF3","PF2"],"Gear6":["PE5","PE4","PC13","PE6"],"Gear7":["PE1","PE0","PE3","PE2"]}},
+{"name":"BTT EBB SB2209 CAN STM32","group":"Toolboard","type":"UART","info":"","source":"https://github.com/bigtreetech/EBB/blob/2b839d629b174dc1da4f470cd703e5b5fcb43cbe/EBB%20SB2240_2209%20CAN/sample-bigtreetech-ebb-sb-canbus-v1.0.cfg","sockets":{"E":["PD0","PD1","PD2","PA15"]}},
+{"name":"BTT EBB SB2209 RP2040","group":"Toolboard","type":"UART","info":"","source":"https://github.com/bigtreetech/EBB/blob/2b839d629b174dc1da4f470cd703e5b5fcb43cbe/EBB%20SB2209%20CAN%20(RP2040)/sample-bigtreetech-ebb-sb-rp2040-canbus-v1.0.cfg","sockets":{"E":["gpio18","gpio19","gpio17","gpio20"]}},
+{"name":"BTT EBB SB2240 CAN","group":"Toolboard","type":"SPI","info":"SPI example. Check the actual driver configuration.","source":"https://github.com/bigtreetech/EBB/blob/2b839d629b174dc1da4f470cd703e5b5fcb43cbe/EBB%20SB2240_2209%20CAN/sample-bigtreetech-ebb-sb-canbus-v1.0.cfg","sockets":{"E":["PD0","PD1","PD2","PA15"]}},
+{"name":"BTT EBB36 Gen2 V1.0","group":"Toolboard","type":"UART","info":"","source":"https://github.com/bigtreetech/EBB/blob/2b839d629b174dc1da4f470cd703e5b5fcb43cbe/EBB_GEN2/EBB36_GEN2/sample-bigtreetech-ebb36-gen2-v1.0.cfg","sockets":{"E":["PB14","PA8","PB6","PB3"]}},
+{"name":"BTT EBB36 V1.2","group":"Toolboard","type":"UART","info":"","source":"https://github.com/bigtreetech/EBB/blob/2b839d629b174dc1da4f470cd703e5b5fcb43cbe/EBB%20CAN%20V1.1%20and%20V1.2%20(STM32G0B1)/sample-bigtreetech-ebb-canbus-v1.2.cfg","sockets":{"E":["PD0","PD1","PD2","PA15"]}},
+{"name":"BTT EBB42 Gen2 V1.0","group":"Toolboard","type":"UART","info":"","source":"https://github.com/bigtreetech/EBB/blob/2b839d629b174dc1da4f470cd703e5b5fcb43cbe/EBB_GEN2/EBB42_GEN2/sample-bigtreetech-ebb42-gen2-v1.0.cfg","sockets":{"E":["PD3","PD2","PB6","PB3"]}},
+{"name":"BTT EBB42 V1.2","group":"Toolboard","type":"UART","info":"","source":"https://github.com/bigtreetech/EBB/blob/2b839d629b174dc1da4f470cd703e5b5fcb43cbe/EBB%20CAN%20V1.1%20and%20V1.2%20(STM32G0B1)/sample-bigtreetech-ebb-canbus-v1.2.cfg","sockets":{"E":["PD0","PD1","PD2","PA15"]}},
+{"name":"BTT Eddy Duo","group":"Expansion","type":"Probe","info":"Probe. Choose a motor controller.","source":"https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/BigTreeTech%20Eddy%20Duo/README.md","sockets":{}},
+{"name":"BTT Kraken V1.0","group":"Mainboard","type":"SPI","info":"Onboard SPI drivers.","source":"https://github.com/bigtreetech/BIGTREETECH-Kraken/blob/master/Firmware/generic-bigtreetech-kraken.cfg","sockets":{"S1":["PC14","PC13","PE6","PD6"],"S2":["PE5","PE4","PE3","PD5"],"S3":["PE2","PE1","PE0","PD4"],"S4":["PB9","PB8","PB7","PD3"],"S5":["PG9","PG10","PG13","PD2"],"S6":["PG11","PD7","PG12","PA15"],"S7":["PB4","PB3","PB5","PA9"],"S8":["PG15","PB6","PG14","PA10"]}},
+{"name":"BTT Manta E3EZ V1.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-manta-e3ez.cfg","sockets":{"M1":["PA14","PA10","PA13","PB8"],"M2":["PC8","PA15","PC14","PC9"],"M3":["PD2","PD4","PD3","PD0"],"M4":["PD5","PD6","PB3","PD1"],"M5":["PB7","PB6","PB4","PB5"]}},
+{"name":"BTT Manta M4P","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-manta-m4p.cfg","sockets":{"M1":["PC6","PA14","PC7","PB12"],"M2":["PB10","PB2","PB11","PC10"],"M3":["PB0","PC5","PB1","PC9"],"M4":["PB3","PB4","PD5","PA13"]}},
+{"name":"BTT Manta M5P V1.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-manta-m5p.cfg","sockets":{"M1":["PC8","PC9","PA15","PD9"],"M2":["PA10","PA14","PA13","PD8"],"M3":["PC6","PC7","PA9","PB10"],"M4":["PB12","PB11","PA8","PB2"],"M5":["PB0","PB1","PC4","PA6"]}},
+{"name":"BTT Manta M8P V1.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-manta-m8p-v1.0.cfg","sockets":{"MOTOR1":["PE2","PB4","PC11","PC10"],"MOTOR2":["PF12","PF11","PB3","PF13"],"MOTOR3":["PD7","PD6","PF10","PF9"],"MOTOR4":["PD3","PD2","PD5","PD4"],"MOTOR5":["PC9","PC8","PD1","PD0"],"MOTOR6":["PA10","PD15","PA15","PF8"],"MOTOR7":["PD12","PD11","PD14","PD13"],"MOTOR8":["PD10","PD8","PD9","PC7"]}},
+{"name":"BTT Manta M8P V1.1","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-manta-m8p-v1.1.cfg","sockets":{"MOTOR1":["PE2","PB4","PC11","PC10"],"MOTOR2":["PF12","PF11","PB3","PF13"],"MOTOR3":["PD7","PD6","PF10","PF9"],"MOTOR4":["PD3","PD2","PD5","PD4"],"MOTOR5":["PC9","PC8","PD1","PD0"],"MOTOR6":["PA10","PA14","PA15","PF8"],"MOTOR7":["PD11","PD9","PD15","PD14"],"MOTOR8":["PD8","PC6","PC7","PD10"]}},
+{"name":"BTT Manta M8P V2.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/bigtreetech/Manta-M8P/blob/fabdfb8bdc4ab15db95ca48db4549e36c2b73ee2/V2.0/Firmware/generic-bigtreetech-manta-m8p-V2_0.cfg","sockets":{"MOTOR1":["PE6","PE5","PC14","PC13"],"MOTOR2":["PE2","PE1","PE4","PE3"],"MOTOR3":["PB8","PB7","PE0","PB9"],"MOTOR4":["PB4","PB3","PB6","PB5"],"MOTOR5":["PG13","PG12","PG15","PG14"],"MOTOR6":["PG9","PD7","PG11","PG10"],"MOTOR7":["PD4","PD3","PD6","PD5"],"MOTOR8":["PC7","PC8","PD2","PC6"]}},
+{"name":"BTT MMB CAN V1.0","group":"Expansion","type":"UART","info":"","source":"https://github.com/bigtreetech/MMB/blob/d144b3b71ebd9327a7953d1d32302c0eaed1398a/Firmware/sample-bigtreetech-mmb-canbus-v1.x.cfg","sockets":{"EZ1":["PB15","PB14","PA8","PA10"],"EZ2":["PD2","PB13","PD1","PC7"],"EZ3":["PD0","PD3","PA15","PC6"],"EZ4":["PB6","PB7","PB5","PA9"]}},
+{"name":"BTT MMB CAN V2.0","group":"Expansion","type":"UART","info":"","source":"https://github.com/bigtreetech/MMB/blob/d144b3b71ebd9327a7953d1d32302c0eaed1398a/Firmware/sample-bigtreetech-mmb-canbus-v2.0.cfg","sockets":{"EZ1":["PD4","PD3","PD5","PB5"],"EZ2":["PC9","PC8","PD2","PB4"],"EZ3":["PC15","PC11","PC10","PB3"],"EZ4":["PC13","PC12","PC14","PD6"]}},
+{"name":"BTT Octopus Max EZ","group":"Mainboard","type":"UART","info":"Check M4 enable polarity against your driver.","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-octopus-max-ez.cfg","sockets":{"M1":["PC13","PC14","PE6","PG14"],"M2":["PE4","PE5","PE3","PG13"],"M3":["PE1","PE0","PE2","PG12"],"M4":["PB8","PB9","PB7","PG11"],"M5":["PB5","PB4","PB6","PG10"],"M6":["PG15","PB3","PD5","PG9"],"M7":["PD3","PD2","PD4","PD7"],"M8":["PA10","PA9","PA15","PD6"],"M9":["PA8","PC7","PC9","PG8"],"M10":["PG6","PC6","PC8","PG7"]}},
+{"name":"BTT Octopus Pro V1.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-octopus-pro-v1.0.cfg","sockets":{"MOTOR0":["PF13","PF12","PF14","PC4"],"MOTOR1":["PG0","PG1","PF15","PD11"],"MOTOR2":["PF11","PG3","PG5","PC6"],"MOTOR3":["PG4","PC1","PA0","PC7"],"MOTOR4":["PF9","PF10","PG2","PF2"],"MOTOR5":["PC13","PF0","PF1","PE4"],"MOTOR6":["PE2","PE3","PD4","PE1"],"MOTOR7":["PE6","PA14","PE0","PD3"]}},
+{"name":"BTT Octopus Pro V1.1","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-octopus-pro-v1.1.cfg","sockets":{"MOTOR0":["PF13","PF12","PF14","PC4"],"MOTOR1":["PG0","PG1","PF15","PD11"],"MOTOR2":["PF11","PG3","PG5","PC6"],"MOTOR3":["PG4","PC1","PA2","PC7"],"MOTOR4":["PF9","PF10","PG2","PF2"],"MOTOR5":["PC13","PF0","PF1","PE4"],"MOTOR6":["PE2","PE3","PD4","PE1"],"MOTOR7":["PE6","PA14","PE0","PD3"]}},
+{"name":"BTT Octopus V1.1","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-octopus-v1.1.cfg","sockets":{"MOTOR0":["PF13","PF12","PF14","PC4"],"MOTOR1":["PG0","PG1","PF15","PD11"],"MOTOR2":["PF11","PG3","PG5","PC6"],"MOTOR3":["PG4","PC1","PA0","PC7"],"MOTOR4":["PF9","PF10","PG2","PF2"],"MOTOR5":["PC13","PF0","PF1","PE4"],"MOTOR6":["PE2","PE3","PD4","PE1"],"MOTOR7":["PE6","PA14","PE0","PD3"]}},
+{"name":"BTT Octopus X7 · Troodon 2","group":"Mainboard","type":"UART","info":"Troodon 2 community map. Check the PCB revision.","source":"https://github.com/YGK3D/Troodon-2-Klipper/blob/6b1b97c99d78ffd1b95655f4f2e39cd33c85d86a/Troodon2-Klipper-YGK3D-v1_2-printer.cfg","sockets":{"MOTOR0":["PA3","PA4","PA1","PA2"],"MOTOR1":["PC2","PC3","PC1","PC0"],"MOTOR2":["PB0","PB1","PC5","PC4"],"MOTOR3":["PE11","PE12","PE10","PE9"],"MOTOR4":["PB10","PB11","PE15","PE14"],"MOTOR5":["PF13","PF14","PF12","PF11"],"MOTOR6":["PE7","PE8","PG1","PG0"]}},
+{"name":"BTT SKR 2","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-skr-2.cfg","sockets":{"X":["PE2","PE1","PE3","PE0"],"Y":["PD5","PD4","PD6","PD3"],"Z":["PA15","PA8","PD1","PD0"],"E0":["PD15","PD14","PC7","PC6"],"E1":["PD11","PD10","PD13","PD12"]}},
+{"name":"BTT SKR 3","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-skr-3.cfg","sockets":{"X":["PD4","PD3","PD6","PD5"],"Y":["PA15","PA8","PD1","PD0"],"Z":["PE2","PE3","PE0","PE1"],"E0":["PD15","PD14","PC7","PC6"],"E1":["PD11","PD10","PD13","PD12"]}},
+{"name":"BTT SKR 3 EZ","group":"Mainboard","type":"UART","info":"","source":"https://github.com/bigtreetech/SKR-3/blob/b5d842e9960893c412d653e3ff2528b47bebf0c7/Firmware/Klipper/generic-bigtreetech-skr-3.cfg","sockets":{"X":["PD4","PD3","PD6","PD5"],"Y":["PA15","PA8","PD1","PD0"],"Z":["PE2","PE3","PE0","PE1"],"E0":["PD15","PD14","PC7","PC6"],"E1":["PD11","PD10","PD13","PD12"]}},
+{"name":"BTT SKR Mini E3 V3.0","group":"Mainboard","type":"Shared UART","info":"Shared PC11, TX PC10. Addresses X 0, Y 2, Z 1, E 3.","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-skr-mini-e3-v3.0.cfg","sockets":{"X":["PB13","PB12","PB14","PC11"],"Y":["PB10","PB2","PB11","PC11"],"Z":["PB0","PC5","PB1","PC11"],"E":["PB3","PB4","PD1","PC11"]}},
+{"name":"BTT SKR Pico V1.0","group":"Mainboard","type":"Shared UART","info":"Shared gpio9, TX gpio8. Addresses X 0, Y 2, Z 1, E 3.","source":"https://github.com/Klipper3d/klipper/blob/f80637c298f8cfe7bf4c3fe57b5dbf7d40266e19/config/generic-bigtreetech-skr-pico-v1.0.cfg","sockets":{"X":["gpio11","gpio10","gpio12","gpio9"],"Y":["gpio6","gpio5","gpio7","gpio9"],"Z":["gpio19","gpio28","gpio2","gpio9"],"E":["gpio14","gpio13","gpio15","gpio9"]}},
+{"name":"BTT SKRat V1.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/bigtreetech/SKRat/blob/8dea1705eff2477cef9a5f80189a42a9148ccdf9/Firmware/Klipper/generic-bigtreetech-skrat-v1.0.cfg","sockets":{"X":["PF9","PD7","PD6","PF10"],"Y":["PD3","PD2","PD5","PD4"],"Z":["PA15","PF8","PC9","PC8"],"E0":["PC7","PC6","PD9","PD8"],"E1":["PB10","PE15","PA8","PB11"]}},
+{"name":"DragonDinghy","group":"Expansion","type":"Hub","info":"Peripheral expansion. Choose a motor controller.","source":"https://github.com/Drachenkaetzchen/DragonDinghy/blob/6d22bdb2b6fae76baa85c33ecd3ead745e54f1d0/docs/specifications.md","sockets":{}},
+{"name":"FYSETC H36 Combo V1","group":"Toolboard","type":"UART","info":"","source":"https://github.com/FYSETC/H36_Combo/blob/02d45de847669560eeac9b83d0ee8fc5d6876733/H36_combo_template.cfg","sockets":{"E":["PB9","PB8","PB7","PC14"]}},
+{"name":"FYSETC H36 Combo V2.0","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/toolhead/Fysetc_H36_Combo_V2.cfg","sockets":{"E":["PB9","PC15","PC14","PB6"]}},
+{"name":"FYSETC Hexa Distro Fusion","group":"Mainboard","type":"Hub","info":"Distribution hub. Select the board that drives the motor.","source":"https://github.com/FYSETC/Hexa_Distro_Fusion/blob/main/README.md","sockets":{}},
+{"name":"FYSETC PITB V1.0","group":"Expansion","type":"SPI","info":"SPI channels.","source":"https://github.com/FYSETC/FYSETC-PITB/blob/ae2243a508d2317141d0708277df40acab2d82da/V1.0/pitb.cfg","sockets":{"X":["gpio8","gpio7","gpio5","gpio6"],"Y":["gpio12","gpio11","gpio9","gpio10"]}},
+{"name":"FYSETC PITB V2.0","group":"Expansion","type":"SPI","info":"SPI channels.","source":"https://github.com/FYSETC/FYSETC-PITB/blob/ae2243a508d2317141d0708277df40acab2d82da/V2.0/Klipper_Config/pitbv2.cfg","sockets":{"X":["gpio6","gpio5","gpio20","gpio1"],"Y":["gpio13","gpio23","gpio22","gpio10"]}},
+{"name":"FYSETC SB Combo V2","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/toolhead/Fysetc_SB_Combo_V2.cfg","sockets":{"E":["PB3","PA8","PA15","PA10"]}},
+{"name":"FYSETC SB-CAN-TH","group":"Toolboard","type":"UART","info":"","source":"https://github.com/FYSETC/FYSETC_SB_CAN_TOOLHEAD/blob/ce6529052fbbf3f2f01026bc6dcd1714508ef446/sb_can_th.cfg","sockets":{"E":["PA7","PA5","PB4","PA10"]}},
+{"name":"FYSETC Spider King","group":"Mainboard","type":"UART","info":"Only sockets listed with UART in the manufacturer sample.","source":"https://github.com/FYSETC/FYSETC-SPIDER-KING/blob/8aca02fd60cd8b71005cbe57ed0b6d56344beaf1/firmware/Klipper/printer.cfg","sockets":{"MOT1":["PG7","PG6","PE11","PD2"],"MOT2":["PG14","PG12","PG15","PD8"],"MOT5":["PE5","PC13","PE6","PC14"],"MOT6":["PE3","PE4","PE2","PC15"],"MOT8":["PE1","PE0","PB2","PD9"],"MOT9":["PF4","PF3","PF2","PF5"],"MOT10":["PF15","PG0","PG5","PG11"]}},
+{"name":"FYSETC Spider Pro","group":"Mainboard","type":"UART","info":"M0–M3 only, as wired for TMC2209 on Venture XL. Check the driver type.","source":"https://github.com/FYSETC/Venture_XL/blob/7c0ad7e7580a292bf317c1e4b5a7370f9d7d98a7/Firmware/stepper_spp.cfg","sockets":{"M0":["PG7","PG6","PE11","PD2"],"M1":["PD11","PD10","PG10","PE15"],"M2":["PG14","PG12","PG15","PD8"],"M3":["PD4","PD6","PD5","PD7"]}},
+{"name":"FYSETC Spider V1.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/main/Fysetc_Spider_v1.x.cfg","sockets":{"X":["PE11","PE10","PE9","PE7"],"Y":["PD8","PB12","PD9","PE15"],"Z":["PD14","PD13","PD15","PD10"],"E0":["PD5","PD6","PD4","PD7"],"E1":["PE6","PC13","PE5","PC14"],"E2":["PE2","PE4","PE3","PC15"],"E3":["PD12","PC4","PE8","PA15"],"E4":["PE1","PE0","PC5","PD11"]}},
+{"name":"FYSETC Spider V2.2","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/main/Fysetc_Spider_v2.x.cfg","sockets":{"X":["PE11","PE10","PE9","PE7"],"Y":["PD8","PB12","PD9","PE15"],"Z":["PD14","PD13","PD15","PD10"],"E0":["PD5","PD6","PD4","PD7"],"E1":["PE6","PC13","PE5","PC14"],"E2":["PE2","PE4","PE3","PC15"],"E3":["PD12","PC4","PE8","PA15"],"E4":["PE1","PE0","PC5","PD11"]}},
+{"name":"FYSETC Spider V2.3","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/main/Fysetc_Spider_v2.x.cfg","sockets":{"X":["PE11","PE10","PE9","PE7"],"Y":["PD8","PB12","PD9","PE15"],"Z":["PD14","PD13","PD15","PD10"],"E0":["PD5","PD6","PD4","PD7"],"E1":["PE6","PC13","PE5","PC14"],"E2":["PE2","PE4","PE3","PC15"],"E3":["PD12","PC4","PE8","PA15"],"E4":["PE1","PE0","PC5","PD11"]}},
+{"name":"FYSETC Spider V3.0","group":"Mainboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/main/Fysetc_Spider_v3.x.cfg","sockets":{"X":["PE11","PE10","PE9","PE7"],"Y":["PD8","PB12","PD9","PE15"],"Z":["PD14","PD13","PD15","PD10"],"E0":["PD5","PD6","PD4","PD7"],"E1":["PE6","PC13","PE5","PC14"],"E2":["PE2","PE4","PE3","PC15"],"E3":["PD12","PC4","PE8","PA15"],"E4":["PE1","PE0","PC5","PD11"]}},
+{"name":"FYSETC Spider V3.0 H7","group":"Mainboard","type":"UART","info":"Only sockets in the H7 reference configuration.","source":"https://github.com/FYSETC/FYSETC-SPIDER-H7/blob/e85307348d063912d183349a6f6a491d3e661a6b/klipper_config/printer_H7.cfg","sockets":{"X":["PE11","PE10","PE9","PE7"],"Y":["PD8","PB12","PD9","PE15"],"Z":["PD14","PD13","PD15","PD10"],"E0":["PD5","PD6","PD4","PD7"],"E1":["PE6","PC13","PE5","PC14"],"E2":["PE2","PE4","PE3","PC15"],"E3":["PD12","PC4","PE8","PA15"]}},
+{"name":"LDO Leviathan V1.2","group":"Mainboard","type":"UART","info":"Low-voltage UART channels only. HV channels use SPI.","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/main/LDO_Leviathan_v1.2.cfg","sockets":{"STEPPER0":["PD4","PD3","PD7","PD5"],"STEPPER1":["PC12","PC11","PD2","PD0"],"STEPPER2":["PC9","PC8","PC10","PA8"],"STEPPER3":["PG7","PG6","PC7","PG8"],"STEPPER4":["PD10","PD9","PD13","PD11"]}},
+{"name":"LDO Leviathan V1.3","group":"Mainboard","type":"UART","info":"Low-voltage UART channels only. HV channels use SPI.","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/user_templates/mcu_defaults/main/LDO_Leviathan_v1.3.cfg","sockets":{"STEPPER0":["PD4","PD3","PD7","PD5"],"STEPPER1":["PC12","PC11","PD2","PD0"],"STEPPER2":["PC9","PC8","PC10","PA8"],"STEPPER3":["PG7","PG6","PC7","PG8"],"STEPPER4":["PD10","PD9","PD13","PD11"]}},
+{"name":"Mellow FLY-D5P / DP5","group":"Mainboard","type":"UART","info":"","source":"https://docs.3dmellow.com/docs/ProductDoc/MainBoard/fly-d/fly-dp5/pin/","sockets":{"DRIVER0":["PC15","PC14","PC2","PC13"],"DRIVER1":["PA1","PA0","PA2","PC3"],"DRIVER2":["PA5","PA4","PA6","PA3"],"DRIVER3":["PC5","PC4","PB0","PA7"],"DRIVER4":["PB10","PB2","PB11","PB1"]}},
+{"name":"Mellow FLY-ERCF","group":"Expansion","type":"UART","info":"","source":"https://github.com/Mellow-3D/klipper-docs/blob/6a176153885b585a8f171a28d2cba0fa800bacdd/docs/board/fly_ercf/cfg.md","sockets":{"Gear":["gpio7","gpio8","gpio6","gpio9"],"Selector":["gpio2","gpio1","gpio3","gpio0"]}},
+{"name":"Mellow FLY-Micro4","group":"Mainboard","type":"Shared UART","info":"Shared gpio9. Addresses 0–3 follow driver number.","source":"https://github.com/Mellow-3D/klipper-docs/blob/6a176153885b585a8f171a28d2cba0fa800bacdd/docs/board/fly_micro/cfg.md","sockets":{"DRIVER0":["gpio6","gpio3","gpio7","gpio9"],"DRIVER1":["gpio1","gpio0","gpio2","gpio9"],"DRIVER2":["gpio26","gpio25","gpio27","gpio9"],"DRIVER3":["gpio23","gpio22","gpio24","gpio9"]}},
+{"name":"Mellow FLY-SB2040 V1","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/toolhead/Mellow_SB2040_v1.cfg","sockets":{"E":["gpio9","gpio10","gpio7","gpio8"]}},
+{"name":"Mellow FLY-SB2040 V2","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Frix-x/klippain/blob/c8b3197c6ea2f54bb20a9fff336d4d8fa21e6266/config/mcu_definitions/toolhead/Mellow_SB2040_v2.cfg","sockets":{"E":["gpio9","gpio10","gpio7","gpio8"]}},
+{"name":"Mellow FLY-SB2040 V3","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Mellow-3D/klipper-docs/blob/6a176153885b585a8f171a28d2cba0fa800bacdd/docs/board/fly_sb2040_v3/cfg.md","sockets":{"E":["gpio14","gpio13","gpio16","gpio15"]}},
+{"name":"Mellow FLY-SHT36 V1","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Mellow-3D/klipper-docs/blob/6a176153885b585a8f171a28d2cba0fa800bacdd/docs/board/fly_sht36_42/cfg.md","sockets":{"E":["PB4","PB3","PA15","PB5"]}},
+{"name":"Mellow FLY-SHT36 V2","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Mellow-3D/klipper-docs/blob/6a176153885b585a8f171a28d2cba0fa800bacdd/docs/board/fly_sht_v2/cfg.md","sockets":{"E":["PB4","PB3","PA15","PB5"]}},
+{"name":"Mellow FLY-SHT36 V3","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Mellow-3D/klipper-docs/blob/6a176153885b585a8f171a28d2cba0fa800bacdd/docs/board/fly_sht36_v3/cfg.md","sockets":{"E":["gpio7","gpio6","gpio14","gpio15"]}},
+{"name":"Mellow FLY-SHT42 V1","group":"Toolboard","type":"UART","info":"","source":"https://github.com/Mellow-3D/klipper-docs/blob/6a176153885b585a8f171a28d2cba0fa800bacdd/docs/board/fly_sht36_42/cfg.md","sockets":{"E":["PB4","PB3","PA15","PB5"]}},
+{"name":"Mellow FLY-Super8","group":"Mainboard","type":"UART","info":"","source":"https://docs.3dmellow.com/en/docs/ProductDoc/MainBoard/fly-super/fly-super8/pin/","sockets":{"DRIVER0":["PE2","PC5","PF11","PC4"],"DRIVER1":["PE3","PF13","PF14","PF12"],"DRIVER2":["PE4","PG0","PG1","PF15"],"DRIVER3":["PE14","PE8","PE9","PE7"],"DRIVER4":["PE15","PE11","PF2","PE10"],"DRIVER5":["PE1","PF0","PC15","PF1"],"DRIVER6":["PE0","PG3","PG4","PG2"],"DRIVER7":["PE6","PG6","PG7","PG5"]}},
+{"name":"Mellow FLY-Super8 Pro H723","group":"Mainboard","type":"UART","info":"","source":"https://docs.3dmellow.com/en/docs/ProductDoc/MainBoard/fly-super/fly-super8-pro/pin/","sockets":{"DRIVER0":["PE2","PC5","PF11","PC4"],"DRIVER1":["PE3","PF13","PF14","PF12"],"DRIVER2":["PE4","PG0","PG1","PF15"],"DRIVER3":["PE14","PE8","PE9","PE7"],"DRIVER4":["PE15","PE11","PF2","PE10"],"DRIVER5":["PE1","PF0","PC15","PF1"],"DRIVER6":["PE0","PG3","PG4","PG2"],"DRIVER7":["PE6","PG6","PG7","PG5"]}},
+{"name":"MKS Monster8 V2","group":"Mainboard","type":"UART","info":"X and Y share an enable pin. Use a dedicated socket.","source":"https://github.com/makerbase-mks/MKS-Monster8/blob/0116434039f06b17c72ed5d1c43724a9d4a5d81b/klipper%20firmware/generic-mks-monster8.cfg","sockets":{"X":["PC14","PC13","PC15","PE6"],"Y":["PE5","PE4","PC15","PE3"],"Z":["PE1","PE0","PE2","PB7"],"E0":["PB5","PB4","PB6","PB3"],"E1":["PD6","PD5","PD7","PD4"],"E2":["PD2","PD1","PD3","PD0"],"E3":["PC7","PC6","PC8","PD15"],"E4":["PD13","PD12","PD14","PD11"]}},
+{"name":"MKS THR36 V1.0","group":"Toolboard","type":"UART","info":"","source":"https://github.com/makerbase-mks/MKS-THR36-THR42-UTC/blob/1de746c1f056791d990270688550f8fac6251927/MKS_THR.cfg","sockets":{"E":["gpio5","gpio4","gpio10","gpio6"]}}
+]
+;
+const motorKeys=['step','dir','enable','uart'];
+const boardInputs={feed:{},toolhead:{}};
+
+function boardPinValues(board,socket,mcu,current){
+ ensure(board?.type==='UART','This driver needs separate configuration.');
+ ensure(Object.hasOwn(board.sockets,socket),'Select the wired socket.');
+ ensure(/^[a-zA-Z0-9_-]{1,48}$/.test(mcu),'Enter the Klipper MCU name without a colon.');
+ const prefix=mcu==='mcu'?'':mcu+':';
+ return Object.fromEntries(motorKeys.map((key,i)=>{
+  const modifier=key==='enable'||(key==='dir'&&current.dir?.startsWith('!'))?'!':'';
+  return [key,modifier+prefix+board.sockets[socket][i]]
+ }))
+}
+
+// Resolve board_pins aliases within each MCU before comparing active assignments.
+function resolveBoardPins(conf){
+ const aliases=new Map();
+ for(const [section,opts] of Object.entries(conf)){
+  if(!/^board_pins( |$)/i.test(section))continue;
+  for(const name of String(opts.mcu||'mcu').split(',')){
+   const prefix=name.trim()==='mcu'?'':name.trim()+':';
+   for(const [k,value] of Object.entries(opts))if(/^aliases/i.test(k)){
+    for(const match of String(value).matchAll(/([\w-]+)\s*=\s*([\w-]+)/g))
+     aliases.set(canonical(prefix+match[1]),canonical(prefix+match[2]))
+   }
+  }
+ }
+ return value=>{
+  let key=canonical(value);
+  const seen=new Set();
+  while(aliases.has(key)&&!seen.has(key)){seen.add(key);key=aliases.get(key)}
+  return key
+ }
+}
+function socketConflict(conf,values,tool){
+ if(!conf)return '';
+ const resolve=resolveBoardPins(conf);
+ const wanted=new Set(Object.values(values).map(resolve));
+ for(const [section,opts] of Object.entries(conf)){
+  for(const [key,val] of Object.entries(opts)){
+   if(!/(^|_)pins?$/.test(key))continue;
+   if(tool?(section==='extruder'&&['step_pin','dir_pin','enable_pin'].includes(key))||
+      (section==='tmc2209 extruder'&&key==='uart_pin'):
+      (section===stepSection&&['step_pin','dir_pin','enable_pin'].includes(key))||
+      (section==='tmc2209 '+stepSection&&key==='uart_pin'))continue;
+   for(const raw of String(val).split(','))if(wanted.has(resolve(raw)))return '['+section+'] '+key;
+  }
+ }
+ return ''
+}
+function presetOptions(el,items){
+ el.replaceChildren();
+ for(const [value,name,blocked] of items){
+  const opt=document.createElement('option');
+  opt.value=value;opt.textContent=name;opt.disabled=!!blocked;el.append(opt)
+ }
+ el.value=items[0]?.[0]??''
+}
+function mountBoard(id,values,conf){
+ const tool=id==='toolhead',field=name=>$(id+name);
+ const board=field('Board'),socket=field('Socket'),mcu=field('Mcu'),apply=field('Apply'),source=field('Source');
+ const selected=()=>boardCatalog.find(b=>b.name===board.value);
+ const current=()=>tool?Object.fromEntries(motorKeys.map(k=>[k,motorValues[k+'_pin']])):pinDraft;
+ const initial=bare(values.step||'').split(':');
+ const known=conf?Object.keys(conf).filter(k=>k.startsWith('mcu ')).map(k=>k.slice(4)):[];
+ presetOptions(field('Names'),['mcu',...known].map(k=>[k,k]));
+ const groups=tool?['Toolboard','Mainboard','Expansion']:['Mainboard','Expansion','Toolboard'];
+ presetOptions(board,[['','Manual pins']]);
+ for(const group of groups){
+  const list=document.createElement('optgroup');
+  list.label=group;
+  for(const b of boardCatalog.filter(b=>b.group===group)){
+   const option=document.createElement('option');
+   option.value=b.name;
+   option.textContent=b.name+(b.type==='UART'?'':' · '+b.type);
+   list.append(option)
+  }
+  board.append(list)
+ }
+ field('Preset').hidden=false;
+ function check(){
+  const b=selected();
+  apply.disabled=true;
+  if(!b){put(id+'Status','Choose the exact board revision and the socket you wired.');return}
+  const raw=b.sockets[socket.value];
+  const msg=[b.info];
+  try{
+   if(b.type!=='UART'){
+    if(raw)msg.push(['STEP','DIR','EN',b.type==='SPI'?'CS':'UART'].map((k,i)=>k+' '+raw[i]).join(' · '));
+    if(raw)msg.push('Reference only. Requires separate driver settings.');
+    return
+   }
+   const name=mcu.value.trim();
+   const pins=boardPinValues(b,socket.value,name,current());
+   if(!tool&&hardware?.rx)ensure(!/^\s*(?:tx_pin|uart_address)\s*[:=]/mi.test(hardware.rx.split(/\[tmc2209 manual_stepper filament_feeder\]/i)[1]?.split('[')[0]||''),'Existing driver uses a separate TX or address. Review manually.');
+   msg.push(Object.values(pins).join(' · '));
+   if(conf)ensure(name==='mcu'||known.includes(name),'Unknown MCU. Use the exact name from printer.cfg.');
+   if(tool){
+    const map=motorMap(motorSrc);
+    ensure(map.sections.uart_pin==='tmc2209 extruder'&&!/^\s*(?:tx_pin|uart_address)\s*[:=]/mi.test(motorSrc.split(/\[tmc2209 extruder\]/i)[1]?.split('[')[0]||''),'Choose a file with [extruder] and its dedicated [tmc2209 extruder] UART.');
+   }
+   const conflict=socketConflict(conf,pins,tool);
+   ensure(!conflict,'In use by '+conflict);
+   const other=tool?Object.values(pinDraft).filter(Boolean):[pinDraft.entry,pinDraft.servo,pinDraft.tool].filter(Boolean);
+   ensure(!other.some(v=>Object.values(pins).map(canonical).includes(canonical(v))),'Conflicts with another pin in Pin setup.');
+   if(!conf)msg.push('Offline. Active pin use unknown.');
+   msg.push('Verify DIR polarity and TMC2209 wiring.');
+   apply.disabled=tool?motorBusy:writing||finished;
+   return pins
+  }catch(e){msg.push(e.message)}
+  finally{put(id+'Status',msg.filter(Boolean).join(' '))}
+ }
+ function refresh(){
+  const b=selected(),previous=socket.value;
+  const options=Object.keys(b?.sockets||{}).map(key=>{
+   let busy='';
+   if(conf&&b.type==='UART'&&mcu.value.trim())try{busy=socketConflict(conf,boardPinValues(b,key,mcu.value.trim(),current()),tool)}catch{}
+   return [key,key+(busy?' · in use '+busy:''),!!busy]
+  });
+  presetOptions(socket,[['','Select socket'],...options]);
+  if(options.some(([key])=>key===previous))socket.value=previous;
+  else if(options.length===1)socket.value=options[0][0];
+  socket.disabled=!options.length;
+  check()
+ }
+ board.onchange=()=>{
+  const b=selected();source.hidden=!b;source.href=b?.source||'';
+  socket.value='';
+  mcu.value=initial.length>1?initial[0]:b?.group==='Mainboard'?'mcu':'';
+  mcu.disabled=b?.type!=='UART';
+  refresh()
+ };
+ mcu.oninput=refresh;socket.onchange=check;
+ apply.onclick=()=>{
+  const pins=check();if(!pins||apply.disabled)return;
+  for(const [key,v] of Object.entries(pins)){
+   const input=boardInputs[id][tool?key+'_pin':key];
+   input.value=v;input.oninput()
+  }
+  put(id+'Status','Pins filled. Review the changes below. Nothing has been saved.')
+ };
+ board.onchange()
+}
 
 function compatibility(text){
  if(!text)return 'RXFA 0.6.3 · Demo settings';

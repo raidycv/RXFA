@@ -3,6 +3,15 @@
 <p>Use your board’s Klipper pin names. Keep <code>!</code> for inverted logic, <code>^</code> for pull-up or <code>~</code> for pull-down. Use the exact MCU prefix for a second board.</p>
 <div class="row choose"><button id="choosePrinter">Open printer.cfg</button><button id="chooseRX">Open RXFA.cfg</button><button id="inspect">Read printer</button><input type="file" id="localPinFile" accept=".cfg" hidden></div>
 <p id="pinNote"></p>
+<section class="boardPreset" id="feedPreset" hidden>
+<div class="boardGrid">
+<label>Feeder board &amp; revision<select id="feedBoard"></select></label>
+<label>Klipper MCU<input id="feedMcu" list="feedNames" placeholder="MCU name" autocomplete="off" spellcheck="false"><datalist id="feedNames"></datalist></label>
+<label>Motor socket<select id="feedSocket"></select></label>
+</div>
+<p id="feedStatus" role="status"></p>
+<div class="row"><a id="feedSource" target="_blank" rel="noopener" hidden>Board reference ↗</a><button id="feedApply" type="button" disabled>Apply motor pins</button></div>
+</section>
 <div id="pinFields"></div>
 <button id="motorOpen">Toolhead extruder motor pins ↗</button><div id="pinPreview"></div>
 <p id="pinError" role="alert"></p>
@@ -14,6 +23,15 @@
 <p>Choose the file containing <code>[extruder]</code>, such as printer.cfg or EBB36_GEN2.cfg. Only existing motor pins are editable. UART appears if defined in this file. Use the previous screen for filament sensors.</p>
 <div class="row choose"><button id="motorBrowse">Open local .cfg</button><input id="motorLocal" type="file" accept=".cfg" hidden><button id="motorList">Browse printer files</button></div>
 <div id="motorPick" class="row choose" hidden><select aria-label="Extruder file" id="motorSelect"></select><button id="motorLoad">Read selected file</button></div>
+<section class="boardPreset" id="toolheadPreset" hidden>
+<div class="boardGrid">
+<label>Extruder board &amp; revision<select id="toolheadBoard"></select></label>
+<label>Klipper MCU<input id="toolheadMcu" list="toolheadNames" placeholder="MCU name" autocomplete="off" spellcheck="false"><datalist id="toolheadNames"></datalist></label>
+<label>Motor socket<select id="toolheadSocket"></select></label>
+</div>
+<p id="toolheadStatus" role="status"></p>
+<div class="row"><a id="toolheadSource" target="_blank" rel="noopener" hidden>Board reference ↗</a><button id="toolheadApply" type="button" disabled>Apply motor pins</button></div>
+</section>
 <div id="motorFields"></div><div id="motorChanges"></div><p role="alert" id="motorWarn"></p>
 <label id="motorAckLabel" hidden><input type="checkbox" id="motorAck"> I verified the file, motor wiring and direction. No pending printer edits.</label>
 <div class="row choose"><button class="primary" id="motorSave" disabled>Download edited file</button></div>

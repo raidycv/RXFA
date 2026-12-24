@@ -76,3 +76,11 @@ header .rx-brand img{width:72px;height:auto}
 #backHome span{font-size:20px;line-height:1}
 #backHome:hover,#backHome:focus-visible{background:#303640;border-color:#89929e}
 @media(max-width:680px){header>div{flex-wrap:wrap;height:auto;padding:8px 0}header .rx-brand img{width:60px}.rx-brand{gap:10px}header>div>.row{flex:1 1 290px}}
+.boardPreset{margin:14px 0;padding:14px;border:1px solid #384250;border-radius:10px;background:#151c25}
+.boardPreset .boardGrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.boardPreset label{display:grid;gap:5px;color:#bcc7d5;font-size:13px;min-width:0}
+.boardPreset select,.boardPreset input{box-sizing:border-box;width:100%;min-width:0;height:38px;font:14px system-ui;color:#fafafa;background:#0d1015;border:1px solid #404957;border-radius:6px;padding:0 8px}
+.boardPreset p{font-size:13px;line-height:1.45;overflow-wrap:anywhere;color:#c2d4ea}
+.boardPreset a{font-size:13px;color:#94d9ff}
+.boardPreset button{padding:8px 12px;font-size:13px}
+@media(max-width:620px){.boardPreset .boardGrid{grid-template-columns:1fr 1fr}.boardGrid label:first-child{grid-column:1/-1}}

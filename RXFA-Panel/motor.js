@@ -25,15 +25,17 @@ function motorMap(src,edit){
 }
 function motorGuard(conf,src,edit,rx){
  const {fields,sections}=motorMap(src,edit);
+ const resolve=resolveBoardPins(conf);
+ ensure(new Set(Object.values(edit).map(resolve)).size===Object.keys(edit).length,'Duplicate motor pin or alias.');
  for(const k in fields){
   ensure(conf[sections[k]]?.[k]===fields[k],'This file does not match the running '+k+'. Check the selected file and restart pending configuration first.');
   const v=edit[k];if(v===fields[k])continue;
   const m=bare(v).split(':');if(m.length>1&&m[0]!=='mcu')ensure('mcu '+m[0] in conf,'Unknown MCU '+m[0]);
   for(const [section,opts] of Object.entries(conf))for(const [opt,val] of Object.entries(opts)){
    if(!/(^|_)pins?$/.test(opt)||section===sections[k]&&opt===k)continue;
-   ensure(!String(val).split(',').some(p=>canonical(p)===canonical(v)),'Pin already assigned in ['+section+'] '+opt)
+   ensure(!String(val).split(',').some(p=>resolve(p)===resolve(v)),'Pin already assigned in ['+section+'] '+opt)
   }
-  if(rx)ensure(!Object.values(rxPins(rx).pins).some(p=>canonical(p)===canonical(v)),'Pin already assigned to RXFA.')
+  if(rx)ensure(!Object.values(rxPins(rx).pins).some(p=>resolve(p)===resolve(v)),'Pin already assigned to RXFA.')
  }
 }
 let motorSrc='',motorFile='',motorValues={},motorOnline=false,motorBusy=false,motorConf=null,motorRX=null;
@@ -72,23 +74,25 @@ function motorReview(){
  }catch(e){put('motorWarn',e.message)}
 }
 function motorShow(name,src,conf=null,rx=null){
- motorValues=motorMap(src).fields;motorFile=name;motorSrc=src;motorOnline=!!conf;motorConf=conf;motorRX=rx;
+ boardInputs.toolhead={};motorValues=motorMap(src).fields;motorFile=name;motorSrc=src;motorOnline=!!conf;motorConf=conf;motorRX=rx;
  $('motorFields').replaceChildren();$('motorAck').checked=false;$('motorAckLabel').hidden=!motorOnline;
  for(const [k,v] of Object.entries(motorValues)){
   const l=document.createElement('label'),input=document.createElement('input');
-  l.textContent=motorNames[k];input.value=v;input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',motorNames[k]);
+  boardInputs.toolhead[k]=input;l.textContent=motorNames[k];input.value=v;input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',motorNames[k]);
   input.title=motorNames[k]+' · Verify against the toolhead board diagram.';input.oninput=()=>{input.classList.toggle('edited',input.value.trim()!==v);motorValues[k]=input.value.trim();$('motorAck').checked=false;motorReview()};
   l.append(input);$('motorFields').append(l)
  }
+ mountBoard('toolhead',{step:motorValues.step_pin},conf);
  put('motorSave',motorOnline?'Save motor pins':'Download edited file');motorReview()
 }
 function motorLock(v){
- motorBusy=v;
+ motorBusy=v;$('toolheadPreset').inert=v;
+ if(!v&&motorSrc)$('toolheadSocket').onchange();
  for(const k of ['motorClose','motorBrowse','motorList','motorLoad','motorSelect','motorSave','motorAck'])$(k).disabled=v;
  for(const i of $('motorFields').querySelectorAll('input'))i.disabled=v
 }
 function clearMotor(){
- motorSrc='';motorConf=motorRX=null;motorOnline=false;$('motorFields').replaceChildren();$('motorAckLabel').hidden=true;$('motorSave').disabled=true;
+ $('toolheadPreset').hidden=true;motorSrc='';motorConf=motorRX=null;motorOnline=false;$('motorFields').replaceChildren();$('motorAckLabel').hidden=true;$('motorSave').disabled=true;
  put('motorChanges','');put('motorWarn','')
 }
 $('motorOpen').onclick=()=>{
