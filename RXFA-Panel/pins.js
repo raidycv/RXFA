@@ -113,7 +113,7 @@ async function beforeInstall(){
  const info=await request('/printer/info');
  ensure(info.state==='ready'&&info.config_file?.endsWith('/printer.cfg'),'Klipper must be ready and using printer.cfg.');
  const r=await request('/printer/objects/query?configfile=config&print_stats&pause_resume&virtual_sdcard&idle_timeout&gcode_macro%20_AUTOLOADER');
- const o=r.status,m=o?.[macro],conf=o?.configfile?.config;
+ const o=r.status,m=o?.[macro]?.active==null?null:o[macro],conf=o?.configfile?.config;
  ensure(conf&&['standby','complete','cancelled'].includes(o.print_stats?.state)&&o.pause_resume?.is_paused===false&&o.virtual_sdcard?.is_active===false&&['Ready','Idle'].includes(o.idle_timeout?.state)&&(!m||m.active===0&&!m.service),'Wait until Klipper, the print job and RXFA are idle.');
  ensure(!Object.keys(conf).some(k=>k.toLowerCase()==='gcode_macro _autoloader')||m?.active===0,'Cannot confirm RXFA idle state.');
  return conf
@@ -173,6 +173,8 @@ function previewPins(){
   if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
   put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
+  if(hardware&&!plan.update&&!plan.add)put('pinNote','RXFA.cfg and its include already exist. Verify the active printer, then restart Klipper when idle if the macros are missing.');
+  else if(hardware)put('pinNote','Verify all seven pins, driver current and servo travel before installing. Keep the printer idle.');
   $('getRx').disabled=false;$('getMain').disabled=!localMain&&!hardware;
   $('installPins').disabled=!hardware||!$('ack').checked||(!plan.add&&!plan.update)
  }catch(e){put('pinError',e.message)}
@@ -249,4 +251,11 @@ $('installPins').onclick=async()=>{
   $('wiring').close();hardware=null;log('RXFA installation verified')
  }catch(e){put('pinError',e.message+' Check both files and any backups ending in '+id+'.bak before restarting. Read the printer again to continue.')}
  finally{finished=true;writing=false;$('pinSettings').disabled=false;$('motorOpen').disabled=false;$('pinClose').disabled=false;$('inspect').disabled=false}
+};
+
+$('ack').onchange=previewPins;
+$('configureRX').onclick=async()=>{
+ if(pending||busy||writing||data?.service)return;
+ startPins();
+ await $('inspect').onclick()
 };

@@ -24,3 +24,19 @@
 #settings #backupTools button{font-size:12px;padding:7px 9px}
 #compat{font-size:13px}
 @media(max-width:600px){#pages{gap:6px;justify-content:space-between}#pages button{font-size:12px;padding:8px 0}#work .row,#diagnostics .row{flex-wrap:wrap}#work button{font-size:13px}#metrics{grid-template-columns:1fr 1fr}}
+body{font-size:14px}
+header>div{height:auto;min-height:60px;padding:8px 0}
+header img{width:96px}
+header>div>.row{flex-wrap:wrap;justify-content:flex-end;gap:7px}
+header>div,main{width:calc(100% - clamp(24px,4vw,64px))}
+main{padding:18px 0}
+h1{font-size:clamp(21px,2vw,26px);letter-spacing:-.025em}
+h3{font-size:15px}
+#settings h2,#work h2,#diagnostics h2,#pinTitle,#motorTitle{font-size:20px}
+.big{font-size:23px}
+#pages{margin:12px 0 16px}
+#pages button,button,#settings button,#work button,#serviceBanner button{font-size:13px}
+#installGuide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border:1px solid #374354;border-radius:10px;padding:9px 14px;background:#161e28;margin:14px 0;font-size:13px}
+#configureRX{background:#21436a;color:#eef7ff;border-color:#376797;padding:7px 12px}
+#msg{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){#pages button{font-size:12px}header img{width:76px}header>div{gap:5px}#settings #actions button{font-size:12px;padding:8px}#pinOpen,#openSet,#mode{font-size:12px;padding:6px}}

@@ -1,9 +1,9 @@
 function compatibility(text){
- if(!text)return 'RXFA 0.5 · Demo settings';
+ if(!text)return 'RXFA 0.6 · Demo settings';
  const version=text.match(/^variable_panel_api:\s*(\d+)\s*$/m);
  if(/^variable_panel_api\b/im.test(text)&&version?.[1]!=='5')throw Error('Unsupported RXFA panel API. Check the configuration version.');
  if(version&&!/^\[gcode_macro RXFA_SERVICE\]/im.test(text))throw Error('Incomplete API 5 configuration. Missing RXFA_SERVICE.');
- return version?'RXFA 0.5 · API 5 settings':/^variable_hot_load:/mi.test(text)?'0.4-compatible schema · Maintenance requires API 5':'Legacy schema · No maintenance or firmware counters'
+ return version?'RXFA · API 5 settings':/^variable_hot_load:/mi.test(text)?'0.4-compatible schema · Maintenance requires API 5':'Legacy schema · No maintenance or firmware counters'
 }
 $('backup').onclick=()=>{
  const err=check(draft,cap);if(err)return put('warning',err);
@@ -125,6 +125,9 @@ const operations={arm:'ENTER',leave:'EXIT',engage:'GRIP',release:'RELEASE',forwa
 function refreshWork(){
  observe();
  const d=data,armed=d?.service;
+ $('installGuide').hidden=!['http:','https:'].includes(globalThis.location?.protocol)||!!(live&&d);
+ $('configureRX').disabled=pending||writing;
+ put('setupReason',live?'Printer setup · Check configuration and sensors':'First installation? Verify pins and add the RXFA macros.');
  for(const id of ['overview','manual','guide','historyPage'])$(id).setAttribute('aria-pressed',String(id===view));
  $('homeView').hidden=view!=='overview';$('diagnostics').hidden=view!=='historyPage';$('wizard').hidden=view!=='guide';$('work').hidden=!['manual','guide'].includes(view);
  $('serviceBanner').hidden=!armed;

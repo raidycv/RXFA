@@ -8,14 +8,14 @@
  #rx{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));background:#17191f;color:#fff;border:1px solid #694043;border-left:4px solid #fb393e;box-shadow:0 4px 14px #0006;z-index:999;padding:10px 13px;letter-spacing:.06em}
  #rx:hover{background:#a12025}
  </style><button id="rx" title="RX Filament Autoloader">RXFA</button>`;
- root.querySelector('#rx').onclick=()=>window.location.assign('/rxfa.html');
+ root.querySelector('#rx').onclick=()=>window.open('/rxfa.html','_blank','noopener');
  document.body.append(host);
  const fallback=root.querySelector('#rx');
  const menu=document.createElement('div');
  menu.id='rxfa-sidebar';
  const inner=menu.attachShadow({mode:'open'});
  inner.innerHTML=`<style>
- button{width:100%;display:flex;align-items:center;box-sizing:border-box;cursor:pointer;background:transparent;border:0;text-align:left;color:inherit;font:inherit;gap:var(--rx-gap,16px);border-radius:10px;padding:0 var(--rx-pad,16px);min-height:var(--rx-height,46px);overflow:hidden}
+ button{width:100%;display:flex;align-items:center;box-sizing:border-box;cursor:pointer;background:transparent;border:0;text-align:left;color:inherit;font:inherit;font-size:var(--rx-font,13px);font-weight:var(--rx-weight,600);gap:var(--rx-gap,16px);border-radius:10px;padding:0 var(--rx-pad,16px);min-height:var(--rx-height,46px);overflow:hidden}
  button:hover,button:focus-visible{background:#8997a422}svg{width:24px;height:24px;flex:none}span{white-space:nowrap}
  </style><button type="button" aria-label="RXFA" title="RX Filament Autoloader"><svg viewBox="0 0 36 20" aria-hidden="true"><path fill="currentColor" d="M1 2h14c8 0 6 10 0 11l5 5h-6l-5-5H8l-5 5H0l8-9h6c2 0 3-3 1-3H5z"/><path fill="#ed343a" d="M19 2h5l3 5 5-5h4l-7 8 6 8h-6l-3-5-6 5h-4l8-8z"/></svg><span>RXFA</span></button>`;
  inner.querySelector('button').onclick=()=>fallback.click();
@@ -37,9 +37,10 @@
   if(!pick){menu.remove();return}
   const {anchor,ref}=pick;
   if(anchor.nextElementSibling!==menu)anchor.after(menu);
-  const style=getComputedStyle(ref),label=ref.querySelector('.v-list-item__title,.v-list__tile__title,span')||ref;
+  const style=getComputedStyle(ref),label=ref.querySelector('.v-list-item__title,.v-list__tile__title')||[...ref.querySelectorAll('span')].find(x=>x.textContent.trim()&&!x.querySelector('svg'))||ref;
   const font=getComputedStyle(label);
-  menu.style.color=style.color;menu.style.fontFamily=font.fontFamily;menu.style.fontSize=font.fontSize;menu.style.fontWeight=font.fontWeight;
+  menu.style.color=style.color;menu.style.fontFamily=font.fontFamily;menu.style.setProperty('--rx-font',Math.min(14,Math.max(12,parseFloat(font.fontSize)||13))+'px');
+  menu.style.setProperty('--rx-weight',String(Math.max(500,parseInt(font.fontWeight)||600)));
   menu.style.setProperty('--rx-height',Math.max(36,Math.min(64,ref.offsetHeight))+'px');
   const pad=parseFloat(style.paddingLeft)||16;
   menu.style.setProperty('--rx-pad',pad+'px');

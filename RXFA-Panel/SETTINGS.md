@@ -1,4 +1,4 @@
-# RXFA Panel 0.4 · Editable settings
+# RXFA Panel 0.6 · Editable settings
 
 Open Settings at the top of the panel. Each field has a unit and a short explanation. Edits stay in the dialog while switching tabs. Undo edits restores all five tabs. Closing without saving discards unsaved changes.
 

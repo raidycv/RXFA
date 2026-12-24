@@ -34,7 +34,12 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  run('startPins()');assert(els.pinPreview.textContent.includes('+ [include RXFA.cfg]'));
  const p=run('rxPins(templateRX).pins');env.p={...p,entry:'^!PB10',tool:'^EBB36:PD0',servo:'PA7'};
  for(const s of ['PC7','!PC7','PA7\n[include evil.cfg]','PA7 # other','']){env.inval=s;assert.throws(()=>run('validatePins({...p,servo:inval})'))}
- env.main=main;run("const plan=makePlan(main,null,p)");
+ env.conf=conf;env.main=main;run("const plan=makePlan(main,null,p)");
+ run('hardware={main,rx:null,conf};pmain=main;pinDraft=p;previewPins()');
+ assert(els.installPins.disabled);
+ els.ack.checked=true;els.ack.onchange();assert(!els.installPins.disabled);
+ els.ack.checked=false;els.ack.onchange();assert(els.installPins.disabled);
+ run('hardware=null');
  const out=run('plan.out');assert(out.includes('pins: EBB36:PD0, PB10'));assert.equal(out.split('^!PB10').length,3);assert.equal(out.split('^EBB36:PD0').length,3);assert(out.includes('pin: PA7'));
  const save=()=>run("deploy(plan,123,()=>{})");
  files['printer.cfg']=main;active=true;await assert.rejects(save);active=false;conf.fan={pin:'!PA7'};await assert.rejects(save);delete conf.fan;assert.equal(calls.length,0);
@@ -55,5 +60,20 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  await run('saveMotorFile(ef,orig,edit,777)');
  assert.equal(files['extruder-777.bak'],env.orig);assert.equal(files[ef],env.orig.replace('PB1','PB7'));assert.equal(files['printer.cfg'],after);
  console.log('PASS nested extruder config, heater and thermistor preservation, duplicate and collision checks')
+ for(const key of Object.keys(files))delete files[key];
+ files['printer.cfg']=main;calls.length=0;bad=active=change=false;
+ run("confirmAction=async()=>true;live=true;data=null;render()");
+ assert.equal(els.installGuide.hidden,false);
+ assert(els.load.disabled);
+ await els.configureRX.onclick();
+ assert(run('!!hardware'),els.pinError.textContent);
+ run('pinDraft=p');els.ack.checked=true;els.ack.onchange();
+ assert(!els.installPins.disabled,els.pinError.textContent);
+ await els.installPins.onclick();
+ assert.equal(files['printer.cfg'],after);
+ assert.equal(files['RXFA.cfg'],out);
+ assert.equal(calls.length,3);
+ assert(els.load.disabled);
+ console.log('PASS setup from locked panel, checked pins, verified include, motion remains locked');
  console.log('PASS fresh install, pin remap, backup, existing file, idle guard, edit conflict, interrupted write, include order, CRLF, wildcard and SAVE_CONFIG')
 })().catch(e=>{console.error(e);process.exitCode=1})

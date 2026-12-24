@@ -1,27 +1,52 @@
-# RXFA Control Panel · v0.5 beta
+# RXFA Control Panel · v0.6 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 ## Installation
 
-### Automatic installation
+### Mainsail · Voyager UI · Fluidd
 
-SSH into your printer host and run these commands to add RXFA to Mainsail.
+SSH into the printer host. For a new install, run
 
 ```bash
 cd ~ &&
-git clone --depth 1 https://github.com/raidycv/RXFA.git &&
-cd RXFA/RXFA-Panel &&
-python3 dashboard.py install "$HOME/mainsail"
+git clone https://github.com/raidycv/RXFA.git &&
+python3 RXFA/RXFA-Panel/setup.py install
 ```
 
-Refresh Mainsail and select **RXFA** in the sidebar. This installs the panel only. Your Klipper configuration stays unchanged.
+Already have `~/RXFA`? Upgrade instead.
 
-**[Uninstall RXFA Panel](UNINSTALL.md)**
+```bash
+cd ~/RXFA &&
+git pull --ff-only &&
+python3 RXFA-Panel/setup.py install
+```
 
-For Fluidd or a custom web root, replace `"$HOME/mainsail"` with the full path to your dashboard folder.
+Refresh the dashboard and open **RXFA → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Review both files and restart Klipper when idle with the mechanism clear. Select **Connect printer**.
 
-## Getting started with 0.5
+[Voyager UI](README.md#voyager-ui) · [Klipper setup](PINS.md) · [Moonraker updates](UPDATES.md) · [Uninstall](UNINSTALL.md)
+
+### Voyager UI
+
+[Install Voyager UI](https://github.com/ozancs/voyager-ui#install) first if needed. The setup command detects `~/mainsail`, `~/voyager-ui` and `~/fluidd` on the same host. To install only on Voyager, run
+
+```bash
+python3 ~/RXFA/RXFA-Panel/setup.py install --ui voyager-ui
+```
+
+Open RXFA from the menu or floating button, or visit `http://<printer-ip>:1977/rxfa.html` using your Voyager port. For a different instance add `--root "$HOME/voyager-ui-printer_2_data"` with the actual dashboard folder. Always verify the Moonraker address. RXFA uses the host and port serving the page, even when a different printer is selected inside a dashboard.
+
+### Mainsail
+
+Mainsail uses its own sidebar styling and opens RXFA in a new tab. Setup merges one link into `~/printer_data/config/.theme/navi.json` and removes the old v0.6 injected launcher. Other entries stay in place. Specify `--ui mainsail --root "$HOME/mainsail" --config "$HOME/printer_data/config"` to override the paths. For Fluidd use `--ui fluidd`.
+
+Run as the dashboard owner. Keep the checkout in place. The dashboard web server needs read access to the linked files and same-origin Moonraker routes for /printer/ and /server/. Do not weaken access controls. If you use the ZIP, run `python3 setup.py install` from the extracted folder and keep that folder.
+
+### If controls are locked
+
+**Set up Klipper** works before the RXFA macros are loaded. It reads the files for review, backs up existing files on approval, writes RXFA.cfg and adds `[include RXFA.cfg]` to printer.cfg when needed. Existing matching includes are preserved. No firmware changes happen until you confirm the wiring. If Klipper is already in error, resolve the console error first. Verify the firmware prerequisites, driver current, servo limits and RESUME integration in [Pin setup](PINS.md). A restart can move the servo.
+
+## Getting started with 0.6
 
 Open **web/index.html** to try Calibration, Maintenance and Diagnostics offline. The panel starts in demo mode. For the calibration demo, enter maintenance, toggle entry to Clear, toggle the toolhead twice, then follow the checks. A staged demo load needs Simulate heat and Finish load. Demo values and diagnostics stay separate from live data.
 
@@ -64,41 +89,6 @@ In Settings, turn **Hot load** off, save, then try Load filament in the demo. Th
 - **ON** is the original default. RXFA holds the grip while waiting for extrusion permission, up to the configured timeout. When permitted it hands off and purges.
 - **OFF** releases even when already hot. State 6 means staged, with no automatic heating, extrusion or purge. After heating, use Finish load with both sensors detecting filament. Abort clears the pending state without retracting. Complete loading before printing. Include _AUTOLOADER_CHECK_RESUME at the start of your RESUME macro. Staging state is lost on restart.
 - Verify that the sensor trips before the filament hits the gears. Test at low feed speed first. Cold staging requires a working toolhead endstop.
-
-## Optional Mainsail or Fluidd launcher
-
-Use this option instead of step 3 below for an RXFA sidebar entry near Calibrations or Console. Check steps 1 and 2 first. From the extracted package on the printer host, supply the actual frontend root, for example:
-
-~~~sh
-python3 dashboard.py install "$HOME/mainsail"
-~~~
-
-For Fluidd use its own web root instead. The installer backs up index.html, adds a script tag and copies rxfa.html and rxfa-launcher.js. It refuses to overwrite different copies. Back up and move older RXFA files first. Refresh the page and click RXFA in the left navigation. The launcher detects common drawer layouts and falls back to a floating button when none is recognized. This is a browser-side addition, so it will not appear in the dashboard’s native menu editor. RXFA opens as a full page in the same tab. Use browser Back to return to the dashboard. A frontend update may remove the launcher. Reinstall after checking the files.
-
-This is a local dashboard customization. Use it only with a static, root-hosted frontend and same-origin Moonraker proxy for one printer. RXFA does not follow a dashboard printer selector. Verify the destination before connecting. If embedding is blocked, open /rxfa.html directly. Keep security settings intact. To remove the launcher run:
-
-~~~sh
-python3 dashboard.py remove "$HOME/mainsail"
-~~~
-
-This leaves the standalone rxfa.html in place. Remove that file separately if desired. Installation and removal were tested with a sample web root. Real frontend versions and hardware still need testing.
-
-## Connect a printer
-
-This is a standalone web companion for the [RXFA macros](https://github.com/raidycv/RXFA/tree/main/Klipper). It uses the Moonraker HTTP API including config file management when you save in live mode. It runs in the browser and requires no extra Klipper service.
-
-1. Verify that RXFA.cfg works on your printer first. Use the published object names and calibrate the servo and filament path for your machine. The example demo distances do not configure the printer.
-2. On the printer host, identify the actual web root containing your Mainsail or Fluidd index.html. Use a trusted, access-controlled printer network. The web address must already proxy /printer/ to the intended Moonraker instance. The panel cannot use credentials saved inside other frontends. It supports same-origin access including an existing authenticated reverse proxy session. Keep authentication in place.
-3. Copy the extracted package to the host. From its directory run the following example, replacing the path with your verified web root.
-
-~~~sh
-sh install.sh /absolute/path/to/frontend
-~~~
-
-Alternatively, copy only web/index.html into the web root under the new name rxfa.html. Do not replace the main frontend index.html. The installer refuses to overwrite an existing file. A frontend update may remove this extra file. To uninstall, remove only the added rxfa.html.
-
-4. Append /rxfa.html to the printer's base address, keeping the same port. Open it and select Connect printer. Verify the displayed address. Check both sensor readings and nozzle temperature against the regular dashboard before sending any commands. A missing optional feeder_grip_confirm input displays No switch. The diagram illustrates the path, not measured travel.
-5. Test idle first with the mechanism clear and emergency stop accessible. Inserting filament may start the existing automatic cycle even with this page closed. The panel never commands heat or resumes a print. Heat in the regular dashboard if needed. Only use Finish load for a pending hot handoff.
 
 ## Controls
 

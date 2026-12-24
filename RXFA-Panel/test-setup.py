@@ -1,0 +1,47 @@
+"""Run against disposable dashboard roots. Never contact a printer."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+with tempfile.TemporaryDirectory() as d:
+    home=Path(d).resolve()
+    cfg=home/'printer_data/config'
+    theme=cfg/'.theme'
+    theme.mkdir(parents=True)
+    nav=theme/'navi.json'
+    other={'title':'Wobblescope','href':'/wobblescope/','target':'_blank'}
+    nav.write_text(json.dumps([other]))
+    main=home/'mainsail'
+    voyager=home/'voyager-ui'
+    fluidd=home/'fluidd'
+    sample='<html><body><main>Demo</main></body></html>'
+    for root in [main, voyager, fluidd]:
+        root.mkdir()
+        (root/'index.html').write_text(sample)
+    def run(*args,success=True):
+        r=subprocess.run([sys.executable,'setup.py',*args],env=dict(os.environ,HOME=str(home)),capture_output=True,text=True)
+        assert (r.returncode==0)==success,r.stdout+r.stderr
+    (main/'index.html').write_text(sample.replace('</body>','<script defer src="/rxfa-launcher.js"></script></body>'))
+    (main/'rxfa.html').write_bytes(Path('web/index.html').read_bytes())
+    run('install')
+    run('install')
+    assert (main/'index.html').read_text()==sample
+    assert not (main/'rxfa-launcher.js').exists()
+    assert all((root/'rxfa.html').resolve()==Path('web/index.html').resolve() for root in [main,voyager,fluidd])
+    items=json.loads(nav.read_text())
+    assert len(items)==2 and items[0]==other and items[1]['target']=='_blank'
+    for root in [voyager,fluidd]:
+        assert (root/'index.html').read_text().count('rxfa-launcher.js')==1
+    run('remove')
+    assert json.loads(nav.read_text())==[other]
+    for root in [main, voyager, fluidd]:
+        assert (root/'index.html').read_text()==sample and not (root/'rxfa.html').exists()
+    (main/'rxfa.html').write_text('custom')
+    run('install',success=False)
+    assert (main/'rxfa.html').read_text()=='custom'
+    run('install','--ui','voyager-ui')
+    assert (voyager/'rxfa.html').exists() and not (fluidd/'rxfa.html').exists()
+    print('PASS isolated Mainsail, Voyager UI, Fluidd, migration, rerun, uninstall and preservation')
