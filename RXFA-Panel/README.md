@@ -24,7 +24,19 @@ python3 RXFA-Panel/setup.py install
 
 Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Review both files and restart Klipper when idle with the mechanism clear. Select **Connect printer**.
 
-[Voyager UI](README.md#voyager-ui) · [Klipper setup](PINS.md) · [Moonraker updates](UPDATES.md) · [Uninstall](UNINSTALL.md)
+[Voyager UI](README.md#voyager-ui) · [Klipper setup](PINS.md) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](UNINSTALL.md)
+
+### Moonraker Update Manager
+
+Register RXFA once on the printer host.
+
+```bash
+cd ~/RXFA &&
+git pull --ff-only &&
+python3 RXFA-Panel/moonraker.py
+```
+
+When idle, restart **Moonraker**. In Mainsail, refresh **Machine → Update Manager → RXFA**. [Setup details](UPDATES.md)
 
 ### Voyager UI
 
