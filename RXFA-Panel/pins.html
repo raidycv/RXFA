@@ -1,0 +1,20 @@
+<dialog id="wiring" aria-labelledby="pinTitle">
+<div class="row"><div><small id="pinSource">RXFA / Hardware</small><h2 id="pinTitle">Pin setup</h2></div><button id="pinClose" aria-label="Close pin setup">✕</button></div>
+<p>Use your board’s Klipper pin names. Keep <code>!</code> for inverted logic, <code>^</code> for pull-up or <code>~</code> for pull-down. Use the exact MCU prefix for a second board.</p>
+<div class="row choose"><button id="choosePrinter">Open printer.cfg</button><button id="chooseRX">Open RXFA.cfg</button><button id="inspect">Read printer</button><input type="file" id="localPinFile" accept=".cfg" hidden></div>
+<p id="pinNote"></p>
+<div id="pinFields"></div>
+<button id="motorOpen">Toolhead extruder motor pins ↗</button><div id="pinPreview"></div>
+<p id="pinError" role="alert"></p>
+<label id="ackLabel"><input id="ack" type="checkbox"> I checked wiring, driver settings, servo limits and existing pin uses. The printer will stay idle.</label>
+<div class="row choose"><button id="getRx">Download RXFA.cfg</button><button id="getMain">Download printer.cfg</button><button id="installPins" class="primary">Install on printer</button></div>
+</dialog>
+<dialog id="motorDialog" aria-labelledby="motorTitle">
+<div class="row"><h2 id="motorTitle">Toolhead extruder motor</h2><button id="motorClose" aria-label="Close motor pins">✕</button></div>
+<p>Choose the file containing <code>[extruder]</code>, such as printer.cfg or EBB36_GEN2.cfg. Only existing motor pins are editable. UART appears if defined in this file. Use the previous screen for filament sensors.</p>
+<div class="row choose"><button id="motorBrowse">Open local .cfg</button><input id="motorLocal" type="file" accept=".cfg" hidden><button id="motorList">Browse printer files</button></div>
+<div id="motorPick" class="row choose" hidden><select aria-label="Extruder file" id="motorSelect"></select><button id="motorLoad">Read selected file</button></div>
+<div id="motorFields"></div><div id="motorChanges"></div><p role="alert" id="motorWarn"></p>
+<label id="motorAckLabel" hidden><input type="checkbox" id="motorAck"> I verified the file, motor wiring and direction. No pending printer edits.</label>
+<div class="row choose"><button class="primary" id="motorSave" disabled>Download edited file</button></div>
+</dialog>

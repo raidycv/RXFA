@@ -1,0 +1,193 @@
+function compatibility(text){
+ if(!text)return 'RXFA 0.5 · Demo settings';
+ const version=text.match(/^variable_panel_api:\s*(\d+)\s*$/m);
+ if(/^variable_panel_api\b/im.test(text)&&version?.[1]!=='5')throw Error('Unsupported RXFA panel API. Check the configuration version.');
+ if(version&&!/^\[gcode_macro RXFA_SERVICE\]/im.test(text))throw Error('Incomplete API 5 configuration. Missing RXFA_SERVICE.');
+ return version?'RXFA 0.5 · API 5 settings':/^variable_hot_load:/mi.test(text)?'0.4-compatible schema · Maintenance requires API 5':'Legacy schema · No maintenance or firmware counters'
+}
+$('backup').onclick=()=>{
+ const err=check(draft,cap);if(err)return put('warning',err);
+ downloadConfig('RXFA-values-'+Date.now()+'.json',JSON.stringify({format:'rxfa-values',version:1,values:draft},null,2))
+};
+$('originalFile').onclick=()=>{if(sourceText)downloadConfig('RXFA-original-'+Date.now()+'.cfg',sourceText)};
+$('restore').onclick=()=>{$('restoreFile').value='';$('restoreFile').click()};
+function unpackValues(txt){
+ if(!txt.trimStart().startsWith('{')){
+  compatibility(txt);const v=parseConfig(txt).v,err=check(v,cap);if(err)throw Error(err);return v
+ }
+ const x=JSON.parse(txt);
+ if(x?.format!=='rxfa-values'||x.version!==1||Object.keys(x.values||{}).sort().join('|')!==Object.keys(defaults).sort().join('|'))throw Error('Use an RXFA values backup, format 1.');
+ const err=check(x.values,cap);if(err)throw Error(err);
+ return x.values
+}
+$('restoreFile').onchange=async()=>{
+ const f=$('restoreFile').files[0],o=original;if(!f)return;
+ try{if(f.size>512000)throw Error('Select a small RXFA values backup.');
+ const v=unpackValues(await f.text());if(o!==original||busy||lock||!$('settings').open)return;
+ draft=v;drawSet();$('review').scrollIntoView?.({block:'nearest'})
+ }catch(e){put('warning',e.message)}
+};
+$('factory').onclick=()=>{if(!busy&&!lock){draft={...defaults};drawSet();$('review').scrollIntoView?.({block:'nearest'})}};
+const emptyStats=()=>({loads:0,unloads:0,failures:0,attempts:0,feed_mm:0,seconds:0,timed:0,errors:[]});
+function readStats(key){try{return {...emptyStats(),...JSON.parse(localStorage.getItem(key))}}catch{return emptyStats()}}
+const demoStats=readStats('rxfa-sim-05'),printerStats=readStats('rxfa-live-05');
+const statsFor=()=>live?printerStats:demoStats;
+function keep(){try{localStorage.setItem(live?'rxfa-live-05':'rxfa-sim-05',JSON.stringify(statsFor()))}catch{}}
+function issue(msg,tip){
+ const list=statsFor().errors;
+ if(list[0]?.msg===msg&&Date.now()-list[0].at<60000)return;
+ list.unshift({at:Date.now(),msg,tip});list.length=Math.min(30,list.length);keep()
+}
+let cycle=null,lastPhase=-1,view='overview',step=0,seen=new Set(),trialPassed=false,stopRequested=false,moving=false,timeoutDemo;
+function beginCycle(k){cycle={kind:k==='unload'?'unloads':'loads',at:Date.now(),baseline:statsFor()[k==='unload'?'unloads':'loads']}}
+const snapshots=new WeakMap();
+function observe(){
+ if(!data)return;
+ const d=data,s=statsFor(),m=d.stats;
+ if(live&&d.api===5&&m){
+  if(m.loads<s.loads||m.unloads<s.unloads){s.seconds=s.timed=0;cycle=null}
+  if(m.failures>s.failures)issue('Load failed','Check the tube for drag, then verify the toolhead switch and search distance.');
+  for(const k of ['loads','unloads','attempts','failures','feed_mm'])if(Number.isFinite(m[k]))s[k]=m[k];
+ }
+ if(d.a===5&&lastPhase!==5){
+  if(!live){s.failures++;s.attempts+=d.retries}
+  issue('Load failed','Check the tube for drag, then verify the toolhead switch and search distance.');cycle=null
+ }
+ if(!cycle&&[1,2,4].includes(d.a))beginCycle(d.a===2?'unload':'load');
+ if(cycle&&d.a===0&&!pending){
+  const load=cycle.kind==='loads';
+  if((!live||d.api===5&&s[cycle.kind]>cycle.baseline)&&((load&&d.tool)||(!load&&!d.tool))){
+   if(!live){s[cycle.kind]++;const v=demoValues();s.feed_mm+=load?v.max_travel+v.handoff:v.unload_distance+v.unload_shared}
+   if(load){s.seconds+=(Date.now()-cycle.at)/1000;s.timed++;if(step===5)trialPassed=true}
+  }
+  cycle=null
+ }
+ lastPhase=d.a;
+ const snapshot=JSON.stringify(s);
+ if(snapshot!==snapshots.get(s)){keep();snapshots.set(s,snapshot)}
+}
+function showStats(){
+ const s=statsFor(),ok=!live||data?.api===5;
+ for(const [id,k] of Object.entries({loadCount:'loads',unloadCount:'unloads',failCount:'failures',retryCount:'attempts'}))put(id,ok?s[k]:'—');
+ put('meanTime',ok&&s.timed?(s.seconds/s.timed).toFixed(1)+' s':'—');
+ put('travelTotal',ok?(s.feed_mm/1000).toFixed(3)+' m':'—');
+ put('scope',!live?'Demo · this browser':ok?'Printer · since Klipper start':'Waiting for API 5');
+ put('metricNote','Travel sums commanded feeder distances. Early endstop triggers or slip can reduce actual travel. Average includes heat and staging waits for '+s.timed+' loads observed in this browser. Demo scenarios count as simulations.');
+ put('issues',s.errors.map(x=>new Date(x.at).toLocaleString()+'   ·   '+x.msg+'\n'+x.tip).join('\n\n')||'No issues recorded in this browser.')
+}
+const lessons=[
+ ['Verify connection','For a real installation, connect to Moonraker above and check the hostname. Start with an empty toolhead and an idle printer. Enter maintenance to suspend automatic loading.'],
+ ['Check both sensors','With maintenance active, operate each switch separately using a short scrap of filament. Confirm both Detected and Clear for each switch, then remove the scrap. In demo, use the toggle buttons.'],
+ ['Test the servo','Disconnect the linkage for the first test. Engage, then release the servo. Check for binding and verify the open and closed positions before reconnecting.'],
+ ['Check direction','Keep both sensors clear. Engage the servo, feed 1 mm at low speed and check that the gears turn toward the toolhead. Release and exit maintenance. If reversed, correct direction in Pin setup before continuing.'],
+ ['Set search distance','Measure the path from the starting filament tip to the toolhead switch. Review the distance and slow section in Settings. Save any changes. For live edits, restart Klipper manually when safe and wait for the running value to match.'],
+ ['Test a full cycle','Reconnect the linkage. Heat the nozzle appropriately. Inserting filament outside maintenance can start loading automatically. Use Test load only if idle. Finish a staged load when hot and verify the purge.'],
+ ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Restart Klipper manually after live edits.']
+];
+function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase=-1;clearTimeout(timeoutDemo);put('motionNote','');$('measure').value=''}
+function visit(name){view=name;refreshWork()}
+for(const id of ['overview','manual','guide','historyPage'])$(id).onclick=()=>visit(id);
+$('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
+$('advance').onclick=()=>{if(step===6){resetGuide();visit('overview');return}step++;if(step===5){trialPassed=false;if(!live&&!data.tool){data.entry=true;data.tip=180;render()}}refreshWork()};
+$('applyDistance').onclick=async()=>{
+ const v=Number($('measure').value);if(!Number.isFinite(v)||v<1||v>5000)return put('guideHint','Enter a distance from 1 to 5000 mm.');
+ if(await $('openSet').onclick()){draft.max_travel=v;drawSet()}
+};
+$('measure').oninput=wizard;
+$('reviewFinal').onclick=()=>$('openSet').click();
+for(const [id,k] of Object.entries({startTrial:'load',endTrial:'finish',cancelTrial:'abort',heatTrial:'demoHeat'}))$(id).onclick=()=>$(k).click();
+function wizard(){
+ const d=data,armed=d?.service;
+ put('stepNo','Step '+(step+1)+' / 7');$('stepMeter').value=step+1;
+ put('stepTitle',lessons[step][0]);put('stepCopy',lessons[step][1]);
+ $('previous').disabled=!step||pending;
+ $('distanceForm').hidden=step!==4;$('reviewFinal').hidden=step!==6;$('trial').hidden=step!==5;
+ $('heatTrial').hidden=live||d?.a!==6||d.hot;
+ for(const [id,k] of Object.entries({startTrial:'load',endTrial:'finish',cancelTrial:'abort'}))$(id).disabled=pending||!allowed(d,k)||!!(live&&(d?.paused||d?.sd));
+ if(step===1&&armed){seen.add('in'+d.entry);seen.add('out'+d.tool)}
+ if(step===4&&!$('measure').value&&d&&document.activeElement!==$('measure'))$('measure').value=d.limit;
+ const sensorPass=['intrue','infalse','outtrue','outfalse'].every(x=>seen.has(x));
+ const gates=[armed,armed&&sensorPass&&!d.entry&&!d.tool,armed&&seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped,seen.has('direction')&&!armed,d&&!armed&&d.limit===Number($('measure').value),trialPassed&&d?.tool&&d.a===0,!armed];
+ const hints=[live?'Host · '+location.host:'Simulation only · No printer commands',sensorPass?'Both switches changed state. Clear both to continue.':'Entry and toolhead must each change state.',seen.has('GRIP')?'Confirm release before continuing.':'Engage with the path empty.',seen.has('direction')?'Check direction, then release & exit.':'Use a 1 mm forward jog at 5 mm/s or less.','Running search distance · '+(d?.limit??'—')+' mm',trialPassed?'Load completed. Confirm the purge.':pending?'Waiting for printer…':message(d),'Running distance · '+(d?.limit??'—')+' mm'];
+ put('guideHint',hints[step]);$('advance').disabled=pending||!d||!gates[step]||d.running||d.paused||d.sd||!d.ready||!d.enabled;
+ put('advance',['Continue →','Sensors verified →','Servo verified →','Direction verified →','Distance verified →','Purge verified →','Finish calibration'][step])
+}
+function permit(d,op){
+ if(!d||d.api!==5||d.a!==0)return false;
+ if(op==='EXIT')return !!d.service;
+ if(!d.ready||d.running||d.paused||d.sd||live&&!['standby','complete','cancelled'].includes(d.print))return false;
+ if(op==='RELEASE')return d.service;
+ if(!d.enabled||d.tool)return false;
+ if(op==='ENTER')return !d.service;
+ return d.service&&(op==='GRIP'||op==='JOG'&&d.clamped&&d.grip!==false&&(!d.entry||d.hot))
+}
+const operations={arm:'ENTER',leave:'EXIT',engage:'GRIP',release:'RELEASE',forwardJog:'JOG',backJog:'JOG'};
+function refreshWork(){
+ observe();
+ const d=data,armed=d?.service;
+ for(const id of ['overview','manual','guide','historyPage'])$(id).setAttribute('aria-pressed',String(id===view));
+ $('homeView').hidden=view!=='overview';$('diagnostics').hidden=view!=='historyPage';$('wizard').hidden=view!=='guide';$('work').hidden=!['manual','guide'].includes(view);
+ $('serviceBanner').hidden=!armed;
+ $('scenario').disabled=!!armed||pending;$('pinOpen').disabled=$('openSet').disabled=pending||!!armed;
+ if(view==='historyPage')showStats();
+ if(view==='guide')wizard();
+ $('jogRate').disabled=$('jogSize').disabled=pending;
+ $('mode').disabled=pending||!!armed;
+ put('serviceState',!d?'Offline':armed?d.clamped?'Grip commanded':'Maintenance on':states[d.a]);
+ put('serviceHint',!d?'Waiting for connection.':d.api!==5?'Install the RXFA 0.5 configuration with your verified pins to enable maintenance.':d.running||d.paused||d.sd?'End the print before maintenance.':d.tool?'Clear the toolhead before jogging.':!armed?'Start with an empty path. Do not start a print during maintenance.':d.entry&&!d.hot?'Heat the nozzle or remove filament for an empty direction test.':'Automatic loading paused. Maintenance exits after 90 seconds without a command.');
+ for(const [id,k] of [['inState','entry'],['outState','tool'],['gripState','grip']])put(id,d?.[k]==null?(d?'No switch':'—'):k==='grip'?d.grip?'Pressed':'Released':d[k]?'Detected':'Clear');
+ put('nozzleState',d?Math.round(d.temp)+' °C':'—');
+ $('mock').hidden=live||!armed||pending;
+ for(const [id,op] of Object.entries(operations))$(id).disabled=pending||!permit(d,op);
+ $('stopJog').disabled=!moving;
+}
+for(const [id,k] of Object.entries({toggleEntry:'entry',toggleTool:'tool',toggleHeat:'hot'}))$(id).onclick=()=>{
+ if(live||pending||!data?.service)return;
+ data[k]=!data[k];if(k==='hot')data.temp=data.target=data.hot?205:25;
+ data.tip=data.tool?613:data.entry?180:24;render()
+};
+function demoOperation(op,n){
+ clearTimeout(timeoutDemo);
+ if(op==='ENTER')data.service=true;
+ if(op==='EXIT')data.service=false;
+ if(['GRIP','RELEASE','EXIT'].includes(op))data.grip=data.clamped=op==='GRIP';
+ if(op==='JOG'&&data.entry){data.tip=Math.max(24,Math.min(613,data.tip+n));demoStats.feed_mm+=Math.abs(n);if(data.tip===613)data.tool=true}
+ if(data.service)timeoutDemo=setTimeout(()=>{if(!live&&data?.service){demoOperation('EXIT');put('motionNote','Maintenance timed out. Enter again before testing.');render()}},90000)
+}
+async function operate(op,sign=1){
+ if(pending||!permit(data,op))return;
+ const s=session,jog=op==='JOG',size=jog?Number($('jogSize').value):1,rate=Number($('jogRate').value);
+ if(jog&&(![1,5,10,50].includes(size)||!Number.isInteger(rate)||rate<1||rate>20))return put('motionNote','Choose a listed distance and a whole speed of 1–20 mm/s.');
+ const label=jog?(sign>0?'Feed ':'Retract ')+size+' mm at '+rate+' mm/s':op;
+ if(live&&!await confirmAction('Maintenance · '+label+'?',location.host+' · Check the path and keep hands clear. Do not start a print.','Confirm'))return;
+ if(s!==session||pending||!permit(data,op))return;
+ const before={...data};session++;polling=false;pending=true;moving=jog;stopRequested=false;render();
+ let done=0;
+ try{
+  while(done<size&&!stopRequested){
+   const n=Math.min(5,size-done)*sign;
+   const fresh=live?await read():data;
+   if(stopRequested)break;
+   if(document.hidden||!permit(fresh,op)||fresh.entry!==before.entry||fresh.tool!==before.tool)throw Error('State changed. Check the feeder.');
+   if(live){
+    await request('/printer/gcode/script',{script:'RXFA_SERVICE OP='+op+(jog?' MM='+n+' SPEED='+rate:'')});
+    data=await read();stamp=Date.now()
+   }else{
+    if(jog)await new Promise(r=>setTimeout(r,Math.abs(n)*1000/rate));
+    if(stopRequested||!permit(data,op)||document.hidden)break;
+    demoOperation(op,n)
+   }
+   done+=Math.abs(n);
+   if(step===2&&op==='GRIP'&&!before.entry){seen.add(op);seen.delete('RELEASE')}
+   if(step===2&&op==='RELEASE'&&seen.has('GRIP'))seen.add(op);
+   if(step===3&&jog&&size===1&&sign===1&&rate<=5&&!before.entry)seen.add('direction');
+   put('motionNote',jog?'Commanded '+done+' / '+size+' mm':label+' · complete');render();
+   if(!jog||data.tool||data.entry!==before.entry)break
+  }
+  if(stopRequested)put('motionNote','Jog stopped · '+done+' mm commanded.')
+ }catch(e){put('motionNote',e.message+' Check printer state before retrying.');issue(e.message,'Verify service mode, grip and sensors before retrying.');if(live)data=null}
+ finally{moving=false;pending=false;render();if(live)poll()}
+}
+for(const [id,op] of Object.entries(operations))$(id).onclick=()=>operate(op,id==='backJog'?-1:1);
+$('stopJog').onclick=()=>{stopRequested=true;put('motionNote','Stopping after current step…')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRequested=true});

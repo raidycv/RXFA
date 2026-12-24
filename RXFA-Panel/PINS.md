@@ -1,0 +1,33 @@
+# RXFA pin setup
+
+The preview contains the original RXFA.cfg template. Open Pin setup in the header or in Settings. Save or undo numeric changes before opening the pin editor.
+
+## First installation
+
+1. Use the web installation instructions in README.md. The same printer address must proxy /printer/ and /server/ to the intended Moonraker. Keep access controls in place. The preview server and downloaded HTML have no printer attached.
+2. Back up your full printer configuration independently. Klipper should already be ready with pause_resume, virtual_sdcard, print_stats and respond configured. Check the RXFA example for supported manual stepper features, motor current, gearing, servo endpoints and RESUME integration. The installer does not change RESUME, driver type or hardware calibration. Set up your machine-specific RXFA.cfg offline first if the TMC2209 defaults are unsuitable.
+3. Open Pin setup and choose Read printer **before** typing your pin names. Confirm the printer address. This can run before RXFA is loaded. It reads the config root printer.cfg and RXFA.cfg when present. Otherwise the original bundled template supplies the starting values.
+4. Verify every field against your board. Use the exact MCU name, for example ^EBB36:PD0 only for a board named EBB36 with the sensor on PD0. The entry pin is also used by loader_print_insert. The toolhead filament sensor is also the feeder endstop. The two bare pin names are synchronized in duplicate_pin_override. An existing independently managed override section requires manual integration.
+5. Keep the printer idle and unpaused. Review the preview and acknowledge the checks. Choose Install on printer and confirm. The installer backs up printer.cfg and any existing RXFA.cfg in the config root with timestamped .bak names. It writes and verifies RXFA.cfg first, then updates printer.cfg if needed. Do not run another edit or start a job during this process.
+6. Inspect both files before manually restarting Klipper. Verify the two switches, release and grip with the linkage disconnected, then check motion direction under supervision. Insertion can cause automatic movement. A restart can move the servo.
+
+The active include block in the example becomes
+
+~~~ini
+[include Eddy_Tap_EBB_Gen2.cfg]
+[include EBB36_GEN2.cfg]
+[include macros.cfg]
+[include RXFA.cfg]
+~~~
+
+Commented includes are ignored. When there is no include the line goes before SAVE_CONFIG or at the end. A direct existing include or a matching root wildcard is left in place. The editor checks common straightforward conflicts, not every board alias, nested include, shared bus or pending change. Resolve complex layouts manually. Keep backups out of wildcard matches.
+
+## Toolhead motor
+
+Choose Toolhead extruder motor pins. Choose Browse printer files, select the actual file containing [extruder] and choose Read selected file. Only existing STEP, DIR and ENABLE fields and a same-file TMC UART pin are editable. This is a separate save with a verified extruder-<timestamp>.bak containing the entire selected file. Close and reopen Pin setup after saving. Heater and thermistor settings are never targeted. Resolve shared driver pins, split definitions or aliases manually.
+
+## Offline mode and recovery
+
+Open printer.cfg for the include preview and optionally open an existing RXFA.cfg before editing. Download both files separately. A sample preview alone cannot generate your real printer.cfg. For the extruder, open your local file and download the edited copy. Offline checks cannot verify board wiring or active Klipper settings.
+
+Each upload is checked by reading the file back. Multiple uploads are not atomic. After an interruption, do not restart until you have checked the actual files. Restore original files from the verified .bak copies if needed. For a first installation, remove the new RXFA include and move the newly created RXFA.cfg outside the included directory if rolling back. If a wildcard includes RXFA automatically, restoring printer.cfg alone may leave RXFA active.

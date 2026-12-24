@@ -1,0 +1,252 @@
+// The embedded template is the unmodified RXFA release used to build this page.
+const templateRX=__TEMPLATE__;
+const stepSection='manual_stepper filament_feeder';
+const wiringMap={
+ step:['Step',stepSection,'step_pin'],
+ dir:['Direction',stepSection,'dir_pin'],
+ enable:['Enable',stepSection,'enable_pin'],
+ uart:['TMC2209 UART','tmc2209 '+stepSection,'uart_pin'],
+ servo:['Servo PWM','servo filament_grip','pin'],
+ entry:['Feeder entry sensor','filament_switch_sensor loader_entry','switch_pin'],
+ tool:['Extruder filament sensor','filament_switch_sensor material_0','switch_pin']
+};
+const pinLinks=[...Object.entries(wiringMap).map(([k,[,sec,key]])=>[k,sec,key]),['entry','gcode_button loader_print_insert','pin'],['tool',stepSection,'endstop_pin'],['shared','duplicate_pin_override','pins']];
+const bare=s=>s.replace(/^[!^~]+/,'');
+const canonical=s=>bare(s.trim()).toLowerCase().replace(/^mcu:/,'');
+function ensure(ok,msg){if(!ok)throw Error(msg)}
+function validatePins(p){
+ const used=new Set();
+ for(const [k,[name]] of Object.entries(wiringMap)){
+  const v=p[k],prefix=v.match(/^[!^~]*/)[0];
+  ensure(/^(?:[a-zA-Z0-9_-]+:)?[a-zA-Z0-9_]+$/.test(bare(v))&&v.length<=72,'Check the '+name+' pin name.');
+  ensure((['entry','tool'].includes(k)?/^[~^]?!?$/:['step','enable','dir'].includes(k)?/^!?$/:/^$/).test(prefix),'Invalid prefix for '+name+'.');
+  const id=canonical(v);ensure(!used.has(id),'Pin '+bare(v)+' is assigned to two different functions.');used.add(id)
+ }
+}
+function rxPins(src,vals){
+ if(vals)validatePins(vals);
+ const prev=vals?rxPins(src).pins:null;
+ parseConfig(src);
+ let sec='',seen=new Set(),pins={};
+ const lines=src.split('\n').map(l=>{
+  const h=l.match(/^\s*\[([^\]]+)\]/);
+  if(h){sec=h[1].trim().toLowerCase();return l}
+  const m=l.match(/^([ \t]*)(\w+)([ \t]*[:=][ \t]*)([^#;\r]*?)([ \t]*(?:[#;].*)?\r?)$/);
+  if(!m)return l;
+  const rule=pinLinks.find(([,s,key])=>s===sec&&key===m[2].toLowerCase());if(!rule)return l;
+  const [k]=rule,id=sec+'/'+m[2].toLowerCase();
+  ensure(!seen.has(id),'Duplicate pin field '+id);seen.add(id);
+  if(k in pins)ensure(pins[k]===m[4],'Mismatched '+k+' sensor definitions. Resolve them first.');
+  pins[k]=m[4];
+  const value=vals?(k==='shared'?bare(vals.tool)+', '+bare(vals.entry):vals[k]):m[4];
+  return !vals||k==='shared'&&bare(vals.entry)===bare(prev.entry)&&bare(vals.tool)===bare(prev.tool)?l:m[1]+m[2]+m[3]+value+m[5]
+ });
+ ensure(seen.size===pinLinks.length,'Expected the RXFA TMC2209 pin layout and its own duplicate_pin_override.');
+ const shared=pins.shared.split(',').map(x=>x.trim()).sort();
+ ensure(JSON.stringify(shared)===JSON.stringify([bare(pins.tool),bare(pins.entry)].sort()),'The override list contains other pins. Merge it manually before installing.');
+ delete pins.shared;
+ if(!vals)return {pins,text:src};
+ const same=Object.keys(vals).every(k=>pins[k]===vals[k]);if(same)return {pins,text:src};
+ const text=lines.join('\n').replace(/^# PC15 = loader switch \+ button\. EBB:PD0 = toolhead switch \+ feeder endstop\.(?=\r?$)/m,'# Entry is shared with the button. Toolhead is shared with the feeder endstop.');
+ const check=rxPins(text).pins;
+ ensure(Object.keys(vals).every(k=>check[k]===vals[k]),'Pin verification failed.');
+ return {pins,text}
+}
+function includePlan(src){
+ ensure(src&&src.length<=2000000&&!src.includes('\0')&&!/<html|<!doctype/i.test(src),'Choose a valid printer.cfg.');
+ const newline=src.includes('\r\n')?'\r\n':'\n';
+ const rows=src.split(/(?<=\n)/);let last=-1,exact=0,glob=false,stop=rows.length;
+ const includes=[];
+ for(let i=0;i<rows.length;i++){
+  const l=rows[i].trim();
+  if(/^#\*#.*SAVE_CONFIG/.test(l)){stop=i;break}
+  if(!l||/^[;#]/.test(l))continue;
+  ensure(!/^\[gcode_macro\s+_autoloader\]/i.test(l),'RXFA is already inline in printer.cfg. Separate it before installation.');
+  ensure(!/^\[duplicate_pin_override\]/i.test(l),'Existing duplicate_pin_override in printer.cfg. Merge shared pins manually.');
+  if(!/^\[include\s/i.test(l))continue;
+  const m=l.match(/^\[include\s+(.+?)\]\s*(?:[#;].*)?$/i);
+  ensure(m,'Cannot parse include on line '+(i+1));
+  const f=m[1].trim().replace(/^(\.\/)+/,'');
+  last=i;includes.push(l);
+  if(f.toLowerCase()==='rxfa.cfg'){ensure(f==='RXFA.cfg','Check the filename case of the existing RXFA include.');exact++}
+  else if(/\/rxfa\.cfg$/i.test(f))throw Error('RXFA is included from a different folder.');
+  else if(!f.includes('/')&&/[*?\[]/.test(f)){
+   ensure(!f.includes('['),'Review the root wildcard include manually.');
+   const globRE=new RegExp('^'+Array.from(f,c=>c==='*'?'.*':c==='?'?'.':/[a-z0-9_-]/i.test(c)?c:'\\'+c).join('')+'$');
+   ensure(!globRE.test('RXFA-123.bak')&&!globRE.test('printer-123.bak'),'Wildcard would load backup files. Narrow the include first.');
+   if(globRE.test('RXFA.cfg')){ensure(!glob,'Overlapping RXFA wildcards.');glob=true}
+  }
+ }
+ ensure(exact+Number(glob)<=1,'Multiple includes already load RXFA.cfg.');
+ ensure(last>=0||rows.slice(0,stop).some(l=>/^\s*\[(printer|mcu)\]/i.test(l)),'No printer or MCU section found.');
+ const add=!exact&&!glob;
+ if(add){
+  const i=last<0?stop:last+1;
+  rows.splice(i,0,(i&&!rows[i-1].endsWith('\n')?newline:'')+'[include RXFA.cfg]'+newline)
+ }
+ return {text:rows.join(''),add,glob,preview:add?[...includes.slice(-3),'+ [include RXFA.cfg]'].join('\n'):glob?'Wildcard already includes RXFA.cfg.':'[include RXFA.cfg] already present.'}
+}
+const owned=new Set([...templateRX.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLowerCase()));
+const samplePrinter='[include Eddy_Tap_EBB_Gen2.cfg]\n[include EBB36_GEN2.cfg]\n[include macros.cfg]\n';
+let pmain=samplePrinter,prx=templateRX,hardware=null,localMain=false,choosing='',writing=false,pinDraft={},finished=false;
+function pinGuard(conf,p,existing){
+ const loaded=Object.keys(conf).some(s=>s.toLowerCase()==='gcode_macro _autoloader');
+ ensure(!loaded||existing,'Another RXFA configuration is already active. Resolve its location first.');
+ const used=new Set(Object.values(p).map(canonical));
+ for(const v of Object.values(p)){
+  const [mc]=bare(v).split(':');if(bare(v).includes(':')&&mc!=='mcu')ensure(Object.hasOwn(conf,'mcu '+mc),'Unknown MCU '+mc+'. Use its exact configured name.')
+ }
+ for(const [section,options] of Object.entries(conf)){
+  const name=section.toLowerCase();
+  if(owned.has(name)){
+   ensure(existing&&loaded,'Conflicting Klipper section ['+section+']. Resolve it first.');continue
+  }
+  for(const [k,v] of Object.entries(options)){
+   if(!/(^|_)pins?$/.test(k))continue;
+   for(const item of String(v).split(','))ensure(!used.has(canonical(item)),'Pin already used by ['+section+'] '+k+'.')
+  }
+ }
+ for(const k of ['pause_resume','respond','virtual_sdcard'])ensure(k in conf,'Missing ['+k+'] in the running configuration.')
+}
+async function beforeInstall(){
+ ensure(!document.hidden&&!pending,'Keep this page open while installing.');
+ const info=await request('/printer/info');
+ ensure(info.state==='ready'&&info.config_file?.endsWith('/printer.cfg'),'Klipper must be ready and using printer.cfg.');
+ const r=await request('/printer/objects/query?configfile=config&print_stats&pause_resume&virtual_sdcard&idle_timeout&gcode_macro%20_AUTOLOADER');
+ const o=r.status,m=o?.[macro],conf=o?.configfile?.config;
+ ensure(conf&&['standby','complete','cancelled'].includes(o.print_stats?.state)&&o.pause_resume?.is_paused===false&&o.virtual_sdcard?.is_active===false&&['Ready','Idle'].includes(o.idle_timeout?.state)&&(!m||m.active===0&&!m.service),'Wait until Klipper, the print job and RXFA are idle.');
+ ensure(!Object.keys(conf).some(k=>k.toLowerCase()==='gcode_macro _autoloader')||m?.active===0,'Cannot confirm RXFA idle state.');
+ return conf
+}
+async function getExisting(){
+ const files=await request('/server/files/list?root=config');
+ ensure(Array.isArray(files)&&files.some(f=>f.path==='printer.cfg'),'Missing printer.cfg in the config root.');
+ const found=files.filter(f=>f.path.toLowerCase()==='rxfa.cfg');
+ ensure(!found.length||found.length===1&&found[0].path===configName,'Resolve filename case conflicts before continuing.');
+ const main=await getFile('printer.cfg'),rx=found.length?await getFile(configName):null;
+ return {main,rx}
+}
+function makePlan(main,rx,p){
+ const plan=includePlan(main),src=rx??templateRX;
+ validatePins(p);
+ const out=rxPins(src,p).text;
+ const pinChanges=rxPins(src).pins;
+ const changes=Object.keys(p).filter(k=>p[k]!==pinChanges[k]).map(k=>wiringMap[k][0]+'  '+pinChanges[k]+' → '+p[k]);
+ return {...plan,main,rx,out,p:{...p},changes,update:out!==rx}
+}
+async function deploy(plan,id,report){
+ const backups=[];
+ async function checkCurrent(expected){
+  const files=await getExisting();
+  ensure(files.main===plan.main&&files.rx===expected,'Files changed. Read the printer again before installing.');
+  const conf=await beforeInstall();pinGuard(conf,plan.p,plan.rx!==null&&!plan.add);
+  ensure(!document.hidden,'Keep the page open.')
+ }
+ await checkCurrent(plan.rx);
+ for(const [name,text] of [['printer',plan.main],['RXFA',plan.rx]]){
+  if(text===null)continue;
+  const backup=name+'-'+id+'.bak';
+  report('Backing up '+backup);await writeVerified(backup,text);backups.push(backup)
+ }
+ await checkCurrent(plan.rx);
+ if(plan.update){report('Writing and verifying RXFA.cfg…');await writeVerified(configName,plan.out)}
+ if(plan.add){
+  await checkCurrent(plan.out);
+  report('Adding the include to printer.cfg…');await writeVerified('printer.cfg',plan.text)
+ }
+ const end=await getExisting();
+ ensure(end.main===plan.text&&end.rx===plan.out,'Final file check failed. Inspect both files before restarting.');
+ return backups
+}
+function pinLock(v){
+ $('pinSettings').disabled=v;
+ writing=v;
+ for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
+ for(const input of $('pinFields').querySelectorAll('input'))input.disabled=v
+}
+function previewPins(){
+ if(writing||finished)return;
+ put('pinError','');put('pinPreview','');
+ $('installPins').disabled=$('getMain').disabled=$('getRx').disabled=true;
+ try{
+  const plan=makePlan(pmain,hardware?hardware.rx:prx,pinDraft);
+  if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add);
+  const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
+  put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
+  $('getRx').disabled=false;$('getMain').disabled=!localMain&&!hardware;
+  $('installPins').disabled=!hardware||!$('ack').checked||(!plan.add&&!plan.update)
+ }catch(e){put('pinError',e.message)}
+}
+function showPins(){
+ finished=false;pinDraft=rxPins(prx).pins;$('ack').checked=false;
+ put('pinSource',hardware?'Printer / '+location.host:'Offline / Pin setup');
+ put('pinNote',hardware?(hardware.rx===null?'New installation. Check every example pin before saving.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
+ $('inspect').hidden=!['http:','https:'].includes(location.protocol);
+ $('choosePrinter').hidden=$('chooseRX').hidden=!!hardware;
+ $('installPins').hidden=$('ackLabel').hidden=!hardware;
+ $('getMain').hidden=!localMain&&!hardware;
+ $('pinFields').replaceChildren();
+ for(const [k,[label]] of Object.entries(wiringMap)){
+  if(k==='step'||k==='entry'){const head=document.createElement('h3');head.textContent=k==='step'?'RXFA feeder motor & servo':'Filament sensors';$('pinFields').append(head)}
+  const l=document.createElement('label'),input=document.createElement('input');l.textContent=label;
+  input.value=pinDraft[k];input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',label);
+  const initial=input.value;input.title=label+' · Verify the MCU name, pin and polarity against the board diagram.';input.oninput=()=>{input.classList.toggle('edited',input.value.trim()!==initial);pinDraft[k]=input.value.trim();$('ack').checked=false;previewPins()};
+  l.append(input);$('pinFields').append(l)
+ }
+ previewPins()
+}
+$('pinSettings').onclick=()=>{
+ if(busy||pending)return;
+ if(!lock&&describe()){put('warning','Save or undo your changes before opening Pin setup.');return}
+ $('settings').close();startPins()
+};
+function startPins(){
+ if(pending||busy||writing)return;
+ hardware=null;localMain=false;pmain=samplePrinter;prx=templateRX;showPins();$('wiring').showModal()
+}
+$('pinOpen').onclick=startPins;
+$('pinClose').onclick=()=>{if(!writing){hardware=null;pmain=samplePrinter;prx=templateRX;$('wiring').close()}};
+$('wiring').oncancel=e=>{if(writing)e.preventDefault();else hardware=null};
+for(const [id,name] of [['choosePrinter','printer.cfg'],['chooseRX',configName]])$(id).onclick=()=>{
+ choosing=name;$('localPinFile').value='';$('localPinFile').click()
+};
+$('localPinFile').onchange=async()=>{
+ const f=$('localPinFile').files[0];if(!f||writing||hardware)return;
+ try{
+  ensure(f.size<=2000000,'Choose an individual .cfg file.');
+  const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());
+  if(hardware||writing||!$('wiring').open)return;
+  if(choosing==='printer.cfg'){
+   ensure(!/^\s*\[gcode_macro _AUTOLOADER\]/mi.test(raw),'Choose printer.cfg, not RXFA.cfg.');
+   includePlan(raw);pmain=raw;localMain=true;$('getMain').hidden=false;put('pinNote','Local printer.cfg selected. Downloads only.');previewPins()
+  }else{rxPins(raw);prx=raw;showPins();put('pinNote','Pins loaded from your RXFA file. Downloads only.')}
+ }catch(e){put('pinError',e.message)}
+};
+function downloadConfig(name,text){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,prx,pinDraft).out);
+$('getMain').onclick=()=>downloadConfig('printer.cfg',includePlan(pmain).text);
+$('inspect').onclick=async()=>{
+ if(writing||pending)return;
+ if(!await confirmAction('Read printer files?',location.origin+' · Read printer.cfg and RXFA.cfg if present. This replaces unsaved pin edits. No files are written.','Read files'))return;
+ pinLock(true);put('pinError','Checking Klipper and configuration files…');
+ try{
+  const conf=await beforeInstall(),files=await getExisting();
+  includePlan(files.main);rxPins(files.rx??templateRX);
+  hardware={...files,conf};pmain=files.main;prx=files.rx??templateRX;pinLock(false);showPins()
+ }catch(e){pinLock(false);finished=true;$('installPins').disabled=$('getMain').disabled=$('getRx').disabled=true;put('pinError',e.message+' Close and reopen setup to start again.')}
+};
+$('installPins').onclick=async()=>{
+ if(writing||!hardware||finished||!$('ack').checked||pending)return;
+ const plan=makePlan(hardware.main,hardware.rx,pinDraft);
+ if(!plan.update&&!plan.add)return;
+ if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Restart manually after checking both files.','Install'))return;
+ const id=Date.now();pinLock(true);
+ try{
+  const names=await deploy(plan,id,t=>put('pinError',t));
+  put('saved','RXFA files verified. Backups: '+names.join(', ')+'. Review both files, then restart Klipper manually when safe.');
+  $('wiring').close();hardware=null;log('RXFA installation verified')
+ }catch(e){put('pinError',e.message+' Check both files and any backups ending in '+id+'.bak before restarting. Read the printer again to continue.')}
+ finally{finished=true;writing=false;$('pinSettings').disabled=false;$('motorOpen').disabled=false;$('pinClose').disabled=false;$('inspect').disabled=false}
+};

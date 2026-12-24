@@ -1,0 +1,43 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('web/index.html','utf8'),src=fs.readFileSync(process.argv[2]||'examples/RXFA.cfg','utf8');
+const element=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({}),close(){this.open=false},showModal(){this.open=true}});
+const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
+const files={},calls=[],mem={};
+let busyTest=false,otherEdit=false,brokenBackup=false,failReadback=false;
+const env={src,document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},localStorage:{getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,
+ fetch:async(url,opt)=>{
+ if(url==='/server/files/upload'){
+ let f=opt.body.get('file');assert.equal(opt.body.get('root'),'config');calls.push(f.name);files[f.name]=await f.text();
+ if(f.name.endsWith('bak')&&otherEdit)files['RXFA.cfg']+='\n# outside edit';
+ if(f.name.endsWith('bak')&&brokenBackup)files[f.name]='bad';
+ if(f.name==='RXFA.cfg'&&failReadback)files[f.name]='bad';
+ return {ok:true,json:async()=>({item:{root:'config',path:f.name},action:'create_file'})}
+ }
+ if(url.startsWith('/server/files/config/'))return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(files[url.split('/').pop()]).buffer};
+ throw Error('Unexpected request '+url)
+ }};
+vm.createContext(env);const run=s=>vm.runInContext(s,env);
+run(html.split('<script>')[1].split('</script>')[0]);
+(async()=>{
+ assert.equal(run('specs.length'),21);
+ assert.equal(run('check(parseConfig(src).v)'),'');
+ assert.equal(run('parseConfig(src).text'),src);
+ assert.throws(()=>run("parseConfig(src.replace('variable_grip_angle','missing'))"));
+ assert.throws(()=>run("parseConfig(src+src)"));
+ for(let v of ['max_travel:12','retry_limit:1.2','release_angle:0','load_speed:NaN','approach_speed:90','settle_ms:-2'])assert(run('check({...defaults,'+v+'})'));
+ run("initSet('demo');draft.load_speed=72;draft.max_travel=800");await els.saveSet.onclick();run('demo()');assert.equal(run('data.speed'),72);assert.equal(run('data.limit'),800);assert(!calls.length);
+ run("initSet('file',src);draft.release_angle=156;draft.max_travel=830");
+ const next=run('parseConfig(src,diff()).text');
+ assert.equal(next,src.replace('variable_max_travel: 620.0','variable_max_travel: 830').replace('variable_release_angle: 180','variable_release_angle: 156').replace('initial_angle: 180','initial_angle: 156'));
+ env.cr=src.replace('variable_load_speed: 80.0','variable_load_speed: 80.0  # tune').replaceAll('\n','\r\n');
+ assert.equal(run('parseConfig(cr,{load_speed:75}).text'),env.cr.replace('80.0  # tune','75  # tune'));
+ for(const key of ['paused:true','sd:true','a:3','print:"printing"','running:true','ready:false'])assert(!run('idle({ready:true,a:0,print:"standby",'+key+'})'));
+ env.next=next;env.idleState=()=>({ready:true,a:busyTest?2:0,print:'standby'});run('read=async()=>idleState()');
+ const save=()=>run("persist(src,next,'RXFA-123.bak')");
+ files['RXFA.cfg']=src;busyTest=true;await assert.rejects(save);assert.equal(calls.length,0);busyTest=false;
+ brokenBackup=true;await assert.rejects(save);assert.equal(files['RXFA.cfg'],src);brokenBackup=false;
+ otherEdit=true;await assert.rejects(save);assert(files['RXFA.cfg'].endsWith('outside edit'));otherEdit=false;
+ files['RXFA.cfg']=src;calls.length=0;await save();assert.deepEqual(calls,['RXFA-123.bak','RXFA.cfg']);assert.equal(files['RXFA.cfg'],next);assert.equal(files['RXFA-123.bak'],src);
+ files['RXFA.cfg']=src;failReadback=true;await assert.rejects(save);
+ console.log('PASS 21 settings, local persistence, config preservation, servo sync, validation, idle guards, backup and read-back checks')
+})().catch(e=>{console.error(e);process.exitCode=1})

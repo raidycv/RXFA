@@ -10,7 +10,17 @@ Slide the filament into the inlet and the sensor triggers the servo. The carriag
 
 I use RXFA on three of my DIY printers. If you’ve built my [RX Toolhead](https://makerworld.com/en/models/2816460-rx-toolhead-v5-5-using-bambu-h2s-a1-gear-hotend#profileId-3135684), you’ll recognize the blue and black!
 
-[Download the full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Hardware lists and CSV files](Hardware/README.md)
+## Downloads
+
+**[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [Hardware lists and CSV files](Hardware/README.md) · [RXFA.cfg · standard Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
+
+### RXFA Control Panel v0.5 beta
+
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · [Install](RXFA-Panel/README.md) · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Download panel-compatible RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+
+Open `web/index.html` from the extracted panel ZIP to try calibration, maintenance and diagnostics in demo mode. Live maintenance and counters require the included API 5 configuration. Review your wiring and servo limits before installation. Use only one RXFA configuration. Hardware testing is pending.
+
+## Explore RXFA
 
 [Feed cycle animation](Media/Feed-cycle.mp4) · [Interactive 3D model](Media/Interactive.html) · [Offline checklist](docs/index.html)  
 Download the HTML files and open them in your browser.

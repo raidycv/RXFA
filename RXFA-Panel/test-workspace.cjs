@@ -1,0 +1,38 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync('web/index.html','utf8'),ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+const element=()=>({querySelector:()=>({}),innerText:'Load',style:{},classList:{toggle(){}},children:[],append(){},prepend(){},replaceChildren(){},setAttribute(){},showModal(){this.returnValue='ok';this.onclose()}});
+const els=Object.fromEntries(ids.map(i=>[i,element()]));
+let queue=[],calls=[],sample;
+const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'http:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
+vm.createContext(env);const run=s=>vm.runInContext(s,env);
+run(html.split('<script>')[1].split('</script>')[0]);
+function flush(){while(queue.length)queue.shift()()}
+for(const e of Object.values(els))e.click=()=>e.onclick();
+const click=k=>{assert(!els[k].disabled,'Disabled: '+k);return els[k].onclick()};
+const tick=()=>new Promise(setImmediate);
+(async()=>{
+ assert.equal(ids.length,new Set(ids).size);
+ assert(run("unpackValues(JSON.stringify({format:'rxfa-values',version:1,values:defaults})).max_travel===620"));
+ assert.throws(()=>run("unpackValues(JSON.stringify({format:'rxfa-values',version:2,values:defaults}))"));
+ assert.throws(()=>run("compatibility('variable_panel_api: 6')"));
+ assert(run("compatibility(templateRX).includes('API 5')"));
+ click('guide');assert(els.advance.disabled);
+ await click('arm');click('advance');click('toggleEntry');click('toggleTool');click('toggleTool');click('advance');
+ await click('engage');await click('release');click('advance');
+ await click('engage');els.jogSize.value='1';els.jogRate.value='5';
+ const m=click('forwardJog');queue.pop()();await m;await click('leave');click('advance');
+ assert.equal(run('step'),4);click('advance');await click('startTrial');flush();
+ assert.equal(run('step'),5);assert(run('trialPassed'));click('advance');click('advance');
+ assert.equal(run('view'),'overview');assert.equal(run('demoStats.loads'),1);await click('unload');flush();assert.equal(run('demoStats.unloads'),1);
+ assert.equal(calls.length,0);
+ for(const key of ['paused:true','sd:true','running:true','enabled:false','tool:true','hot:false','grip:false','clamped:false','a:1','api:4','ready:false'])assert(!run("permit({...data,hot:true,service:true,grip:true,clamped:true,"+key+"},'JOG')"),key);
+ run("live=true;data={...data,entry:true,hot:true,service:true,grip:true,clamped:true,print:'standby'};read=async()=>({...data});render()");
+ run("initSet('printer',templateRX);$('settings').open=true;render();$('settings').open=false");
+ assert(run("unpackValues(templateRX).hot_load===1"));
+ els.jogSize.value='50';let j=click('forwardJog');await tick();await j;
+ assert.equal(calls.length,10);assert(calls.every(c=>JSON.parse(c[1].body).script==='RXFA_SERVICE OP=JOG MM=5 SPEED=5'));
+ calls=[];env.stopNow=()=>els.stopJog.onclick();run("request=async(path,body)=>{stopNow();sentOps.push(body.script)};var sentOps=[]");
+ await click('backJog');assert.equal(run('sentOps.length'),1);
+ run("read=async()=>({...data,paused:true})");await click('forwardJog');assert.equal(run('sentOps.length'),1);
+ console.log('PASS seven steps, simulation isolation, backup validation, state gates, 50 mm segmentation, stop and stale-state cancellation')
+})().catch(e=>{console.error(e);process.exitCode=1})

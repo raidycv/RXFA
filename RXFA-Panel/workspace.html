@@ -1,0 +1,25 @@
+<nav id="pages" aria-label="Panel views"><button id="overview">Overview</button><button id="guide">Calibration</button><button id="manual">Maintenance</button><button id="historyPage">Diagnostics</button></nav>
+<div id="serviceBanner" hidden>Maintenance active · Automatic loading suspended <button id="leave">Release & exit</button></div>
+<div id="work" hidden>
+<section id="wizard">
+<div class="row"><small id="stepNo"></small><progress id="stepMeter" max="7"></progress></div>
+<h2 id="stepTitle"></h2><p id="stepCopy"></p>
+<div id="distanceForm" hidden><label>Measured search distance (mm) <input id="measure" type="number" min="1" max="5000" step="0.001"></label><button id="applyDistance">Review in Settings</button></div>
+<div id="trial" hidden><button id="startTrial">Test load</button><button id="heatTrial">Simulate heat</button><button id="endTrial">Finish load</button><button id="cancelTrial">Abort cycle</button></div>
+<button id="reviewFinal" hidden>Review & back up settings</button>
+<p id="guideHint" role="status"></p>
+<div class="row"><button id="previous">← Back</button><button class="primary" id="advance">Continue →</button></div>
+</section>
+<section id="bench">
+<div class="row"><h2>Feeder checks</h2><small id="serviceState"></small></div>
+<p id="serviceHint"></p>
+<div class="rail" id="readings"><span>Entry <b id="inState"></b></span><span>Toolhead <b id="outState"></b></span><span>Grip switch <b id="gripState"></b></span><span>Nozzle <b id="nozzleState"></b></span></div>
+<div class="rail" id="mock"><button id="toggleEntry">Toggle entry</button><button id="toggleTool">Toggle toolhead</button><button id="toggleHeat">Toggle heat</button></div>
+<div class="rail"><button id="arm">Enter maintenance</button><button id="engage">Engage servo</button><button id="release">Release servo</button></div>
+<div class="rail"><label>Distance <select id="jogSize"><option>1</option><option>5</option><option>10</option><option>50</option></select> mm</label><label>Speed <input type="number" id="jogRate" min="1" max="20" value="5"> mm/s</label></div>
+<div class="rail"><button id="forwardJog">Feed →</button><button id="backJog">← Retract</button><button id="stopJog">Stop jog</button></div>
+<p id="motionNote" role="status"></p><footer>Stop cancels remaining steps. Up to 5 mm already sent can finish. Use the printer emergency stop for immediate shutdown.</footer>
+</section></div>
+<section id="diagnostics" hidden><div class="row"><h2>Cycle statistics</h2><small id="scope"></small></div>
+<div id="metrics"><div>Loads<b id="loadCount"></b></div><div>Unloads<b id="unloadCount"></b></div><div>Failed loads<b id="failCount"></b></div><div>Auto retries<b id="retryCount"></b></div><div>Average load<b id="meanTime"></b></div><div>Feeder travel · est.<b id="travelTotal"></b></div></div>
+<p id="metricNote"></p><h3>Recent issues</h3><div id="issues"></div></section>

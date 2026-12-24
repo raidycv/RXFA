@@ -1,0 +1,33 @@
+#openSet{font-size:13px;padding:8px 14px;background:transparent}
+#settings{width:min(780px,95vw);max-width:95vw;height:min(840px,93vh);height:min(840px,93dvh);max-height:none;padding:24px;background:#171a1f;overflow:hidden}
+#settings[open]{display:flex;flex-direction:column}
+#settings>.row{flex:none}
+#settingsBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 6px;margin:0 -6px}
+#settings #tabs{position:sticky;top:0;background:#171a1f;z-index:1;padding:6px 0}
+#settings #fields{scroll-margin-top:110px}
+@media(max-height:480px){#settings[open]{display:block;overflow:auto;scrollbar-gutter:stable}#settingsBody{overflow:visible}#settings #tabs{position:static}}
+#settings h2{font-size:26px}#settings small{color:#ff8279}#settings p{margin:10px 0}#settings button{font-size:14px;padding:10px 14px}
+#settings #closeSet{background:transparent;border:0;font-size:18px}
+#tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}#tabs button{border-radius:8px;color:#c6ccd5}
+#tabs button[aria-pressed=true]{background:#442422;color:#ff9c94;border-color:#a6423d}
+#fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
+#fields label{display:block;font-weight:600;font-size:14px}
+#fields .value{display:flex;align-items:center;gap:8px;background:#0e1116;padding-right:12px;color:#a3acbb;border:1px solid #373e49;border-radius:9px;margin:6px 0;font:13px monospace}
+#fields .value:focus-within{border-color:#f9675b}#fields input{font:16px ui-monospace,monospace;width:100%;min-width:0;background:transparent;border:0;color:white;padding:10px;outline:none}
+#fields input:invalid{color:#ff8c80}#fields .help{display:block;font-size:13px;font-weight:400;color:#aab3bf}
+#totals{padding:12px 15px;background:#10282a;border-radius:8px;color:#82dfd4;margin:17px 0;font-size:13px}
+#review{font-size:13px;color:#dbe0e9;white-space:pre-line;line-height:1.7}
+#warning{color:#ffab7e;overflow-wrap:anywhere}#actions{padding-top:14px;border-top:1px solid #373c44;flex-wrap:wrap;gap:8px}#actions #saveSet{margin-left:auto}#detail{white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:600px){header>div{height:auto;min-height:72px}header>div>.row{gap:6px;flex-wrap:wrap;justify-content:flex-end}#badge{width:100%;text-align:right}#openSet,#mode{font-size:12px;padding:6px 9px}#settings{padding:14px}#fields{grid-template-columns:1fr;gap:12px}#settings button{font-size:12px;padding:9px}#tabs{gap:5px;margin:12px 0}#actions{position:sticky;bottom:-14px;background:#171a1f;padding:10px 0}}
+#wiring{width:min(790px,96vw);max-width:96vw;max-height:94dvh;padding:22px}#wiring p{margin:10px 0}#pinSource{color:#ff8b83}#wiring button,#pinOpen{font-size:13px;padding:8px 12px}.choose{flex-wrap:wrap;justify-content:flex-start;margin-top:12px}#pinFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px}#pinFields label{font-size:13px;color:#b9c2cc}#pinFields input{display:block;width:100%;font:15px monospace;background:#0c0f13;border:1px solid #46505c;border-radius:7px;padding:9px;color:white;margin-top:4px}#pinFields input:focus{outline:1px solid #ff665e}#pinPreview{background:#10151b;white-space:pre-wrap;padding:12px;font:13px/1.6 monospace;color:#87ead2;border-radius:10px;margin-top:16px;overflow-wrap:anywhere}#pinPreview:empty{display:none}#pinError{color:#ffac86}#ackLabel{font-size:13px}#installPins{margin-left:auto}#pinNote{color:#ffcf93}#wiring [hidden]{display:none}
+@media(max-width:700px){#pinFields{grid-template-columns:1fr 1fr}#wiring{padding:14px}#wiring .choose{gap:6px}#installPins{margin-left:0}#pinOpen{padding:6px;font-size:12px}}
+#motorDialog{width:min(660px,96vw);max-width:96vw}#motorDialog [hidden]{display:none}#motorSelect{max-width:100%}#motorFields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}#motorFields label{color:#bbc4d1;font-size:13px}#motorFields input{display:block;width:100%;padding:10px;background:#101215;color:white;font:15px monospace;border:1px solid #505969;border-radius:8px}#motorChanges{white-space:pre-wrap;overflow-wrap:anywhere;color:#79dfc0;padding:10px 0}#motorWarn{color:#ffad83}#motorAckLabel{font-size:13px}#pinFields h3{grid-column:1/-1;font-size:15px;margin-top:7px}#wiring #motorOpen{margin:10px 0 0;color:#9adcf3}
+
+.hotRow{display:flex;align-items:center;gap:18px;justify-content:space-between;background:#191e26;padding:13px 16px;border-radius:14px;margin:14px 0;border:1px solid #333c47}
+#modeHelp{margin:4px 0 0;color:#b9c5d4;font-size:13px;line-height:1.45}
+#settings #hotToggle{display:flex;align-items:center;justify-content:space-between;min-width:78px;border-radius:30px;padding:7px 10px;background:#354454;color:#fff;font-size:12px}
+#hotToggle::before{content:'';width:19px;height:19px;border-radius:50%;background:white}
+#hotToggle[aria-checked=true]{background:#bd202c;flex-direction:row-reverse}
+#loadMode{font-size:13px;color:#c6d4e6}
+#demoHeat{display:block;margin-top:10px}
+#demoHeat[hidden]{display:none}
