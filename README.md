@@ -46,6 +46,12 @@ Both builds use two 5 × 45 mm smooth rods. Keep the frame, carriage, crank and 
 2. **Twist the spring into the main frame before installing the carriage.** It should stay in place when you let go.
 3. Check the full stroke by hand with power off. Set up the [Klipper configuration](Klipper/) for your pins, servo travel and tube length before loading filament.
 
+## RXFA Panel for Mainsail · v0.5 beta
+
+[![RXFA panel preview in demo mode](Media/RXFA-Panel.png)](RXFA-Panel/README.md)
+
+[Panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · [Install](RXFA-Panel/README.md) · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Panel RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg) · [Full RXFA ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)
+
 ## Share your build
 
 Show me how you mounted yours! Post a make on [MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) or open an issue with your build version, photos and feedback.
