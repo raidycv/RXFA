@@ -2,7 +2,7 @@
 
 **[▶ Watch it work on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Print on MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
-**[Install RXFA plugin for Mainsail](https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/README.md#optional-mainsail-or-fluidd-launcher)** · [Download plugin ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip)
+**[Install RXFA plugin for Mainsail](#installation)** · [Download plugin ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip)
 
 [<img src="Media/Feeder.png" alt="The blue RXFA mounted beside the printer, with the filament inlet on the left" width="310">](https://www.youtube.com/shorts/GogxG9mgiCw)
 
@@ -18,7 +18,7 @@ I use RXFA on three of my DIY printers. If you’ve built my [RX Toolhead](https
 
 ### RXFA Control Panel v0.5 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · **[Install RXFA plugin for Mainsail](https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/README.md#optional-mainsail-or-fluidd-launcher)** · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Download panel-compatible RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · **[Install RXFA plugin for Mainsail](#installation)** · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Download panel-compatible RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 Open `web/index.html` from the extracted panel ZIP to try calibration, maintenance and diagnostics in demo mode. Live maintenance and counters require the included API 5 configuration. Review your wiring and servo limits before installation. Use only one RXFA configuration. Hardware testing is pending.
 
@@ -50,15 +50,24 @@ Both builds use two 5 × 45 mm smooth rods. Keep the frame, carriage, crank and 
 
 ## RXFA Panel for Mainsail · v0.5 beta
 
-[![RXFA panel preview in demo mode](Media/RXFA-Panel.png)](https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/README.md#optional-mainsail-or-fluidd-launcher)
+[![RXFA panel preview in demo mode](Media/RXFA-Panel.png)](#installation)
 
-[Panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · **[Install RXFA plugin for Mainsail](https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/README.md#optional-mainsail-or-fluidd-launcher)** · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Panel RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg) · [Full RXFA ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)
+[Panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · **[Install RXFA plugin for Mainsail](#installation)** · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Panel RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg) · [Full RXFA ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)
 
-From the extracted `RXFA-Panel` folder on the printer host, run this for a default Mainsail installation.
+## Installation
 
-```sh
+### Automatic installation
+
+SSH into your printer host and run these commands to add RXFA to Mainsail.
+
+```bash
+cd ~ &&
+git clone --depth 1 https://github.com/raidycv/RXFA.git &&
+cd RXFA/RXFA-Panel &&
 python3 dashboard.py install "$HOME/mainsail"
 ```
+
+Refresh Mainsail and select **RXFA** in the sidebar. This installs the panel only. Your Klipper configuration stays unchanged.
 
 ## Share your build
 
