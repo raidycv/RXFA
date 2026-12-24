@@ -1,6 +1,6 @@
 # RXFA · RX Filament Autoloader
 
-**[▶ Watch it work on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Print on MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Hardware checklist](Hardware/README.md) &nbsp; · &nbsp; [Klipper setup](Klipper/)
+**[▶ Watch it work on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Print on MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
 [<img src="Media/Feeder.png" alt="The blue RXFA mounted beside the printer, with the filament inlet on the left" width="310">](https://www.youtube.com/shorts/GogxG9mgiCw)
 
@@ -9,6 +9,8 @@ I built RXFA because I got tired of pushing filament through two meters of PTFE 
 Slide the filament into the inlet and the sensor triggers the servo. The carriage closes, the BMG gears feed the filament to the toolhead, and the carriage opens again. During printing, the toolhead extruder pulls the filament freely.
 
 I use RXFA on three of my DIY printers. If you’ve built my [RX Toolhead](https://makerworld.com/en/models/2816460-rx-toolhead-v5-5-using-bambu-h2s-a1-gear-hotend#profileId-3135684), you’ll recognize the blue and black!
+
+[Download the full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Hardware lists and CSV files](Hardware/README.md)
 
 [Feed cycle animation](Media/Feed-cycle.mp4) · [Interactive 3D model](Media/Interactive.html) · [Offline checklist](docs/index.html)  
 Download the HTML files and open them in your browser.
@@ -22,7 +24,7 @@ Download the HTML files and open them in your browser.
 | Servo | 17 g digital | MG90S metal gear |
 | Carriage | Two self-lubricating SF-1 bushings, 5 × 7 × 10 mm | Printed bores slide directly on the rods |
 | Servo mounting | Two M3 × 10 mm countersunk screws | Two M2 screws sized to fit |
-| Parts | [Standard BOM](Hardware/README.md#standard) | [Simplified BOM](Hardware/README.md#simplified) |
+| Parts | [Standard BOM](https://raidycv.github.io/RXFA/#standard) | [Simplified BOM](https://raidycv.github.io/RXFA/#simplified) |
 | Files | [STL](STL/Standard/) · [CAD](CAD/Standard/) | [STL](STL/Simplified/) · [CAD](CAD/Simplified/) |
 | Assembly | [Standard guide](Assembly/Standard/) | [Simplified guide](Assembly/Simplified/) |
 

@@ -1,6 +1,6 @@
 # RXFA hardware
 
-As an Amazon Associate I earn from qualifying purchases. Check sizes and quantities in each listing. Download and open [the interactive checklist](../docs/index.html) in your browser to save progress locally.
+As an Amazon Associate I earn from qualifying purchases. Check sizes and quantities in each listing. [Open the live checklist](https://raidycv.github.io/RXFA/) or download and open [the interactive checklist](../docs/index.html) in your browser to save progress locally.
 
 ## Standard
 
