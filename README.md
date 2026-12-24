@@ -69,6 +69,8 @@ python3 dashboard.py install "$HOME/mainsail"
 
 Refresh Mainsail and select **RXFA** in the sidebar. This installs the panel only. Your Klipper configuration stays unchanged.
 
+**[Uninstall RXFA Panel](RXFA-Panel/UNINSTALL.md)**
+
 ## Share your build
 
 Show me how you mounted yours! Post a make on [MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) or open an issue with your build version, photos and feedback.
