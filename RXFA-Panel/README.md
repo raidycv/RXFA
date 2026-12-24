@@ -1,6 +1,6 @@
-# RXFA Control Panel · v0.6 beta
+# RXFA Control Panel · v0.6.1 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.1.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 ## Installation
 
@@ -22,7 +22,7 @@ git pull --ff-only &&
 python3 RXFA-Panel/setup.py install
 ```
 
-Refresh the dashboard and open **RXFA → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Review both files and restart Klipper when idle with the mechanism clear. Select **Connect printer**.
+Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Review both files and restart Klipper when idle with the mechanism clear. Select **Connect printer**.
 
 [Voyager UI](README.md#voyager-ui) · [Klipper setup](PINS.md) · [Moonraker updates](UPDATES.md) · [Uninstall](UNINSTALL.md)
 
@@ -34,11 +34,13 @@ Refresh the dashboard and open **RXFA → Set up Klipper**. Verify the printer a
 python3 ~/RXFA/RXFA-Panel/setup.py install --ui voyager-ui
 ```
 
-Open RXFA from the menu or floating button, or visit `http://<printer-ip>:1977/rxfa.html` using your Voyager port. For a different instance add `--root "$HOME/voyager-ui-printer_2_data"` with the actual dashboard folder. Always verify the Moonraker address. RXFA uses the host and port serving the page, even when a different printer is selected inside a dashboard.
+Open **Filament Autoloader** from the menu or floating button, or visit `http://<printer-ip>:1977/rxfa.html` using your Voyager port. For a different instance add `--root "$HOME/voyager-ui-printer_2_data"` with the actual dashboard folder. Always verify the Moonraker address. RXFA uses the host and port serving the page, even when a different printer is selected inside a dashboard.
 
 ### Mainsail
 
-Mainsail uses its own sidebar styling and opens RXFA in a new tab. Setup merges one link into `~/printer_data/config/.theme/navi.json` and removes the old v0.6 injected launcher. Other entries stay in place. Specify `--ui mainsail --root "$HOME/mainsail" --config "$HOME/printer_data/config"` to override the paths. For Fluidd use `--ui fluidd`.
+Select **Filament Autoloader** beside the RX icon. The panel opens inside Mainsail. The direct `/rxfa.html` address is still a standalone page. After upgrading from v0.6, rerun setup and hard-refresh the original Mainsail tab. Setup migrates the old entry in `~/printer_data/config/.theme/navi.json` and preserves other entries. Older builds use a compatibility script in the dashboard web root. Rerun setup if a dashboard upgrade removes it.
+
+Specify `--ui mainsail --root "$HOME/mainsail" --config "$HOME/printer_data/config"` to override the paths. For Fluidd use `--ui fluidd`.
 
 Run as the dashboard owner. Keep the checkout in place. The dashboard web server needs read access to the linked files and same-origin Moonraker routes for /printer/ and /server/. Do not weaken access controls. If you use the ZIP, run `python3 setup.py install` from the extracted folder and keep that folder.
 

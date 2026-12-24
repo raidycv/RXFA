@@ -9,8 +9,24 @@ import tempfile
 
 BASE = Path(__file__).resolve().parent
 TAG = b'<script defer src="/rxfa-launcher.js"></script>'
-ENTRY = dict(title='RXFA', href='/rxfa.html', target='_blank', position=96,
+LEGACY = dict(title='RXFA', href='/rxfa.html', target='_blank', position=96,
              icon='M1 6h7a4 4 0 0 1 1 7.9L12 18H8.5L5 12h3a1.5 1.5 0 0 0 0-3H1zM1 11h3v7H1zM11 6h3.5l3 4 3-4H24l-5 6 5 6h-3.5l-3-4-3 4H11l5-6z')
+ENTRY = dict(LEGACY, title='Filament Autoloader', target='embed')
+COMPAT = b'<script defer src="/rxfa-embed.js"></script>'
+
+def native_embed(root):
+    # Native builds contain both the route and navigation code in their JS bundles.
+    route = frame = False
+    for folder in ('assets', 'js'):
+        for file in (root/folder).glob('*.js'):
+            if file.is_file() and not file.is_symlink():
+                script = file.read_bytes()
+                route = route or b'/embed/' in script
+                frame = frame or b'embed-frame' in script
+                if route and frame:
+                    return True
+    return False
+
 OLD = {'rxfa.html': {'9a2724b1caf58a758fcc9994fe5838bb36fad71e1fed7151d5e11e877fe89554',
                      '6cc069453ef0580e5c5db792684947b616dfd4c082f3a655ca0ccaac9a2c8931'},
        'rxfa-launcher.js': {'c8571386027b97b07dc34442672d7b58cb706c5b6581fa59eb4760d7a3f6bcfe'}}
@@ -25,11 +41,13 @@ def plan_ui(root, native, remove, config):
     require(idx.is_file() and not idx.is_symlink() and root != BASE/'web', 'Check dashboard root '+str(root))
     html = idx.read_bytes()
     require(html.count(b'rxfa-launcher') == html.count(TAG) <= 1, 'Custom RXFA tag in '+str(idx))
-    new = html.replace(TAG, b'')
-    if not native and not remove:
+    require(html.count(b'rxfa-embed') == html.count(COMPAT) <= 1, 'Custom embed tag in '+str(idx))
+    new = html.replace(TAG, b'').replace(COMPAT, b'')
+    use_compat = native and not remove and not native_embed(root)
+    if not remove and (not native or use_compat):
         pos = new.lower().rfind(b'</body>')
         require(pos >= 0, 'Missing closing body in '+str(idx))
-        new = new[:pos]+TAG+new[pos:]
+        new = new[:pos]+(COMPAT if native else TAG)+new[pos:]
     changes = {}
     if native:
         nav = config/'.theme/navi.json'
@@ -37,23 +55,28 @@ def plan_ui(root, native, remove, config):
         raw = nav.read_bytes() if nav.exists() else b'[]'
         entries = json.loads(raw)
         require(isinstance(entries,list) and all(isinstance(i,dict) for i in entries),'Expected a navigation list.')
-        matches = [i for i in entries if i.get('title')=='RXFA' or i.get('href')==ENTRY['href']]
-        require(not matches or matches==[ENTRY], 'Custom RXFA navigation detected. Review '+str(nav))
-        if bool(matches) != (not remove):
+        matches = [i for i in entries if i.get('href')==ENTRY['href'] or i.get('title') in (LEGACY['title'],ENTRY['title'])]
+        require(not matches or matches in ([ENTRY],[LEGACY]), 'Custom RXFA navigation detected. Review '+str(nav))
+        if (remove and matches) or (not remove and matches != [ENTRY]):
             if remove:
-                entries.remove(ENTRY)
+                entries.remove(matches[0])
+            elif matches:
+                entries[entries.index(matches[0])] = ENTRY
             else:
                 entries.append(ENTRY)
             changes[nav] = (json.dumps(entries,ensure_ascii=False,indent=2)+'\n').encode()
-    for filename,src in [('rxfa.html',BASE/'web/index.html'),('rxfa-launcher.js',BASE/'launcher.js')]:
+    assets = [('rxfa.html',BASE/'web/index.html'),('rxfa-launcher.js',BASE/'launcher.js')]
+    if native:
+        assets.append(('rxfa-embed.js',BASE/'mainsail-embed.js'))
+    for filename,src in assets:
         dest = root/filename
-        want = not remove and (filename=='rxfa.html' or not native)
+        want = not remove and (filename=='rxfa.html' or not native or (filename=='rxfa-embed.js' and use_compat))
         if dest.is_symlink():
             require(Path(os.readlink(dest))==src, 'Preserving foreign link '+str(dest))
             if want:
                 continue
         elif dest.exists():
-            require(dest.is_file() and (hashlib.sha256(dest.read_bytes()).hexdigest() in OLD[filename] or
+            require(dest.is_file() and (hashlib.sha256(dest.read_bytes()).hexdigest() in OLD.get(filename, set()) or
                     dest.read_bytes()==src.read_bytes()), 'Preserving modified file '+str(dest))
         elif not want:
             continue
@@ -112,7 +135,7 @@ def run():
                 os.replace(tmp,p)
     print('RXFA',args.action,'complete:',*roots)
     if args.action=='install':
-        print('Refresh the dashboard. Open RXFA or /rxfa.html and select Set up Klipper.')
+        print('Refresh the dashboard. Choose Filament Autoloader in the sidebar and select Set up Klipper.')
         print('Verify the pins before installing RXFA.cfg and its printer.cfg include.')
     print('No firmware files changed by this command.')
 

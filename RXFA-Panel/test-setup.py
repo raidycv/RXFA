@@ -1,5 +1,6 @@
 """Run against disposable dashboard roots. Never contact a printer."""
 import json
+import runpy
 import os
 from pathlib import Path
 import subprocess
@@ -13,7 +14,8 @@ with tempfile.TemporaryDirectory() as d:
     theme.mkdir(parents=True)
     nav=theme/'navi.json'
     other={'title':'Wobblescope','href':'/wobblescope/','target':'_blank'}
-    nav.write_text(json.dumps([other]))
+    legacy=runpy.run_path('setup.py')['LEGACY']
+    nav.write_text(json.dumps([other,legacy]))
     main=home/'mainsail'
     voyager=home/'voyager-ui'
     fluidd=home/'fluidd'
@@ -28,11 +30,17 @@ with tempfile.TemporaryDirectory() as d:
     (main/'rxfa.html').write_bytes(Path('web/index.html').read_bytes())
     run('install')
     run('install')
+    assert (main/'index.html').read_text().count('rxfa-embed.js')==1
+    assert (main/'rxfa-embed.js').is_symlink()
+    (main/'assets').mkdir()
+    (main/'assets/app.js').write_text('"/embed/";"embed-frame"')
+    run('install')
+    assert not (main/'rxfa-embed.js').exists()
     assert (main/'index.html').read_text()==sample
     assert not (main/'rxfa-launcher.js').exists()
     assert all((root/'rxfa.html').resolve()==Path('web/index.html').resolve() for root in [main,voyager,fluidd])
     items=json.loads(nav.read_text())
-    assert len(items)==2 and items[0]==other and items[1]['target']=='_blank'
+    assert len(items)==2 and items[0]==other and items[1]['target']=='embed' and items[1]['title']=='Filament Autoloader'
     for root in [voyager,fluidd]:
         assert (root/'index.html').read_text().count('rxfa-launcher.js')==1
     run('remove')
