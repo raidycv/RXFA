@@ -17,6 +17,8 @@ python3 dashboard.py install "$HOME/mainsail"
 
 Refresh Mainsail and select **RXFA** in the sidebar. This installs the panel only. Your Klipper configuration stays unchanged.
 
+**[Uninstall RXFA Panel](UNINSTALL.md)**
+
 For Fluidd or a custom web root, replace `"$HOME/mainsail"` with the full path to your dashboard folder.
 
 ## Getting started with 0.5
