@@ -2,6 +2,23 @@
 
 [Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.5.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
+## Installation
+
+### Automatic installation
+
+SSH into your printer host and run these commands to add RXFA to Mainsail.
+
+```bash
+cd ~ &&
+git clone --depth 1 https://github.com/raidycv/RXFA.git &&
+cd RXFA/RXFA-Panel &&
+python3 dashboard.py install "$HOME/mainsail"
+```
+
+Refresh Mainsail and select **RXFA** in the sidebar. This installs the panel only. Your Klipper configuration stays unchanged.
+
+For Fluidd or a custom web root, replace `"$HOME/mainsail"` with the full path to your dashboard folder.
+
 ## Getting started with 0.5
 
 Open **web/index.html** to try Calibration, Maintenance and Diagnostics offline. The panel starts in demo mode. For the calibration demo, enter maintenance, toggle entry to Clear, toggle the toolhead twice, then follow the checks. A staged demo load needs Simulate heat and Finish load. Demo values and diagnostics stay separate from live data.
