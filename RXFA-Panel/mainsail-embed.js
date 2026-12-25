@@ -45,7 +45,23 @@
     const frame=document.createElement('iframe');
     frame.id='rxfa-dock';
     frame.title='Filament Autoloader';
-    frame.src='/rxfa.html?v=070';
+    document.getElementById?.('rxfa-error')?.remove();
+    frame.addEventListener?.('load',()=>{
+      if(state?.frame!==frame)return;
+      try { if(frame.contentDocument?.querySelector('#homeView'))return; } catch {}
+      close();
+      const error=document.createElement('div');
+      error.id='rxfa-error';
+      error.setAttribute('role','alert');
+      error.style.cssText='padding:12px;background:#412727;color:white';
+      error.textContent='RX Autoloader failed to load. Check the RXFA installation. ';
+      const retry=document.createElement('button');
+      retry.textContent='Retry';
+      retry.onclick=()=>open(link,drawer);
+      error.append(retry);
+      main.prepend(error);
+    });
+    frame.src='/rxfa.html?v=082';
     const observer=new ResizeObserver(resize);
     state={frame,main,page,drawer,link,observer,scroll:window.scrollY};
     link.setAttribute('data-rxfa-current','');

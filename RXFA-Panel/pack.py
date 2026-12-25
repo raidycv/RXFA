@@ -1,5 +1,15 @@
 from pathlib import Path as P
-import re,json
+import re,json,difflib,tempfile,os
+# Represent older config templates as edits against the current one.
+def delta(path):
+ old=P(path).read_text()
+ lines=cfg.splitlines(True)
+ chunks=[]
+ for op,a,b,c,d in difflib.SequenceMatcher(None,lines,old.splitlines(True),autojunk=False).get_opcodes():
+  if op=='equal':chunks.append('templateRX.slice(%d,%d)'%(len(''.join(lines[:a])),len(''.join(lines[:b]))))
+  else:chunks.append(json.dumps(''.join(old.splitlines(True)[c:d])))
+ return '('+'+'.join(chunks)+')'
+
 cfg=P('examples/RXFA.cfg').read_text()
 js=P('settings.js').read_text()
 spec=re.findall(r"^ \['(\w+)',",js,re.M)
@@ -13,10 +23,16 @@ patches=[[section(t,k) for t in (legacy,P('v04.cfg').read_text())] for k in ('Lo
 js=js.replace('__PATCHES__',json.dumps(patches))
 s=P('v1.base').read_text().replace('</style>',P('settings.css').read_text()+'</style>').replace('<button id="mode">','<button id="openSet">Settings</button><button id="mode">').replace('<dialog id="promptBox">',P('settings.html').read_text()+'<dialog id="promptBox">').replace('<div id="msg"','<p id="saved" role="status" style="color:#79dfc0;margin-bottom:10px"></p><div id="msg"').replace('tip:180};render();','tip:180};useDemo();render();').replace('print:p.state,running:', 'paused,sd,print:p.state,running:').replace("function render(){","function render(){\n if($('settings').open&&live&&!busy&&!lock)updateSet();").replace('\ndemo();\n</script>', '\n'+js.replace('DEFAULTS',json.dumps(vals))+'\ndemo();\n</script>')
 boards=P('boards.js').read_text().replace('__BOARDS__',P('boards.json').read_text())
-pins=P('pins.js').read_text().replace('__DISTANCE__',json.dumps(P('distance.cfg').read_text())).replace('__V067__',json.dumps(P('v067.cfg').read_text())).replace('__V080__',json.dumps(P('v080.cfg').read_text())).replace('__V073__',json.dumps(P('v073.cfg').read_text())).replace('__V072__',json.dumps(P('v072.cfg').read_text())).replace('__V071__',json.dumps(P('v071.cfg').read_text())).replace('__V070__',json.dumps(P('v070.cfg').read_text())).replace('__TEMPLATE__',json.dumps(cfg).replace('</','<\\/'))
+pins=P('pins.js').read_text().replace('__DISTANCE__',json.dumps(P('distance.cfg').read_text())).replace('__V067__',delta('v067.cfg')).replace('__V080__',delta('v080.cfg')).replace('__V073__',delta('v073.cfg')).replace('__V072__',delta('v072.cfg')).replace('__V071__',delta('v071.cfg')).replace('__V070__',delta('v070.cfg')).replace('__TEMPLATE__',json.dumps(cfg).replace('</','<\\/'))
 s=s.replace('<button id="openSet">','<button id="pinOpen">Pin setup</button><button id="openSet">').replace('<dialog id="settings"',P('pins.html').read_text()+'<dialog id="settings"').replace('\ndemo();\n</script>','\n'+pins+'\n'+P('motor.js').read_text()+'\n'+boards+'\ndemo();\n</script>')
 s=s.replace('<button id="mode">Connect printer</button>', '<button id="mode" hidden>Retry connection</button>')
 s=s.replace('</style>',P('workspace.css').read_text()+'</style>').replace('<article>',P('workspace.html').read_text()+'<div id="homeView"><article>',1).replace('<div class="row" id="foot">','</div><div class="row" id="foot">')
-s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\nstartPanel();\n</script>')
+s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\n'+P('sidebar.js').read_text()+'\nstartPanel();\n</script>')
 s=s.replace('<article class="lower">',P('route.html').read_text()+'<article class="lower">')
-P('web/index.html').write_text(s)
+assert '<title>RXFA' in s and 'startPanel();' in s and s.count('<script>')==1
+with tempfile.NamedTemporaryFile(dir='web',mode='w',encoding='utf8',delete=False) as tmp:
+ tmp.write(s)
+ tmp.flush()
+ os.fsync(tmp.fileno())
+os.chmod(tmp.name,0o644)
+os.replace(tmp.name,'web/index.html')

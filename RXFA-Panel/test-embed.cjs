@@ -23,7 +23,7 @@ function click(href){
 }
 for (const dest of ['/rxfa.html?v=070','/?rxfa-panel=1','/rxfa.html','/#/embed/filament-autoloader']){
  assert(click(dest));
- assert.equal(frame.src,'/rxfa.html?v=070');assert.equal(frame.style.width,'980px');assert.equal(frame.style.height,'840px');
+ assert.equal(frame.src,'/rxfa.html?v=082');assert.equal(frame.style.width,'980px');assert.equal(frame.style.height,'840px');
  assert(page.attrs.has('data-rxfa-page'));assert(drawer.attrs.has('data-rxfa-drawer'));
  assert.equal(main.style['--rxfa-width'],'220px');
  drawer.offsetWidth=56;events.resize();assert.equal(main.style['--rxfa-width'],'56px');assert.equal(frame.style.width,'1144px');drawer.offsetWidth=220;
