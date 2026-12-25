@@ -9,11 +9,11 @@ exec(compile(ast.Module(body=body,type_ignores=[]),'panel','exec'),env)
 policy=env['policy']
 macros={'_AUTOLOADER',*env['COMMANDS'].values()}
 s={'webhooks':{'state':'ready'},'print_stats':{'state':'standby'},'virtual_sdcard':{'is_active':False},'pause_resume':{'is_paused':False},'extruder':{'temperature':200,'target':200,'can_extrude':True},env['STATE']:{'active':0,'rxfa_controls':1},env['ENTRY']:{'enabled':True,'filament_detected':True},'filament_switch_sensor material_0':{'enabled':True,'filament_detected':False}}
-assert policy(s,macros)[0]=={'load':True,'unload':True,'abort':False}
+assert policy(s,macros)[0]=={'load':True,'unload':True,'abort':False,'retry':False}
 a,n=policy(s,macros);assert a['load'] and 'RXFA_JOG' not in n
 s['print_stats']['state']='printing';assert not any(policy(s,macros)[0].values())
 s['pause_resume']['is_paused']=True;s['virtual_sdcard']['is_active']=True
-assert policy(s,macros)[0]=={'load':False,'unload':True,'abort':False}
+assert policy(s,macros)[0]=={'load':False,'unload':True,'abort':False,'retry':False}
 s['webhooks']['state']='shutdown';assert not any(policy(s,macros)[0].values())
 assert not any(policy({},macros)[0].values())
 s['webhooks']['state']='ready'
@@ -70,3 +70,11 @@ assert not env["valid_heat_target"](s,300)
 s["print_stats"]["state"]="printing"
 assert not env["valid_heat_target"](s,0) and not env["valid_heat_target"](s,215)
 print("PASS built-in/custom profile order, heater limit, and active-print preheat lock")
+
+s["print_stats"]["state"]="standby"
+s[env["STATE"]]["active"]=5
+assert policy(s,macros)[0]["retry"]
+assert not policy(s,macros-{"A_RELOAD"})[0]["retry"]
+s["print_stats"]["state"]="printing"
+assert not policy(s,macros)[0]["retry"]
+print("PASS Retry only during failed idle cycle with registered macro")

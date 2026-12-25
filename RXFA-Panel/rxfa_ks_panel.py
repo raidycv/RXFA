@@ -8,7 +8,7 @@ from ks_includes.screen_panel import ScreenPanel
 STATE = "gcode_macro _AUTOLOADER"
 ENTRY = "filament_switch_sensor loader_entry"
 COMMANDS = {"load": "RXFA_LOAD_FILAMENT", "unload": "RXFA_UNLOAD_FILAMENT",
-            "abort": "AUTOLOADER_ABORT"}
+            "abort": "AUTOLOADER_ABORT", "retry": "A_RELOAD"}
 
 
 MATERIALS = (("PLA", 210), ("PETG", 240), ("ABS", 250), ("ASA", 255), ("PA", 260), ("TPU", 220))
@@ -88,6 +88,7 @@ def policy(status, macros):
     sensors = all(x.get("enabled") is True and type(x.get("filament_detected")) is bool for x in (entry, tool))
     hot = e.get("can_extrude") is True and isinstance(e.get("temperature"), (int, float)) and e["temperature"] >= 170
     if sensors and not m.get("service"):
+        allowed["retry"] = idle and a == 5 and entry["filament_detected"] and COMMANDS["retry"] in macros
         allowed["load"] = idle and a == 0 and entry["filament_detected"] and not tool["filament_detected"] and bool(load_command(macros, m))
         # Match the web interlocks. Legacy unload always moves the extruder.
         temperature_ok = hot and (e.get("target") == 0 or isinstance(e.get("target"), (int, float)) and abs(e["temperature"] - e["target"]) <= 4)
@@ -112,10 +113,23 @@ class Panel(ScreenPanel):
         self.content.pack_start(self.status, False, False, 2)
         self.content.pack_start(self.sensors, False, False, 2)
         grid = Gtk.Grid(column_homogeneous=True, row_homogeneous=False, column_spacing=5, row_spacing=5)
-        self.content.pack_start(grid, True, True, 3)
+        self.pages = Gtk.Stack()
+        self.content.pack_start(self.pages, True, True, 3)
+        self.pages.add_named(grid, "controls")
+        profile_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        back = self._gtk.Button("back", "Back to controls")
+        back.connect("clicked", lambda *_: self.pages.set_visible_child_name("controls"))
+        profile_page.pack_start(back, False, False, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.profile_grid = Gtk.Grid(column_homogeneous=True, column_spacing=5, row_spacing=5)
+        scroll.add(self.profile_grid)
+        profile_page.pack_start(scroll, True, True, 0)
+        self.pages.add_named(profile_page, "profiles")
         for key, icon, label, color, left, width in (
-            ("load", "rx-autoloader", "↑ Load", "#227c45", 0, 8),
-            ("unload", "rx-autoloader", "↓ Unload", "#a75914", 8, 8),
+            ("load", "rx-autoloader", "↑ Load", "#227c45", 0, 6),
+            ("unload", "rx-autoloader", "↓ Unload", "#a75914", 6, 6),
+            ("retry", "refresh", "Retry", "#275b92", 12, 4),
             ("abort", "cancel", "Abort cycle", "#a92d35", 16, 4)):
             b = self._gtk.Button(icon, label)
             b.set_vexpand(True)
@@ -124,8 +138,10 @@ class Panel(ScreenPanel):
         extrude = self._gtk.Button("extrude", "Extrude / Retract")
         extrude.connect("clicked", lambda *_: self._screen.show_panel("extrude", "Extrude"))
         grid.attach(extrude, 0, 5, 20, 1)
-        self.profile = Gtk.ComboBoxText()
+        self.profile = Gtk.Button(label="PLA 210°C")
+        self.profile.connect("clicked", lambda *_: self.pages.set_visible_child_name("profiles"))
         self.profile_temps = []
+        self.selected_profile = ("PLA", 210)
         self.preheat = self._gtk.Button("heat-up", "Preheat")
         self.cooldown = self._gtk.Button("cool-down", "Cooldown")
         self.preheat.connect("clicked", lambda *_: self.select_heat())
@@ -138,13 +154,26 @@ class Panel(ScreenPanel):
         self.lock()
 
     def populate_profiles(self, custom):
-        index = self.profile.get_active()
-        selected = self.profile_temps[index] if 0 <= index < len(self.profile_temps) else None
-        self.profile_temps = profile_choices(custom)
-        self.profile.remove_all()
-        for name, temperature in self.profile_temps:
-            self.profile.append_text(f"{name} {temperature}°C")
-        self.profile.set_active(self.profile_temps.index(selected) if selected in self.profile_temps else 0)
+        choices = profile_choices(custom)
+        if choices == self.profile_temps:
+            return
+        self.profile_temps = choices
+        if self.selected_profile not in choices:
+            self.selected_profile = choices[0]
+        self.profile.set_label(f"{self.selected_profile[0]} {self.selected_profile[1]}°C")
+        for child in self.profile_grid.get_children():
+            self.profile_grid.remove(child)
+        for i, (name, temp) in enumerate(choices):
+            button = Gtk.Button(label=f"{name}\n{temp}°C")
+            button.set_size_request(-1, 56)
+            button.connect("clicked", self.choose_profile, (name, temp))
+            self.profile_grid.attach(button, i % 3, i // 3, 1, 1)
+        self.profile_grid.show_all()
+
+    def choose_profile(self, widget, choice):
+        self.selected_profile = choice
+        self.profile.set_label(f"{choice[0]} {choice[1]}°C")
+        self.pages.set_visible_child_name("controls")
 
     def load_profiles(self):
         token = object()
@@ -161,10 +190,7 @@ class Panel(ScreenPanel):
         if not self.active or self.sending:
             return
         if target is None:
-            index = self.profile.get_active()
-            if not 0 <= index < len(self.profile_temps):
-                return
-            target = self.profile_temps[index][1]
+            target = self.selected_profile[1]
         self.sending = True
         self.lock()
         self.generation += 1
@@ -257,6 +283,7 @@ class Panel(ScreenPanel):
     def activate(self):
         self.generation += 1
         self.active = True
+        self.pages.set_visible_child_name("controls")
         self.waiting = False
         self.sending = False
         self.refresh()

@@ -18,5 +18,5 @@
 <label>After print<select id="routeEnd"><option value="0">Nothing</option><option value="1">Park</option><option value="2">Unload</option></select></label>
 <label>Before print<select id="routeStart"><option value="0">Require filament</option><option value="1">Auto load before print (idle preflight)</option><option value="2">Warn only</option></select></label>
 <label>On cancel<select id="routeCancel"><option value="0">Leave in place</option><option value="1">Release after cancellation</option></select></label><button id="applyRoute">Apply</button></div>
-<small id="routeResult">Integration hooks: RXFA_PRINT_START, RXFA_PRINT_END, RXFA_PRINT_CANCEL. Auto load must finish before starting the print.</small>
+<button id="cancelRouteWait" hidden>Cancel automatic load</button><small id="routeResult">Integration hooks: RXFA_PRINT_START, RXFA_PRINT_END, RXFA_PRINT_CANCEL. Auto load must finish before starting the print.</small>
 </section>

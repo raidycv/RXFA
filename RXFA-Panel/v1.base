@@ -36,7 +36,7 @@ select{border:1px solid #363c44;color:#d8dce4;background:#191c22;border-radius:9
 <section><small>Feed speed setting</small><div class="big" id="speed"></div><p id="travel"></p><p id="tries"></p><p id="cycleProgress"></p></section>
 <section><div class="row"><h3>Activity</h3><small id="clock">This session</small></div><ul id="events"></ul></section></article>
 <div class="row" id="foot"><p>Path is illustrative. Only sensor readings confirm filament presence.</p><nav aria-label="RXFA resources" style="display:flex;gap:14px;flex-wrap:wrap"><a href="https://github.com/raidycv/RXFA/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download RXFA</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip" target="_blank" rel="noopener">Panel ZIP</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg" target="_blank" rel="noopener">RXFA.cfg</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UNINSTALL.md" target="_blank" rel="noopener">Uninstall</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UPDATES.md" target="_blank" rel="noopener">Moonraker updates</a><a href="https://www.patreon.com/RayLenses/posts/donate-162319263?utm_medium=clipboard_copy&amp;utm_source=copyLink&amp;utm_campaign=postshare_creator&amp;utm_content=join_link" target="_blank" rel="noopener">Donate</a><a href="https://github.com/raidycv/RXFA" target="_blank" rel="noopener">GitHub ↗</a></nav></div></main>
-<dialog id="heatBox"><h2>Nozzle temperature</h2><p id="heatInfo"></p><div id="profiles"></div><label>Target °C <input type="number" min="0" step="1" id="heatTarget"></label><button id="heatFinish" hidden>Heat &amp; finish automatically at ±4 °C</button><p id="heatError" role="alert"></p><div class="row"><button id="heatCancel">Cancel</button><button id="heatOff">Off</button><button id="heatSet">Set target</button><button id="heatUnload">Set target &amp; unload</button></div></dialog>
+<dialog id="heatBox"><h2>Nozzle temperature</h2><p id="heatInfo"></p><div id="profiles"></div><label>Target °C <input type="number" min="0" step="1" id="heatTarget"></label><button id="heatFinish" hidden>Heat &amp; finish automatically at ±4 °C</button><p id="heatError" role="alert"></p><div class="row"><button id="heatCancel">Cancel</button><button id="heatOff">Off</button><button id="heatSet">Set target</button><button id="heatRoute" hidden>Set target &amp; load hot</button><button id="heatUnload">Set target &amp; unload</button></div></dialog>
 <dialog id="promptBox"><h2 id="title"></h2><p id="detail"></p><form method="dialog" class="row"><button value="cancel" autofocus>Cancel</button><button class="primary" value="ok" id="ok">Confirm</button></form></dialog>
 <script>
 'use strict';
@@ -225,11 +225,11 @@ async function read(){
  }
  throw Error('Printer sensor changed. Refresh the panel.')
 }
-function failed(e){cancelHeatUnload('Automatic unload cancelled: connection lost.');connecting=false;issue(e.message,'Check Moonraker, Klipper and RXFA.cfg before retrying.');data=null;put('msg',e.message+' · Controls locked.');render()}
+function failed(e){cancelRoute('Automatic loading cancelled: connection lost.');cancelHeatUnload('Automatic unload cancelled: connection lost.');connecting=false;issue(e.message,'Check Moonraker, Klipper and RXFA.cfg before retrying.');data=null;put('msg',e.message+' · Controls locked.');render()}
 async function poll(){
  if(!live||polling||pending||document.hidden)return;
  const s=session;polling=true;
- try{const fresh=await read();if(s===session&&!pending){connecting=false;data=fresh;stamp=Date.now();put('msg','');render();checkHeatUnload(fresh)}}
+ try{const fresh=await read();if(s===session&&!pending){connecting=false;data=fresh;stamp=Date.now();put('msg','');render();checkHeatUnload(fresh);checkRoute(fresh)}}
  catch(e){if(s===session&&!pending)failed(e)}
  finally{if(s===session)polling=false}
 }
@@ -255,6 +255,7 @@ function panelCommand(k,status){
  return k==='unload'&&status?.stats?.rxfa_unload===1?'RXFA_UNLOAD_FILAMENT':commands[k]
 }
 async function act(k,auto=null){
+ cancelRoute('Automatic loading cancelled: manual motion selected.');
  if(!auto)cancelHeatUnload('Automatic unload cancelled: manual control selected.');
  if(!pending&&k==='unload'&&promptForHeat(data)){openHeat('Unload requires the correct material temperature. Choose Set target & unload to automatically unload at temperature.');return}
  if(pending||!allowed(data,k))return;
@@ -271,7 +272,7 @@ async function act(k,auto=null){
  finally{$('skipCut').checked=false;$('precut').checked=false;pending=false;data=null;for(const k in commands)$(k).disabled=true;$('mode').disabled=false;put('hint','Refreshing printer state…');poll()}
 }
 for(const k in commands)$(k).onclick=()=>act(k);
-setInterval(()=>{if(live&&data&&Date.now()-stamp>5500){cancelHeatUnload('Automatic unload cancelled: status expired.');data=null;render()}poll()},1200);
-document.addEventListener('visibilitychange',()=>{if(live){if(document.hidden)cancelHeatUnload('Automatic unload cancelled: page hidden.');data=null;render();if(!document.hidden)poll()}});
+setInterval(()=>{if(live&&data&&Date.now()-stamp>5500){cancelRoute('Automatic loading cancelled: status expired.');cancelHeatUnload('Automatic unload cancelled: status expired.');data=null;render()}poll()},1200);
+document.addEventListener('visibilitychange',()=>{if(live){if(document.hidden){cancelRoute('Automatic loading cancelled: page hidden.');cancelHeatUnload('Automatic unload cancelled: page hidden.');}data=null;render();if(!document.hidden)poll()}});
 demo();
 </script></html>

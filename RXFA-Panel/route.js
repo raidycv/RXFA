@@ -1,25 +1,89 @@
 const routeIds=['destUnload','destPark','destPrepare','destGrip','destHot'];
 let prefsKey='',purgeKey='';
-function routeReady(d){
- return !!(live&&d?.stats?.destinations===1&&!d.stats.ptfe_mm&&d.ready&&d.enabled&&!d.running&&!d.paused&&!d.sd&&!d.service&&!d.stats.heat_goal&&['standby','complete','cancelled'].includes(d.print))
+let routeIntent=null,routeHeatChoice=null;
+function routeIdle(d){
+ return !!(live&&d?.ready&&d.enabled&&!d.stats?.ptfe_mm&&!d.running&&d.paused===false&&d.sd===false&&!d.service&&!d.stats?.heat_goal&&['standby','complete','cancelled'].includes(d.print))
 }
+function routeReady(d){return routeIdle(d)&&d.stats?.destinations===1}
+function routeLegacy(d){return routeIdle(d)&&(d.stats?.rxfa_controls===1||d.api===5||d.stats?.panel_api===5)}
 function routeAllows(d,i){
- if(!routeReady(d))return false;
- const staged=d.a===6&&d.entry&&d.tool;
- return [allowed(d,'unload')||promptForHeat(d),staged&&!d.stats.gripped_tip,d.a===0&&d.entry&&!d.tool,staged&&!d.stats.gripped_tip&&d.permitted,staged][i]
+ if(!routeIdle(d))return false;
+ const modern=routeReady(d),known=modern||routeLegacy(d),staged=d.a===6&&d.entry&&d.tool,atEntry=d.a===0&&d.entry&&!d.tool;
+ return [known&&(allowed(d,'unload')||autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
 }
+function routeHotReady(d,target){return !!(d?.hot&&d.target===target&&target>=170&&Math.abs(d.temp-target)<=4)}
+function cancelRoute(reason='Automatic loading cancelled. Heater target unchanged.'){
+ if(!routeIntent)return;
+ routeIntent=null;$('cancelRouteWait').hidden=true;put('routeResult',reason)
+}
+$('cancelRouteWait').onclick=()=>cancelRoute();
+function routeMatch(d,q){
+ return !document.hidden&&routeIdle(d)&&Date.now()<q.until&&d.target===q.target&&d.hotLoad===q.hotLoad&&routeReady(d)===q.modern&&d.stats?.load_hook===q.hook&&d.entry===true&&
+ (q.phase==='stage'?[1,4,6].includes(d.a)&&!(d.a===6&&!d.tool):d.a===q.a&&d.entry===q.entry&&d.tool===q.tool)
+}
+async function routeStep(d,q){
+ if(pending||routeIntent!==q)return;
+ pending=true;session++;polling=false;render();
+ try{
+  const fresh=await read();
+  if(routeIntent!==q||!routeMatch(fresh,q)||!routeHotReady(fresh,q.target)||fresh.a!==d.a||fresh.tool!==d.tool)throw Error('Printer or heater changed before motion.');
+  if(fresh.a===0){
+   if(q.modern||!fresh.hotLoad){
+    q.phase='stage';q.until=Date.now()+600000;
+    put('routeResult','Feeding to toolhead using configured distances…');
+    beginCycle('load');await sendMotion(q.modern?'RXFA_LOAD_FILAMENT PREPARE=1':panelCommand('load',fresh),'load');
+   }else{
+    routeIntent=null;$('cancelRouteWait').hidden=true;put('routeResult','Temperature ready · configured load requested.');
+    beginCycle('load');await sendMotion(panelCommand('load',fresh),'load')
+   }
+  }else if(fresh.a===6){
+   routeIntent=null;$('cancelRouteWait').hidden=true;
+   const command=q.i===3?'RXFA_GRIP_TIP':q.modern?'RXFA_PREHEAT_FINISH TARGET='+q.target+' PURGE='+q.purge:'FINISH_FILAMENT_LOAD';
+   put('routeResult',q.i===3?'Temperature ready · handoff requested.':'Temperature ready · hot finish requested.');
+   await sendMotion(command,'finish')
+  }else throw Error('Unexpected load phase.');
+ }catch(e){cancelRoute();put('routeResult','Loading stopped: '+e.message)}finally{pending=false;render();poll()}
+}
+function checkRoute(d){
+ const q=routeIntent;if(!q||pending)return;
+ if(!routeMatch(d,q)){cancelRoute('Automatic loading cancelled: printer, filament, target or cycle changed (or timeout).');return}
+ if(q.phase==='stage'&&d.a!==6)return;
+ if(!routeHotReady(d,q.target)){put('routeResult','Waiting for '+q.target+' ±4 °C and extrusion permission · '+Math.round(d.temp)+' °C');return}
+ return routeStep(d,q)
+}
+async function routeBegin(i,value,dialog=false){
+ if(pending||!routeAllows(data,i)||![3,4].includes(i))return;
+ const target=Number(value),purge=Number($('routePurge').value),before=data;
+ if(!Number.isInteger(target)||target<170||!Number.isFinite(purge)||purge<0||purge>50){put(dialog?'heatError':'routeResult','Select a material temperature (at least 170 °C) and 0–50 mm purge.');return}
+ cancelHeatUnload();cancelRoute();pending=true;session++;polling=false;render();
+ try{
+  const config=await request('/printer/objects/query?configfile=settings');
+  const max=Number(config.status?.configfile?.settings?.extruder?.max_temp);
+  if(!Number.isFinite(max)||target>=max)throw Error('Check configured nozzle temperature limit.');
+  const d=await read();
+  if(document.hidden||dialog&&!$('heatBox').open||!routeAllows(d,i)||d.a!==before.a||d.entry!==before.entry||d.tool!==before.tool||d.hotLoad!==before.hotLoad||routeReady(d)!==routeReady(before))throw Error('Printer state changed.');
+  const q={i,target,purge,a:d.a,entry:d.entry,tool:d.tool,hotLoad:d.hotLoad,modern:routeReady(d),hook:d.stats?.load_hook,phase:'heat',until:Date.now()+600000};
+  const keep=d.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT':'';
+  const heat=routeHotReady(d,target)?'':'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target;
+  if(keep||heat)await request('/printer/gcode/script',{script:[keep,heat].filter(Boolean).join('\n')});
+  if(document.hidden)throw Error('Page hidden. No automatic loading requested.');
+  routeIntent=q;$('cancelRouteWait').hidden=false;put('routeResult','Waiting for '+target+' ±4 °C · keep page open.');
+  $('routeTemp').value=target;$('routeTemp').oninput();if(dialog)$('heatBox').close();
+ }catch(e){put(dialog?'heatError':'routeResult',e.message)}finally{pending=false;render();poll()}
+}
+$('heatRoute').onclick=()=>routeBegin(routeHeatChoice,$('heatTarget').value,true);
 function routeDraw(d){
  const s=d?.stats||{},supported=s.destinations===1&&!s.ptfe_mm;
  $('routePanel').hidden=!!s.ptfe_mm;
  const here=!d?-1:s.parked&&d.entry&&!d.tool?1:d.tool?(s.gripped_tip?3:2):d.entry?0:-1;
  routeIds.forEach((id,i)=>{
-  $(id).disabled=pending||!routeAllows(d,i);
+  $(id).disabled=pending||!!routeIntent||!routeAllows(d,i);
   $(id).classList.toggle('passed',i<=here);$(id).classList.toggle('here',i===here)
  });
- put('gripHeat',here===3?'In gears':d?.permitted?'Handoff':'Heat first');
+ put('gripHeat',here===3?'In gears':!supported?'Configured load':d?.hot?'Handoff':'Heat first');
  put('unloadHeat',feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');
  put('heatLabel','Heat · '+$('routeTemp').value+'°');
- put('routeNote',!supported?'Destination macros unavailable · Settings → Macros & pins → upgrade RXFA.cfg.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
+ put('routeNote',!supported?'Basic load/unload available on compatible configurations. Upgrade RXFA.cfg for separate Park, Prepare and handoff.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
  $('applyRoute').disabled=pending||!routeReady(d)||d.a!==0;
  if(!supported)return;
  const key=[s.cool_seconds,s.after_job,s.start_mode,s.cancel_release].join('/');
@@ -30,9 +94,20 @@ function routeDraw(d){
  $('routePurge').title=s.load_hook?'Purge handled by '+s.load_hook:'Built-in purge length';
 }
 async function routeRun(i){
- if(pending||!routeReady(data))return;
- if(i===0)return act('unload');
- if(i===4&&routeAllows(data,4))return setTarget($('routeTemp').value,true,true);
+ if(pending||routeIntent)return;
+ if(i!==5&&!routeAllows(data,i)||i===5&&!routeReady(data))return;
+ if(i===0){
+  if(allowed(data,'unload'))return act('unload');
+  openHeat('Select the material temperature, then Set target & unload.');return
+ }
+ if(i===3&&!routeReady(data))return act('load');
+ if(i===3||i===4){
+  const target=Number($('routeTemp').value);
+  if(routeHotReady(data,target))return routeBegin(i,target);
+  openHeat(i===4?'Select the material temperature. Loading starts automatically at ±4 °C.':'Select the material temperature for safe extruder handoff.');
+  if($('heatBox').open){routeHeatChoice=i;$('heatTarget').value=target;$('heatRoute').hidden=false;put('heatRoute',i===4?'Set target & load hot':'Set target & load');$('heatUnload').hidden=true;$('heatFinish').hidden=true}
+  return
+ }
  const before=data;
  pending=true;session++;polling=false;render();
  try{

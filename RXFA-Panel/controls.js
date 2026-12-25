@@ -136,6 +136,7 @@ function checkHeatUnload(d){
 $('cancelHeatUnload').onclick=e=>{e?.stopPropagation();cancelHeatUnload()};
 function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
+ routeHeatChoice=null;$('heatRoute').hidden=true;$('heatUnload').hidden=false;
  $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
@@ -148,7 +149,7 @@ async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnl
  if(target===0&&!cooldownAllowed(data))return put(errorId,'Cooldown requires an idle printer with a heater target.');
  if(!String(value).trim()||!Number.isInteger(target)||target<0)return put(errorId,'Enter a whole number of degrees.');
  if(autoUnload&&!autoUnloadEligible(data,target))return put(errorId,'Automatic unload needs idle filament and a valid material target. 150 °C requires a configured cold/cutter unload or feeder-only path.');
- cancelHeatUnload('Automatic unload cancelled: heater target changed.');
+ cancelRoute('Automatic loading cancelled: heater target changed.');cancelHeatUnload('Automatic unload cancelled: heater target changed.');
  pending=true;session++;polling=false;render();
  try{
   let max=300,heatState=data;

@@ -183,3 +183,5 @@ header .rx-brand img{width:72px;height:auto}
 #coolNow{color:#8ad7f9;background:#1a303d;border-color:#355168;padding:7px 11px;font-size:12px;white-space:nowrap}#coolStatus{display:block;color:#a2a9b4;letter-spacing:0;text-transform:none;margin-top:6px}#coolStatus:empty{display:none}#profiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 
 #heatBox .row{flex-wrap:wrap;gap:8px}#heatBox .row button{flex:1 1 auto}#heatUnload{flex-basis:100%!important;background:#227c45;border-color:#358b58}#heatUnloadStatus:not(:empty){display:block;margin-top:8px;letter-spacing:0;text-transform:none}#cancelHeatUnload:not([hidden]){margin-top:8px;width:100%}
+
+#heatRoute:not([hidden]){flex-basis:100%;background:#227c45;border-color:#358b58}.routeLine button:not(:disabled){cursor:pointer;border:1px solid #46505c;border-radius:9px;background:#222832}.routeLine button:not(:disabled):hover{border-color:#ff9653;background:#2c333e}#cancelRouteWait:not([hidden]){margin-top:8px} .routeLine button:disabled{cursor:default}

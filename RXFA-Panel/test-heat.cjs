@@ -31,5 +31,18 @@ run(html.split('<script>')[1].split('</script>')[0]);
  run("heatUnloadIntent=unloadSnapshot(data,210);checkHeatUnload({...data,target:220})");assert.equal(run('heatUnloadIntent'),null);
  run("heatUnloadIntent=unloadSnapshot(data,210);read=async()=>({...data,running:true,print:'printing'})");await run('checkHeatUnload(data)');assert.equal(calls.length,2);
  console.log('PASS queued unload at ±4°C, target and active-print cancellation, fresh recheck, and cold limit');
+ // New destination flow from the entry sensor, including a cold prompt.
+ calls.length=0;
+ run("demo();live=true;Object.assign(data,{paused:false,sd:false,running:false,print:'standby',tool:false,entry:true,temp:25,target:0,hot:false,hotLoad:false,stats:{destinations:1,rxfa_controls:1,heat_goal:0,purge_distance:24}});render();read=async()=>({...data});$('routeTemp').value=240");
+ await els.destHot.onclick();assert(els.heatBox.open);assert(!els.heatRoute.hidden);assert.deepEqual(calls,[]);
+ await els.heatRoute.onclick();assert.deepEqual(calls,['RXFA_KEEP_HOT\nSET_HEATER_TEMPERATURE HEATER=extruder TARGET=240']);
+ run("data.target=240;data.temp=235;data.hot=false");await run('checkRoute(data)');assert.equal(calls.length,1);
+ run("data.temp=236;data.hot=true");await run('checkRoute(data)');assert.equal(calls[1],'RXFA_LOAD_FILAMENT PREPARE=1');
+ run("data.a=4");await run('checkRoute(data)');assert.equal(calls.length,2);
+ run("data.a=6;data.tool=true");await run('checkRoute(data)');assert.equal(calls[2],'RXFA_PREHEAT_FINISH TARGET=240 PURGE=24');assert.equal(run('routeIntent'),null);
+ run("data.a=0;data.tool=false;data.target=0;data.hot=false;data.temp=25;render();$('routeTemp').value=240");
+ await els.destHot.onclick();await els.heatRoute.onclick();assert.equal(calls.length,4);
+ run("data.target=240;data.running=true;data.print='printing'");await run('checkRoute(data)');assert.equal(run('routeIntent'),null);assert.equal(calls.length,4);
+ console.log('PASS hot route prompt, ±4°C, configured staging and purge, active-print cancellation');
  console.log('PASS preset order, 150°C preheat, main cooldown and print-state recheck');
 })().catch(e=>{console.error(e);process.exitCode=1});
