@@ -33,3 +33,4 @@ for(let i=0;i<5;i++){
 run("data={...data,a:0,tool:false,stats:{panel_api:5,rxfa_controls:1},hotLoad:false}");
 assert(run('routeAllows(data,0)&&routeAllows(data,3)&&routeAllows(data,4)&&!routeAllows(data,1)&&!routeAllows(data,2)'));
 console.log('PASS five destinations, cold handoff permission, print lock and 0.8.0 migration')
+assert.equal(run('migrateStock(previousSensor82)'),run('templateRX'));

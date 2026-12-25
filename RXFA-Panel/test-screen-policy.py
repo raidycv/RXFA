@@ -103,3 +103,19 @@ for job in ['printing','paused']:
     state['print_stats']['state']=job
     assert not policy(state,cm,True,True)[0]['unload']
 print('PASS cold staging, feeder-only retract, pre-cut, sensor and job gates')
+state['print_stats']['state']='complete'
+m.update(rxfa_screen_stage=1,hot_load=1,cut_hook='MY_CUT',prepare_only=0)
+cm.update({'RXFA_CUT','MY_CUT'})
+extra=env['extra_action']
+assert extra(state,cm,'cut')=='RXFA_CUT'
+assert extra(state,cm,'precut')=='RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1'
+assert not extra(state,cm-{'MY_CUT'},'cut')
+assert not cold(state,cm)[0]
+tool['filament_detected']=False
+assert cold(state,cm)[0]['load']=='RXFA_LOAD_FILAMENT PREPARE=1'
+assert not extra(state,cm,'precut')
+tool['filament_detected']=True
+for job in ('printing','paused'):
+    state['print_stats']['state']=job
+    assert not extra(state,cm,'cut') and not extra(state,cm,'precut')
+print('PASS touchscreen cut and one-tap cold unload with Hot load on')

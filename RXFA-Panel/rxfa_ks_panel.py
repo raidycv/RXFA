@@ -72,16 +72,28 @@ def cold_actions(status, macros, cut=False):
     a = m["active"]
     if not present and a == 0 and m.get("destinations") == 1 and COMMANDS["load"] in macros:
         actions["load"] = "RXFA_LOAD_FILAMENT PREPARE=1"
-    if m.get("rxfa_cold_unload") == 1 and "_RXFA_START_RETRACT" in macros:
+    if m.get("rxfa_cold_unload") == 1 and ("_RXFA_START_RETRACT" in macros or m.get("rxfa_screen_stage") == 1):
         if not present or (a == 6 and not m.get("gripped_tip") and (m.get("prepare_only") or m.get("hot_load") == 0)):
             actions["unload"] = "_RXFA_START_RETRACT"
         elif a == 0 and not m.get("gripped_tip") and m.get("rxfa_precut") == 1 and COMMANDS["unload"] in macros:
-            if m.get("hot_load") != 0:
+            if m.get("hot_load") != 0 and m.get("rxfa_screen_stage") != 1:
                 return actions, "Pre-cut unload requires Hot load off in RXFA settings"
             if not cut:
-                return actions, "Confirm filament is cut and free of the extruder gears"
-            actions["unload"] = "RXFA_UNLOAD_FILAMENT PRECUT=1"
+                return actions, "Use Unload cut only when filament is cut and free of gears"
+            actions["unload"] = "RXFA_UNLOAD_FILAMENT PRECUT=1" + (" FEEDER_ONLY=1" if m.get("rxfa_screen_stage") == 1 else "")
     return actions, "Feeder only · stops at inlet · no nozzle movement" if actions else "Check RXFA.cfg and filament position"
+
+
+def extra_action(status, macros, key):
+    m = status.get(STATE, {})
+    if key == "precut":
+        cmd = cold_actions(status, macros, True)[0].get("unload", "")
+        return cmd if "PRECUT=1" in cmd else None
+    tool = status.get("filament_switch_sensor " + str(m.get("tool_sensor", "material_0")), {})
+    if (key == "cut" and heat_allowed(status) and m.get("active") == 0 and not m.get("rxfa_inlet_off")
+            and m.get("cut_hook") and "RXFA_CUT" in macros and str(m["cut_hook"]).upper() in macros
+            and tool.get("enabled") is True and tool.get("filament_detected") is True):
+        return "RXFA_CUT"
 
 
 def policy(status, macros, cold=False, cut=False):
@@ -177,11 +189,13 @@ class Panel(ScreenPanel):
         self.preheat.connect("clicked", lambda *_: self.select_heat())
         self.cooldown.connect("clicked", lambda *_: self.select_heat(0))
         self.cold = Gtk.CheckButton(label="Feeder only · no heat")
-        self.cut = Gtk.CheckButton(label="Cut and free of gears")
-        grid.attach(self.cold, 0, 3, 10, 1)
-        grid.attach(self.cut, 10, 3, 10, 1)
+        self.cold.set_active(True)
+        grid.attach(self.cold, 0, 3, 8, 1)
+        for key, label, left, width in (("cut", "Cut", 8, 4), ("precut", "Unload cut & free", 12, 8)):
+            button = Gtk.Button(label=label)
+            self.add_button(button, key, "", "#70462a")
+            grid.attach(button, left, 3, width, 1)
         self.cold.connect("toggled", self.change_mode)
-        self.cut.connect("toggled", self.change_mode)
         grid.attach(self.profile, 0, 4, 12, 1)
         grid.attach(self.preheat, 12, 4, 4, 1)
         grid.attach(self.cooldown, 16, 4, 4, 1)
@@ -189,8 +203,6 @@ class Panel(ScreenPanel):
         self.lock()
 
     def change_mode(self, widget):
-        if widget is self.cold:
-            self.cut.set_active(False)
         if self.active and not self.sending:
             self.lock()
             self.waiting = False
@@ -300,8 +312,11 @@ class Panel(ScreenPanel):
     def apply(self, status):
         cold = self.cold.get_active()
         self.cold.set_sensitive(not self.sending)
-        self.cut.set_sensitive(cold and not self.sending and "PRECUT=1" in cold_actions(status, self.macros(), True)[0].get("unload", ""))
-        allowed, note = policy(status, self.macros(), cold, self.cut.get_active())
+        allowed, note = policy(status, self.macros(), cold)
+        for key in ("cut", "precut"):
+            allowed[key] = bool(extra_action(status, self.macros(), key))
+        if cold and not status.get(STATE, {}).get("destinations"):
+            note = "Update RXFA.cfg for feeder-only controls"
         self.status.set_text(note)
         m = status.get(STATE, {})
         def sensor(key):
@@ -321,7 +336,6 @@ class Panel(ScreenPanel):
 
     def lock(self):
         self.cold.set_sensitive(False)
-        self.cut.set_sensitive(False)
         for b, _ in self.buttons:
             self.set_button_enabled(b, False)
         for b in (self.preheat, self.cooldown):
@@ -341,8 +355,7 @@ class Panel(ScreenPanel):
 
     def deactivate(self):
         self.active = False
-        self.cut.set_active(False)
-        self.cold.set_active(False)
+        self.cold.set_active(True)
         self.generation += 1
         if self.timer is not None:
             GLib.source_remove(self.timer)
@@ -408,8 +421,7 @@ class Panel(ScreenPanel):
         if not self.active or self.sending:
             return
         self.sending = True
-        cold, cut = self.cold.get_active(), self.cut.get_active()
-        self.cut.set_active(False)
+        cold = self.cold.get_active()
         self.lock()
         self.generation += 1
         generation = self.generation
@@ -419,8 +431,9 @@ class Panel(ScreenPanel):
             if not self.active or generation != self.generation or dispatched or not self.sending:
                 return
             status = data.get("result", {}).get("status", {})
-            allowed, note = policy(status, self.macros(), cold, cut)
-            if allowed[key]:
+            allowed, note = policy(status, self.macros(), cold)
+            extra = extra_action(status, self.macros(), key)
+            if extra or allowed.get(key):
                 dispatched = True
                 # Keep every control locked until Moonraker acknowledges the command.
                 def sent(*args):
@@ -430,8 +443,10 @@ class Panel(ScreenPanel):
                         self.refresh()
                 try:
                     command = load_command(self.macros(), status.get(STATE, {})) if key == "load" else script
-                    if cold and key != "abort":
-                        command = cold_actions(status, self.macros(), cut)[0][key]
+                    if extra:
+                        command = extra
+                    elif cold and key != "abort":
+                        command = cold_actions(status, self.macros())[0][key]
                     if self._screen._ws.send_method("printer.gcode.script", {"script": command}, sent) is False:
                         sent()
                 except Exception:
