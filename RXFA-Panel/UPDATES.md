@@ -94,3 +94,9 @@ command above. Use `--root /path/to/voyager` and `--config /path/to/config`
 for a nonstandard installation. Disable with `voyager-repair.py disable`;
 removing Voyager integration through setup.py also removes the repair marker.
 Refresh Voyager after restoration.
+
+## Automatic RXFA.cfg migration
+
+After updating, open or refresh the installed RXFA panel. Keep it visible while the printer is idle. The live panel checks recognized older API 5 configurations on this printer, verifies a backup in RXFA/backups, updates RXFA.cfg and checks the saved file. It leaves printer.cfg unchanged. Printing, a paused job or an active RXFA cycle defers migration. The panel requests an idle Klipper restart when the nozzle target is zero. Check the panel message if a restart is deferred.
+
+Custom macro changes, unrecognized files, distance-only setups and conflicting pins are excluded from automatic migration. Review these separately. The update manager alone does not access printer files.

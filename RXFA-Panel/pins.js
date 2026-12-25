@@ -209,7 +209,13 @@ async function getExisting(){
 }
 // Upgrade only if we can reproduce the whole file from the previous release.
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
-function migrateStock(rx){
+function migrateStock(raw){
+ if(!raw||raw.includes('variable_arrival_invoke:'))return raw;
+ const rx=raw.replaceAll('\r\n','\n');
+ const migrated=migrateKnown(rx);
+ return migrated===rx?raw:migrated
+}
+function migrateKnown(rx){
  if(!rx||rx.includes('variable_arrival_invoke:'))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
@@ -222,9 +228,16 @@ function migrateStock(rx){
   for(const line of rx.match(/^variable_(?:load_hook|unload_hook|cut_hook|park_hook|cool_seconds|after_job|auto_insert|auto_prepare|insert_delay|stats_store|start_mode|cancel_release): .*$/gm)||[]){
    out=out.replace(new RegExp('^'+line.split(':')[0]+': .*$','m'),()=>line)
   }
+  // Preserve additional numeric tuning only on templates that define the same fields.
+  for(const line of rx.match(/^(?:variable_(?:reset_ms|settle_ms|load_accel|feed_accel|handoff_accel|unload_accel|heat_wait_seconds)|rotation_distance|microsteps|full_steps_per_rotation|run_current|hold_current|sense_resistor|maximum_servo_angle|minimum_pulse_width|maximum_pulse_width): [0-9]+(?:\.[0-9]+)?$/gm)||[]){
+   const field=new RegExp('^'+line.split(':')[0]+': [0-9]+(?:\\.[0-9]+)?$','gm');
+   if(out.match(field)?.length===1&&templateRX.match(field)?.length===1)out=out.replace(field,()=>line)
+  }
   return sensor?linkSwitch(out,sensor):out
  }
- return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
+ const normalize=text=>text.split('\n').map(l=>l.trimEnd()).filter(Boolean).join('\n');
+ const comparable=normalize(rx);
+ return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
 }
 const arrivalSection='filament_switch_sensor rxfa_nozzle';
 function managedArrival(pin){return '\n# RXFA managed downstream sensor\n['+arrivalSection+']\nswitch_pin: '+pin+'\npause_on_runout: False\n'}
@@ -468,3 +481,53 @@ $('ptfeDownload').onclick=()=>{
   downloadConfig(configName,out)
  }catch(e){put('pinError',e.message)}
 };
+
+// Run only from the installed live panel, never from an offline preview.
+let migrationDone=false,migrationAfter=0;
+function migrationIdle(d){
+ return !!(live&&d?.ready&&d.api===5&&!d.stats?.ptfe_mm&&d.a===0&&!d.service&&!d.stats?.heat_goal&&
+  !d.running&&d.paused===false&&d.sd===false&&['standby','complete','cancelled'].includes(d.print)&&
+  !document.hidden&&!pending&&!busy&&!writing&&!routeIntent&&!heatUnloadIntent&&
+  !document.querySelector?.('dialog[open]'))
+}
+async function autoUpgrade(d,hosted=installed){
+ if(migrationDone||Date.now()<migrationAfter||!hosted||d.api!==5||d.stats?.ptfe_mm)return;
+ if(d.stats?.arrival_invoke!==undefined){migrationDone=true;return}
+ if(!migrationIdle(d))return;
+ migrationAfter=Date.now()+15000;
+ let backup='',saving=false;
+ try{
+  const {main,rx}=await getExisting();
+  if(!migrationIdle(d))return;
+  ensure(rx&&/^\s*\[include RXFA\.cfg\]\s*(?:[#;].*)?$/m.test(main),'Check the RXFA.cfg include in printer.cfg.');
+  const out=migrateStock(rx);
+  if(out===rx){
+   migrationDone=true;
+   put('saved',rx.includes('variable_arrival_invoke:')?'RXFA.cfg is current on disk. Restart Klipper when idle to activate it.':'RXFA.cfg needs review. Custom or unsupported macros were preserved. Open Macros & pins.');
+   return
+  }
+  const p=rxPins(out).pins,sensor=linkedSwitch(out);
+  ensure(!includePlan(main).add&&JSON.stringify(p)===JSON.stringify(rxPins(rx).pins)&&sensor===linkedSwitch(rx),'Wiring changed during migration.');
+  async function verify(expected){
+   const files=await getExisting();
+   ensure(files.main===main&&files.rx===expected,'Configuration changed during upgrade.');
+   const conf=await beforeInstall();
+   ensure(Object.keys(conf).some(k=>k.toLowerCase()===macro.toLowerCase())&&migrationIdle(d),'Printer or panel busy.');
+   pinGuard(conf,p,true,sensor,out,rx);
+  }
+  backup=backupPath('RXFA-'+Date.now()+'.bak');
+  await verify(rx);
+  await writeVerified(backup,rx);
+  await verify(rx);
+  saving=true;
+  await writeVerified(configName,out);
+  migrationDone=true;
+  await verify(out);
+  const current=await read();
+  const result=migrationIdle(current)&&current.target===0&&current.stats?.arrival_invoke===undefined?await restartAfterSave(true):'Restart Klipper when idle to activate.';
+  put('saved','RXFA.cfg upgraded. Backup '+backup+'. '+result)
+ }catch(e){
+  migrationDone=saving||!/idle|busy|keep this page open/i.test(e.message);
+  put('saved',saving?'Check RXFA.cfg and '+backup+' before restarting. '+e.message:'RXFA upgrade deferred. '+e.message)
+ }
+}

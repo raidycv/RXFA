@@ -3,17 +3,18 @@ const html=fs.readFileSync('web/index.html','utf8'),src=fs.readFileSync('example
 const el=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({}),querySelectorAll:()=>[],close(){},showModal(){}});
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],el()]));
 const files={},calls=[],conf={mcu:{},'mcu EBB36':{},respond:{},pause_resume:{},virtual_sdcard:{}};
-let busyRead=false;let restarts=0;let active=false,change=false,bad=false;
+let printAfterBackup=false;let mockMacro=null;let busyRead=false;let restarts=0;let active=false,change=false,bad=false;
 const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'file:',host:'test'},
  fetch:async(url,opt)=>{
   const ok=result=>({ok:true,json:async()=>({result})});
   if(url==='/printer/restart'){restarts++;return ok('ok')}
   if(url==='/printer/info')return ok({state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
-  if(url.startsWith('/printer/objects/query?'))return ok({status:{configfile:{config:conf},idle_timeout:{state:busyRead?'Printing':'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active?'printing':'standby'}}});
+  if(url.startsWith('/printer/objects/query?'))return ok({status:{'gcode_macro _AUTOLOADER':mockMacro,configfile:{config:conf},idle_timeout:{state:busyRead?'Printing':'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active?'printing':'standby'}}});
   if(url==='/server/files/list?root=config')return ok(Object.keys(files).map(path=>({path})));
   if(url.startsWith('/server/files/config/'))return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(files[decodeURIComponent(url.slice('/server/files/config/'.length))]).buffer};
   if(url==='/server/files/upload'){
    const f=opt.body.get('file');assert.equal(opt.body.get('root'),'config');const dest=(opt.body.get('path')?opt.body.get('path')+'/':'')+f.name;calls.push(dest);files[dest]=await f.text();
+   if(printAfterBackup&&f.name.endsWith('.bak'))active=true;
    if(change&&f.name.endsWith('.bak'))files['printer.cfg']+='\n# edit';
    if(bad&&f.name==='RXFA.cfg')files[f.name]='truncated';
    return {ok:true,json:async()=>({item:{root:'config',path:dest}})}
@@ -237,6 +238,36 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
   delete conf['filament_switch_sensor other'];
   delete conf[key];
  }
+ const original=run("linkSwitch(rxPins(parseConfig(previousRX,{load_speed:64}).text,p).text,'material_0')");
+ conf['filament_switch_sensor material_0']={switch_pin:env.p.tool};
+ conf['gcode_macro _AUTOLOADER']={variable_panel_api:'5'};
+ mockMacro={active:0};
+ files['printer.cfg']=after;files['RXFA.cfg']=original;
+ env.d={api:5,ready:true,a:0,stats:{},target:0,print:'standby',paused:false,sd:false};
+ run('live=true;writing=false;pending=false;busy=false;read=async()=>d');
+ calls.length=0;
+ await run('autoUpgrade({...d,paused:true},true)');
+ await run('autoUpgrade({...d,running:true},true)');
+ assert(!calls.length);
+ const beforeRestart=restarts;
+ await run('autoUpgrade(d,true)');
+ assert.equal(calls.length,2,els.saved.textContent);
+ assert.equal(files[calls[0]],original);
+ assert.equal(calls[1],'RXFA.cfg');
+ assert(files['RXFA.cfg'].includes('variable_arrival_invoke: 0'));
+ assert.equal(run('parseConfig('+JSON.stringify(files['RXFA.cfg'])+').v.load_speed'),64);
+ assert.equal(files['printer.cfg'],after);
+ assert.equal(restarts,beforeRestart+1);
+ await run('autoUpgrade(d,true)');assert.equal(calls.length,2);
+ files['RXFA.cfg']=original+'# custom';
+ await run('migrationDone=false;migrationAfter=0;autoUpgrade(d,true)');
+ assert.equal(calls.length,2);assert.match(els.saved.textContent,/review/);
+ files['RXFA.cfg']=original;printAfterBackup=true;
+ await run('migrationDone=false;migrationAfter=0;autoUpgrade(d,true)');
+ assert.equal(files['RXFA.cfg'],original);assert.equal(calls.length,3);
+ assert.equal(restarts,beforeRestart+1);
+ assert.equal(run('migrationDone'),false);
+ console.log('PASS idle migration, verified backup, tuning, restart, paused/printing and custom file guards');
  console.log('PASS existing material_0 and named switch, runout preservation, stale wiring and collisions');
  console.log('PASS setup from locked panel, checked pins, verified include, motion remains locked');
  console.log('PASS fresh install, pin remap, backup, existing file, idle guard, edit conflict, interrupted write, include order, CRLF, wildcard and SAVE_CONFIG')

@@ -236,7 +236,7 @@ function failed(e){cancelRoute('Automatic loading cancelled: connection lost.');
 async function poll(){
  if(!live||polling||pending||document.hidden)return;
  const s=session;polling=true;
- try{const fresh=await read();if(s===session&&!pending){connecting=false;data=fresh;stamp=Date.now();put('msg','');render();checkHeatUnload(fresh);checkRoute(fresh)}}
+ try{const fresh=await read();if(s===session&&!pending){connecting=false;data=fresh;stamp=Date.now();put('msg','');render();checkHeatUnload(fresh);checkRoute(fresh);await autoUpgrade(fresh)}}
  catch(e){if(s===session&&!pending)failed(e)}
  finally{if(s===session)polling=false}
 }
