@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('url');
+const path=require('path'),fs=require('fs');
+(async()=>{
+  const browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width:1440,height:1120},deviceScaleFactor:1});
+  await page.route('**/*',route=>/^https?:/.test(route.request().url())?route.abort():route.continue());
+  await page.goto(pathToFileURL(path.resolve('RXFA-Panel/web/index.html')).href);
+  const folder='Media/RXFA-UI';fs.mkdirSync(folder,{recursive:true});
+  const shot=async(name,fullPage=false)=>{await page.waitForTimeout(250);await page.screenshot({path:folder+'/'+name+'.png',fullPage,animations:'disabled'});};
+  await page.locator('#overview').waitFor();
+  await shot('overview',true);
+  await page.locator('#guide').click();await shot('calibration',true);
+  await page.locator('#historyPage').click();await shot('diagnostics',true);
+  await page.locator('#overview').click();
+  await page.locator('#editProfiles').click();await page.locator('#profilesDialog[open]').waitFor();await shot('material-profiles');await page.locator('#closeProfiles').click();
+  await page.locator('#openSet').click();await page.locator('#settings[open]').waitFor();await shot('settings');await page.locator('#closeSet').click();
+  await page.locator('#pinOpen').click();await page.locator('#wiring[open]').waitFor();await shot('pin-setup');
+  await browser.close();
+})().catch(error=>{console.error(error);process.exit(1)});
