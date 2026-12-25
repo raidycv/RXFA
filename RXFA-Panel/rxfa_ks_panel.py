@@ -85,7 +85,7 @@ def policy(status, macros):
     if m.get("ptfe_mm"):
         allowed["load"] = idle and a == 0 and not m.get("service") and entry.get("enabled") is True and entry.get("filament_detected") is True and bool(load_command(macros, m))
         return allowed, note or "Distance-only staging • check clear path"
-    sensors = all(x.get("enabled") is True and type(x.get("filament_detected")) is bool for x in (entry, tool))
+    sensors = not m.get("rxfa_inlet_off") and all(x.get("enabled") is True and type(x.get("filament_detected")) is bool for x in (entry, tool))
     hot = e.get("can_extrude") is True and isinstance(e.get("temperature"), (int, float)) and e["temperature"] >= 170
     if sensors and not m.get("service"):
         allowed["retry"] = idle and a == 5 and entry["filament_detected"] and COMMANDS["retry"] in macros

@@ -182,16 +182,23 @@ $('coolNow').onclick=e=>{e?.stopPropagation();return setTarget(0,false,false,tru
 function setupArrival(){
  setupCycles();
  const select=$('arrival'),saved=prx.match(/^variable_arrival_check: '([^']*)'/m)?.[1];
- $('arrivalWrap').hidden=!hardware||saved===undefined;
+ $('arrivalWrap').hidden=!hardware;
  if($('arrivalWrap').hidden)return;
+ select.disabled=saved===undefined;
+ if(saved===undefined){
+  presetOptions(select,[['','Configuration upgrade required']]);
+  for(const id of ['arrivalPinWrap','arrivalAdvanceWrap','arrivalInvokeWrap'])$(id).hidden=true;
+  put('arrivalHint','Your existing RXFA.cfg does not support Sensor 2. Upgrade the macros before enabling it.');return;
+ }
  const newer=prx.includes('variable_arrival_invoke:'),owned=arrivalPinIn(prx);
- const choices=[['','Off · primary switch only'],...(newer?[['new-pin','New downstream sensor · enter pin']]:[])];
+ const choices=[['','Choose a verification source'],...(newer?[['new-pin','New downstream sensor · enter pin']]:[])];
  for(const [key,opts] of Object.entries(hardware.conf)){
   if(key!==entryKey&&key!==switchPrefix+(selectedSwitch||"material_0")&&!(owned&&key===arrivalSection)&&key.startsWith(switchPrefix)&&validSwitch(key.slice(switchPrefix.length))&&opts.switch_pin)
    choices.push([key,'Switch · '+key.slice(switchPrefix.length)]);
   if(/^gcode_macro [\w-]+$/.test(key)&&opts.variable_confirmed!=null)choices.push([key,'Macro · '+key.slice(12)+' / confirmed'])
  }
- const value=owned&&saved===arrivalSection?'new-pin':saved;
+ const prior=saved||prx.match(/^# RXFA saved downstream: (.+)$/m)?.[1]||'';
+ const value=owned&&prior===arrivalSection?'new-pin':prior;
  if(value&&!choices.some(([key])=>key===value))choices.push([value,'Missing · '+value]);
  presetOptions(select,choices);select.value=value;
  $('arrivalPin').value=owned;$('arrivalAdvance').value=prx.match(/^variable_arrival_advance: ([0-9.]+)/m)?.[1]||0;$('arrivalInvoke').checked=prx.includes('variable_arrival_invoke: 1');
@@ -206,13 +213,34 @@ function setupArrival(){
  for(const id of ['arrivalPin','arrivalAdvance','arrivalInvoke'])$(id).oninput=()=>{$('ack').checked=false;previewPins()};
  select.onchange()
 }
-function arrivalChoice(){return !hardware||$('arrivalWrap').hidden?null:$('arrival').value==='new-pin'?arrivalSection:$('arrival').value}
+function setupSensorControls(){
+ $('sensorControls').hidden=!hardware;
+ if(!hardware)return;
+ const first=$('inletOn'),second=$('downstreamOn');
+ first.checked=!prx.includes('variable_rxfa_inlet_off: 1');
+ second.checked=!!prx.match(/^variable_arrival_check: '[^']+'/m);
+ second.disabled=$('arrival').disabled;
+ const refresh=()=>{
+  $('ack').checked=false;
+  $('sensorChoice').inert=!first.checked;
+  $('inletHint').textContent=first.checked?'Stops the feeder at the toolhead inlet.':'Automatic RXFA movement locked. Existing wiring and external runout settings are preserved.';
+  $('arrivalWrap').hidden=!second.checked;
+  $('downstreamHint').textContent=second.disabled?'Upgrade RXFA.cfg to enable verification.':second.checked?'Checks arrival before purge.':'Optional verification off.';
+  previewPins()
+ };
+ first.onchange=second.onchange=refresh;refresh()
+}
+function arrivalChoice(){return !hardware||$('arrivalWrap').hidden||$('arrival').disabled?null:$('arrival').value==='new-pin'?arrivalSection:$('arrival').value}
 function arrivalOptions(){
- if(!hardware||$('arrivalWrap').hidden||!prx.includes('variable_arrival_invoke:'))return null;
+ if(!hardware)return null;
+ const inlet=$('inletOn').checked;
+ if(!$('downstreamOn').checked)return {inlet,preserveOff:true};
+ ensure($('arrival').value,'Choose a Sensor 2 source or turn Sensor 2 off.');
+ if(!prx.includes('variable_arrival_invoke:'))return {inlet};
  const value=$('arrival').value;
  const pin=value==='new-pin'?$('arrivalPin').value.trim():'';
  ensure(value!=='new-pin'||validArrivalPin(pin),'Enter a valid downstream sensor pin.');
- return {pin,advance:value?Number($('arrivalAdvance').value):0,invoke:value.startsWith('gcode_macro ')&&$('arrivalInvoke').checked}
+ return {inlet,pin,advance:value?Number($('arrivalAdvance').value):0,invoke:value.startsWith('gcode_macro ')&&$('arrivalInvoke').checked}
 }
 async function restartAfterSave(allowed){
  const deferred='Saved only. Restart Klipper manually after the job when idle.';

@@ -93,6 +93,7 @@ function allowed(d,k){
  default:return false}
 }
 function message(d){
+ if(d?.stats?.rxfa_inlet_off)return 'Sensor 1 off · automatic movement locked. Enable it in Macros & pins.';
  if(d?.stats?.ptfe_mm)return 'No toolhead sensor · '+d.stats.ptfe_mm+' mm estimated travel. '+(d.a===6?'Check tip position. Abort clears staging.':'Verify empty path and tip starting position before loading.');
  if(!d)return 'Waiting for a fresh printer reading. Controls are locked.';
  if(d.service)return 'Maintenance active. Exit before starting a cycle.';
@@ -142,7 +143,7 @@ function render(){
  $('mode').hidden=!installed||!!d||connecting;put('mode','Retry connection');$('mode').disabled=pending||!!d?.service;
  $('scenario').hidden=live;$('printer').hidden=!live;put('printer',live?(d?.print||(connecting?'Checking…':'Offline')):'Offline preview');
  put('subtitle',live?'Moonraker  /  '+location.host:'Try a simulated cycle. No printer commands will be sent.');
- sensor('entry',d?.entry,'Detected','Clear');sensor('tool',d?.stats?.ptfe_mm?null:d?.tool,'Detected','Clear');sensor('grip',d?.grip,'Pressed','Released');
+ sensor('entry',d?.entry,'Detected','Clear');sensor('tool',d?.stats?.rxfa_inlet_off||d?.stats?.ptfe_mm?null:d?.tool,'Detected','Clear');sensor('grip',d?.grip,'Pressed','Released');
  for(const [led,on] of [['inled',d?.entry],['outled',d?.tool]])$(led).setAttribute('fill',on?'#69e1bb':'#707986');
  drawMotion(d);
  put('hint',pending?'Waiting for Moonraker. Do not repeat the command.':message(d));
@@ -208,7 +209,7 @@ function decode(o){
  ![e.temperature,e.target,m.load_speed,m.max_travel,m.retry_count,m.retry_limit].every(Number.isFinite))throw Error('Incomplete printer status. Check RXFA macro version, sensor names and Klipper prerequisites.');
  const arrivalKey=arrivalObject(o),arrivalStatus=o[arrivalKey];
  const arrival=arrivalKey.startsWith('filament_switch_sensor ')?arrivalStatus?.enabled===true&&typeof arrivalStatus.filament_detected==='boolean'?arrivalStatus.filament_detected:null:arrivalKey.startsWith('gcode_macro ')&&[0,1].includes(arrivalStatus?.confirmed)?arrivalStatus.confirmed===1:null;
- return {arrival,extrusion:o.toolhead?.position?.[3],permitted:e.can_extrude,api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:u.enabled&&v.enabled,
+ return {arrival,extrusion:o.toolhead?.position?.[3],permitted:e.can_extrude,api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:!m.rxfa_inlet_off&&u.enabled&&v.enabled,
  grip:['PRESSED','RELEASED'].includes(o[gripKey]?.state)?o[gripKey].state==='PRESSED':null,hot:e.can_extrude&&e.temperature>=170&&(e.target===0||Math.abs(e.temperature-e.target)<=4),coldOverride:e.can_extrude&&e.temperature<170&&m.rxfa_controls!==1&&m.hot_load!==0,temp:e.temperature,target:e.target,
  print:p.state,running:(p.state==='printing'||sd)&&!paused&&p.state!=='paused',
  ready:['standby','complete','cancelled','paused','printing'].includes(p.state),

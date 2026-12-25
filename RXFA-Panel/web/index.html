@@ -345,18 +345,25 @@ header .rx-brand img{width:72px;height:auto}
 <label>Unload macro <select id="unload_hook"></select></label>
 <label>After-print park macro<select id="park_hook"></select></label>
 <label><input type="checkbox" id="insertOn"> Auto load on insertion</label>
-<label><input type="checkbox" id="insertPrepare"> Prepare only at sensor 2</label>
+<label><input type="checkbox" id="insertPrepare"> Prepare only at Sensor 1</label>
 <label>Auto-load delay (s)<input type="number" id="insertSec" min="0.1" max="60" step="0.1"></label>
 <label>Filament cut macro <select id="cut_hook"></select></label>
 <label><input type="checkbox" id="coolOn"> Cooldown extruder after load/unload</label>
 <label>Idle delay in seconds <input type="number" min="10" max="3600" id="coolDelay"></label>
 </details>
-<div class="sensorChoice" id="arrivalWrap"  hidden><label>Second arrival check · before purge<select id="arrival"></select></label><label id="arrivalPinWrap" hidden>Downstream sensor pin <input id="arrivalPin" placeholder="^EBB:PD1" autocomplete="off"></label><label id="arrivalAdvanceWrap" hidden>Advance after gears (mm) <input id="arrivalAdvance" type="number" min="0" max="50" step="0.1" value="0"></label><label id="arrivalInvokeWrap" hidden><input id="arrivalInvoke" type="checkbox"> Run selected macro (synchronous; must set confirmed to 1 only on actual detection)</label><p id="arrivalHint"></p></div>
+
+</div><div class="pinRight"><div id="pinFields"></div>
+<div id="sensorControls" hidden>
+<label><input id="inletOn" type="checkbox" checked> Sensor 1 · toolhead inlet</label>
+<p id="inletHint"></p>
 <div class="sensorChoice" id="sensorChoice" hidden>
 <label>Toolhead filament switch<select id="reuseTool"></select></label>
 <p id="sensorNote" role="status"></p>
 </div>
-</div><div class="pinRight"><div id="pinFields"></div>
+<label><input id="downstreamOn" type="checkbox"> Sensor 2 · after extruder gears</label>
+<p id="downstreamHint"></p></div>
+<div class="sensorChoice" id="arrivalWrap"  hidden><label>Verification source<select id="arrival"></select></label><label id="arrivalPinWrap" hidden>Downstream sensor pin <input id="arrivalPin" placeholder="^EBB:PD1" autocomplete="off"></label><label id="arrivalAdvanceWrap" hidden>Advance after gears (mm) <input id="arrivalAdvance" type="number" min="0" max="50" step="0.1" value="0"></label><label id="arrivalInvokeWrap" hidden><input id="arrivalInvoke" type="checkbox"> Run selected macro (synchronous; must set confirmed to 1 only on actual detection)</label><p id="arrivalHint"></p></div>
+
 <button id="motorOpen">Toolhead extruder motor pins ↗</button></div></div><div id="pinPreview"></div>
 <p id="pinError" role="alert"></p>
 <label id="ackLabel"><input id="ack" type="checkbox"> I checked wiring, driver settings, servo limits and existing pin uses. Klipper restarts if idle.</label>
@@ -447,6 +454,7 @@ function allowed(d,k){
  default:return false}
 }
 function message(d){
+ if(d?.stats?.rxfa_inlet_off)return 'Sensor 1 off · automatic movement locked. Enable it in Macros & pins.';
  if(d?.stats?.ptfe_mm)return 'No toolhead sensor · '+d.stats.ptfe_mm+' mm estimated travel. '+(d.a===6?'Check tip position. Abort clears staging.':'Verify empty path and tip starting position before loading.');
  if(!d)return 'Waiting for a fresh printer reading. Controls are locked.';
  if(d.service)return 'Maintenance active. Exit before starting a cycle.';
@@ -497,7 +505,7 @@ function render(){
  $('mode').hidden=!installed||!!d||connecting;put('mode','Retry connection');$('mode').disabled=pending||!!d?.service;
  $('scenario').hidden=live;$('printer').hidden=!live;put('printer',live?(d?.print||(connecting?'Checking…':'Offline')):'Offline preview');
  put('subtitle',live?'Moonraker  /  '+location.host:'Try a simulated cycle. No printer commands will be sent.');
- sensor('entry',d?.entry,'Detected','Clear');sensor('tool',d?.stats?.ptfe_mm?null:d?.tool,'Detected','Clear');sensor('grip',d?.grip,'Pressed','Released');
+ sensor('entry',d?.entry,'Detected','Clear');sensor('tool',d?.stats?.rxfa_inlet_off||d?.stats?.ptfe_mm?null:d?.tool,'Detected','Clear');sensor('grip',d?.grip,'Pressed','Released');
  for(const [led,on] of [['inled',d?.entry],['outled',d?.tool]])$(led).setAttribute('fill',on?'#69e1bb':'#707986');
  drawMotion(d);
  put('hint',pending?'Waiting for Moonraker. Do not repeat the command.':message(d));
@@ -563,7 +571,7 @@ function decode(o){
  ![e.temperature,e.target,m.load_speed,m.max_travel,m.retry_count,m.retry_limit].every(Number.isFinite))throw Error('Incomplete printer status. Check RXFA macro version, sensor names and Klipper prerequisites.');
  const arrivalKey=arrivalObject(o),arrivalStatus=o[arrivalKey];
  const arrival=arrivalKey.startsWith('filament_switch_sensor ')?arrivalStatus?.enabled===true&&typeof arrivalStatus.filament_detected==='boolean'?arrivalStatus.filament_detected:null:arrivalKey.startsWith('gcode_macro ')&&[0,1].includes(arrivalStatus?.confirmed)?arrivalStatus.confirmed===1:null;
- return {arrival,extrusion:o.toolhead?.position?.[3],permitted:e.can_extrude,api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:u.enabled&&v.enabled,
+ return {arrival,extrusion:o.toolhead?.position?.[3],permitted:e.can_extrude,api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:!m.rxfa_inlet_off&&u.enabled&&v.enabled,
  grip:['PRESSED','RELEASED'].includes(o[gripKey]?.state)?o[gripKey].state==='PRESSED':null,hot:e.can_extrude&&e.temperature>=170&&(e.target===0||Math.abs(e.temperature-e.target)<=4),coldOverride:e.can_extrude&&e.temperature<170&&m.rxfa_controls!==1&&m.hot_load!==0,temp:e.temperature,target:e.target,
  paused,sd,print:p.state,running:(p.state==='printing'||sd)&&!paused&&p.state!=='paused',
  ready:['standby','complete','cancelled','paused','printing'].includes(p.state),
@@ -869,7 +877,7 @@ const wiringMap={
  uart:['TMC2209 UART','tmc2209 '+stepSection,'uart_pin'],
  servo:['Servo PWM','servo filament_grip','pin'],
  entry:['Feeder entry sensor','filament_switch_sensor loader_entry','switch_pin'],
- tool:['Extruder filament sensor','filament_switch_sensor material_0','switch_pin']
+ tool:['Sensor 1 · toolhead inlet','filament_switch_sensor material_0','switch_pin']
 };
 const pinLinks=[...Object.entries(wiringMap).map(([k,[,sec,key]])=>[k,sec,key]),['entry','gcode_button loader_print_insert','pin'],['tool',stepSection,'endstop_pin'],['shared','duplicate_pin_override','pins']];
 const bare=s=>s.replace(/^[!^~]+/,'');
@@ -915,11 +923,13 @@ function setupSwitch(){
  selectedSwitch=saved;
  const conf=hardware?.conf||{};
  const names=Object.keys(conf).filter(k=>k.startsWith(switchPrefix)&&validSwitch(k.slice(switchPrefix.length))&&typeof conf[k].switch_pin==='string').map(k=>k.slice(switchPrefix.length)).sort();
- const fixed=!!hardware?.rx||!!saved;
+ const fixed=!!hardware?.rx&&!saved||!hardware;
  $('sensorChoice').hidden=!saved&&(!hardware||fixed||!names.length);
  input.readOnly=!!saved;
  if($('sensorChoice').hidden)return;
- presetOptions(picker,saved?[[saved,saved+' · existing switch']]:[['','Create new · material_0',names.includes('material_0')],...names.map(n=>[n,'Use existing · '+n])]);
+ const downstream=prx.match(/^variable_arrival_check: '([^']*)'/m)?.[1];
+ const alternatives=names.filter(n=>n===saved||switchPrefix+n!==downstream&&n!=='rxfa_nozzle');
+ presetOptions(picker,saved?[[saved,saved+' · existing switch'],...alternatives.filter(n=>n!==saved).map(n=>[n,'Use existing · '+n])]:[['','Create new · material_0',names.includes('material_0')],...alternatives.map(n=>[n,'Use existing · '+n])]);
  picker.disabled=fixed;
  picker.value=saved||(names.includes('material_0')?'material_0':'');
  let manual=pinDraft.tool;
@@ -928,8 +938,9 @@ function setupSwitch(){
   selectedSwitch=picker.value;
   input.readOnly=!!selectedSwitch;
   input.value=selectedSwitch?(hardware?conf[switchPrefix+selectedSwitch]?.switch_pin||'':pinDraft.tool):manual;
-  put('sensorNote',selectedSwitch?'Uses the same pin for the feeder stop. Existing runout settings stay in place.':'Enter the pin for a new toolhead switch.');
-  input.oninput();setupArrival()
+  put('sensorNote',selectedSwitch?(saved&&alternatives.length<=1?'Only one compatible existing switch found. To change its pin, edit the original Klipper sensor configuration.':'Uses the same pin for the feeder stop. Existing runout settings stay in place.'):'Enter the pin for a new toolhead switch.');
+  input.oninput();
+  if(hardware&&$('downstreamOn').onchange){$('ack').checked=false;previewPins()}
  };
  picker.onchange()
 }
@@ -1089,14 +1100,46 @@ function arrivalPinIn(src){
 function validArrivalPin(v){
  return typeof v==='string'&&v.length<=72&&/^[~^]?!?(?:[A-Za-z0-9_-]+:)?[A-Za-z0-9_]+$/.test(v)
 }
+function inletMode(src,on){
+ const marker='variable_rxfa_inlet_off: 1';
+ if(on===!src.includes(marker))return src;
+ if(on)return src.replace('if s.auto_insert and not s.rxfa_inlet_off %}','if s.auto_insert %}').replace(marker+'\n','').replace(/^    \{action_raise_error\("RXFA Sensor 1 is off"\)\}\n/gm,'').replace("if running and params.SOURCE|default('') != 'toolhead' %}","if running %}");
+ const targets=['RXFA_LOAD_FILAMENT','RXFA_UNLOAD_FILAMENT','RXFA_JOG','RXFA_PARK','RXFA_GRIP_TIP','RXFA_PREHEAT_FINISH','FINISH_FILAMENT_LOAD','RXFA_PRINT_START','a_Reload','RXFA_SERVICE','RXFA_CUT','_RXFA_INSERT','_RXFA_END_JOB'];
+ let section='', count=0;
+ const out=src.split('\n').map(line=>{
+  if(line.startsWith('['))section=line.match(/^\[(?:gcode_macro|delayed_gcode) ([^\]]+)\]/)?.[1];
+  if(line==='[gcode_macro _AUTOLOADER]')return line+'\n'+marker;
+  if(section==='gcode_button loader_print_insert')return line.replace('if s.auto_insert %}','if s.auto_insert and not s.rxfa_inlet_off %}');
+  if(section==='_RXFA_RUNOUT')return line.replace('if running %}',"if running and params.SOURCE|default('') != 'toolhead' %}");
+  if(targets.includes(section)&&line==='gcode:'){
+   if(['RXFA_LOAD_FILAMENT','RXFA_UNLOAD_FILAMENT'].includes(section))count++;
+   return line+'\n    {action_raise_error("RXFA Sensor 1 is off")}';
+  }
+  return line
+ }).join('\n');
+ ensure(count===2&&out.includes(marker),'Upgrade RXFA.cfg before switching off Sensor 1.');
+ return out
+}
 function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null,arrivalOpts=null){
  const plan=includePlan(main),src=migrateStock(rx)??templateRX;
  validatePins(p);
- if(rx)ensure(sensor===linkedSwitch(rx),'Existing RXFA sensor definition must be preserved.');
+ const oldSensor=linkedSwitch(src);
+ if(rx&&sensor!==oldSensor)ensure(oldSensor&&validSwitch(sensor),'Existing RXFA sensor ownership must be preserved. Choose another existing switch.');
  let out=rxPins(src,p).text;
  if(sensor&&!rx)out=linkSwitch(out,sensor);
+ if(rx&&sensor!==oldSensor){
+  ensure(oldSensor&&sensor!=='rxfa_nozzle','Choose an existing inlet sensor, not the downstream sensor.');
+  out=out.replace("variable_tool_sensor: '"+oldSensor+"'","variable_tool_sensor: '"+sensor+"'").replaceAll("printer['"+switchPrefix+oldSensor+"']","printer['"+switchPrefix+sensor+"']");
+  out=out.replaceAll('SENSOR='+oldSensor+'\n','SENSOR='+sensor+'\n');
+ }
  ensure(linkedSwitch(out)===sensor&&rxPins(out).pins.tool===p.tool,'Check toolhead switch mapping.');
- if(arrivalOpts){
+ if(arrivalOpts?.inlet!==undefined)out=inletMode(out,arrivalOpts.inlet);
+ if(arrivalOpts?.preserveOff){
+  const old=out.match(/^variable_arrival_check: '([^']*)'/m)?.[1];
+  if(old)out=out.replace(/^variable_arrival_check: .*$/m,"# RXFA saved downstream: "+old+"\nvariable_arrival_check: ''");
+  arrival=null
+ }else if(arrivalOpts?.advance!==undefined){
+  out=out.replace(/^# RXFA saved downstream: .*\n/m,'');
   ensure(out.includes('variable_arrival_invoke:'),'Upgrade the stock RXFA macros or merge custom macros before adding the downstream sensor.');
   const oldPin=arrivalPinIn(out),pin=arrivalOpts.pin||'';
   if(oldPin&&pin!==oldPin)out=out.replace(managedArrival(oldPin),'\n');
@@ -1111,6 +1154,7 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=n
   out=out.replace(/^variable_arrival_advance: .*$/m,'variable_arrival_advance: '+(arrival?mm:0)).replace(/^variable_arrival_invoke: .*$/m,'variable_arrival_invoke: '+(arrival?invoke:0));
  }
  if(arrival!==null){
+  if(arrival)out=out.replace(/^# RXFA saved downstream: .*\n/m,'');
   ensure(!arrival||/^(filament_switch_sensor|gcode_macro) [a-zA-Z0-9_-]+$/.test(arrival),'Invalid arrival check.');
   ensure(!arrival||![switchPrefix+(sensor||'material_0'),entryKey].includes(arrival),'Choose a different second sensor.');
   out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
@@ -1125,7 +1169,10 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=n
   out=out.replace(pattern,line)
  }
  if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.8.1-dev · macro hooks, staged heating and cooldown');
+ if(arrivalOpts?.inlet===false)changes.unshift('Sensor 1 off · automatic motion locked');
+ if(arrivalOpts?.preserveOff)changes.unshift('Sensor 2 off · verification skipped');
  if(arrival)changes.unshift('Before purge · '+arrival);
+ if(oldSensor&&sensor!==oldSensor)changes.unshift('Sensor 1: '+oldSensor+' → '+sensor+' · old sensor unchanged');
  if(sensor)changes.unshift('Reuse '+sensor+' · '+p.tool+' · keep existing runout settings');
  return {...plan,main,rx,out,sensor,p:{...p},changes,update:out!==rx}
 }
@@ -1154,7 +1201,7 @@ async function deploy(plan,id,report,stage=null){
  return backups
 }
 function pinLock(v){
- $('cycleSettings').inert=v;$('arrivalWrap').inert=v;$('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
+ $('sensorControls').inert=v;$('cycleSettings').inert=v;$('arrivalWrap').inert=v;$('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
  writing=v;
  for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
  for(const input of $('pinFields').querySelectorAll('input'))input.disabled=v
@@ -1200,7 +1247,7 @@ function showPins(){
   l.append(input);$('pinFields').append(l)
  }
  mountBoard('feed',pinDraft,hardware?.conf);
- setupSwitch();setupArrival();
+ setupSwitch();setupArrival();setupSensorControls();
  previewPins()
 }
 $('pinSettings').onclick=()=>{
@@ -2051,16 +2098,23 @@ $('coolNow').onclick=e=>{e?.stopPropagation();return setTarget(0,false,false,tru
 function setupArrival(){
  setupCycles();
  const select=$('arrival'),saved=prx.match(/^variable_arrival_check: '([^']*)'/m)?.[1];
- $('arrivalWrap').hidden=!hardware||saved===undefined;
+ $('arrivalWrap').hidden=!hardware;
  if($('arrivalWrap').hidden)return;
+ select.disabled=saved===undefined;
+ if(saved===undefined){
+  presetOptions(select,[['','Configuration upgrade required']]);
+  for(const id of ['arrivalPinWrap','arrivalAdvanceWrap','arrivalInvokeWrap'])$(id).hidden=true;
+  put('arrivalHint','Your existing RXFA.cfg does not support Sensor 2. Upgrade the macros before enabling it.');return;
+ }
  const newer=prx.includes('variable_arrival_invoke:'),owned=arrivalPinIn(prx);
- const choices=[['','Off · primary switch only'],...(newer?[['new-pin','New downstream sensor · enter pin']]:[])];
+ const choices=[['','Choose a verification source'],...(newer?[['new-pin','New downstream sensor · enter pin']]:[])];
  for(const [key,opts] of Object.entries(hardware.conf)){
   if(key!==entryKey&&key!==switchPrefix+(selectedSwitch||"material_0")&&!(owned&&key===arrivalSection)&&key.startsWith(switchPrefix)&&validSwitch(key.slice(switchPrefix.length))&&opts.switch_pin)
    choices.push([key,'Switch · '+key.slice(switchPrefix.length)]);
   if(/^gcode_macro [\w-]+$/.test(key)&&opts.variable_confirmed!=null)choices.push([key,'Macro · '+key.slice(12)+' / confirmed'])
  }
- const value=owned&&saved===arrivalSection?'new-pin':saved;
+ const prior=saved||prx.match(/^# RXFA saved downstream: (.+)$/m)?.[1]||'';
+ const value=owned&&prior===arrivalSection?'new-pin':prior;
  if(value&&!choices.some(([key])=>key===value))choices.push([value,'Missing · '+value]);
  presetOptions(select,choices);select.value=value;
  $('arrivalPin').value=owned;$('arrivalAdvance').value=prx.match(/^variable_arrival_advance: ([0-9.]+)/m)?.[1]||0;$('arrivalInvoke').checked=prx.includes('variable_arrival_invoke: 1');
@@ -2075,13 +2129,34 @@ function setupArrival(){
  for(const id of ['arrivalPin','arrivalAdvance','arrivalInvoke'])$(id).oninput=()=>{$('ack').checked=false;previewPins()};
  select.onchange()
 }
-function arrivalChoice(){return !hardware||$('arrivalWrap').hidden?null:$('arrival').value==='new-pin'?arrivalSection:$('arrival').value}
+function setupSensorControls(){
+ $('sensorControls').hidden=!hardware;
+ if(!hardware)return;
+ const first=$('inletOn'),second=$('downstreamOn');
+ first.checked=!prx.includes('variable_rxfa_inlet_off: 1');
+ second.checked=!!prx.match(/^variable_arrival_check: '[^']+'/m);
+ second.disabled=$('arrival').disabled;
+ const refresh=()=>{
+  $('ack').checked=false;
+  $('sensorChoice').inert=!first.checked;
+  $('inletHint').textContent=first.checked?'Stops the feeder at the toolhead inlet.':'Automatic RXFA movement locked. Existing wiring and external runout settings are preserved.';
+  $('arrivalWrap').hidden=!second.checked;
+  $('downstreamHint').textContent=second.disabled?'Upgrade RXFA.cfg to enable verification.':second.checked?'Checks arrival before purge.':'Optional verification off.';
+  previewPins()
+ };
+ first.onchange=second.onchange=refresh;refresh()
+}
+function arrivalChoice(){return !hardware||$('arrivalWrap').hidden||$('arrival').disabled?null:$('arrival').value==='new-pin'?arrivalSection:$('arrival').value}
 function arrivalOptions(){
- if(!hardware||$('arrivalWrap').hidden||!prx.includes('variable_arrival_invoke:'))return null;
+ if(!hardware)return null;
+ const inlet=$('inletOn').checked;
+ if(!$('downstreamOn').checked)return {inlet,preserveOff:true};
+ ensure($('arrival').value,'Choose a Sensor 2 source or turn Sensor 2 off.');
+ if(!prx.includes('variable_arrival_invoke:'))return {inlet};
  const value=$('arrival').value;
  const pin=value==='new-pin'?$('arrivalPin').value.trim():'';
  ensure(value!=='new-pin'||validArrivalPin(pin),'Enter a valid downstream sensor pin.');
- return {pin,advance:value?Number($('arrivalAdvance').value):0,invoke:value.startsWith('gcode_macro ')&&$('arrivalInvoke').checked}
+ return {inlet,pin,advance:value?Number($('arrivalAdvance').value):0,invoke:value.startsWith('gcode_macro ')&&$('arrivalInvoke').checked}
 }
 async function restartAfterSave(allowed){
  const deferred='Saved only. Restart Klipper manually after the job when idle.';

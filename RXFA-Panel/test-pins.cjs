@@ -143,7 +143,18 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert(run("migrateStock(linkSwitch(rxPins(parseConfig(previousRX,{load_speed:64}).text,p).text,'material_0')).includes('variable_rxfa_controls: 1')"));
  assert.throws(()=>run("makePlan(samplePrinter,null,p,'material_0',entryKey)"));
  assert(run("makePlan(samplePrinter,null,p,'material_0','filament_switch_sensor after_gears').out.includes('variable_arrival_check: '+String.fromCharCode(39)+'filament_switch_sensor after_gears')"));
+ const disabledInlet=run("inletMode(templateRX,false)");
+ assert(disabledInlet.includes('variable_rxfa_inlet_off: 1'));
+ assert.equal(run('inletMode(inletMode(templateRX,false),true)'),src);
+ assert.equal(run("inletMode(inletMode(linkSwitch(templateRX,'material_0'),false),true)"),run("linkSwitch(templateRX,'material_0')"));
  const downstream=run("makePlan(samplePrinter,null,p,'material_0','',{},{pin:'^EBB36:PA7',advance:12,invoke:false}).out");
+ env.downstream=downstream;
+ const bothOff=run("makePlan(samplePrinter,downstream,p,'material_0',null,null,{inlet:false,preserveOff:true}).out");
+ assert(bothOff.includes("variable_arrival_check: ''"));
+ assert(bothOff.includes('variable_rxfa_inlet_off: 1'));
+ assert(bothOff.includes('switch_pin: ^EBB36:PA7'));
+ env.bothOff=bothOff;
+ assert.equal(run("makePlan(samplePrinter,bothOff,p,'material_0','filament_switch_sensor rxfa_nozzle',null,{inlet:true,pin:'^EBB36:PA7',advance:12,invoke:false}).out"),downstream);
  assert(downstream.includes('[filament_switch_sensor rxfa_nozzle]'));
  assert(downstream.includes("variable_arrival_check: 'filament_switch_sensor rxfa_nozzle'"));
  assert(downstream.includes('variable_arrival_advance: 12'));
@@ -194,6 +205,15 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
   assert.equal(files['printer.cfg'],after.replace('[printer]',section+'[printer]'));
   assert.equal(files['RXFA.cfg'],plan.out);
   assert.equal(run('makePlan(reusePlan.text,reused,rxPins(reused).pins).update'),false);
+  conf['filament_switch_sensor other']={switch_pin:'^EBB36:PD3'};
+  await els.configureRX.onclick();
+  assert(!els.reuseTool.disabled);
+  els.reuseTool.value='other';els.reuseTool.onchange();
+  assert.equal(run('pinDraft.tool'),'^EBB36:PD3');
+  assert(run("makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch).out.includes(\"printer['filament_switch_sensor other']\")"));
+  els.inletOn.checked=false;els.inletOn.onchange();
+  assert.equal(run('arrivalOptions().inlet'),false);
+  delete conf['filament_switch_sensor other'];
   delete conf[key];
  }
  console.log('PASS existing material_0 and named switch, runout preservation, stale wiring and collisions');
