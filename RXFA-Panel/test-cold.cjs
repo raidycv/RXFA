@@ -38,5 +38,9 @@ env.setTimeout=fn=>{fn();return 0};
  run("demo();data.hot=true;simulate('retry')");assert(run('data.a===6&&!data.grip'));
  const branch=src.split('and s.hot_load|int != 1 %}')[1].split('{% elif')[0];
  assert(branch.includes('FEEDER_SERVO_RELEASE')&&branch.includes('ENABLE=0')&&branch.includes('VALUE=6')&&!/G1 |M10[49]|_AUTOLOADER_PURGE|DURATION=1/.test(branch));
+ const retract=src.split('[gcode_macro _RXFA_START_RETRACT]')[1].split('[gcode_macro AUTOLOADER_ABORT]')[0];
+ assert(!/\bG[01]\s+E|SET_HEATER_TEMPERATURE|M10[49]|GCODE_AXIS/.test(retract));
+ assert(retract.includes('not entry.filament_detected')&&retract.includes('s.travel >=')&&retract.includes('MOVE={-n}')&&retract.includes('not s.clamped'));
+ assert(src.split('[gcode_macro AUTOLOADER_ABORT]')[1].split('\n[')[0].includes('_RXFA_RETRACT_TICK DURATION=0'));
  console.log('PASS hot load switch, staging, heated retry, explicit finish gates, macro branch and legacy migration');
 })().catch(e=>{console.error(e);process.exitCode=1})

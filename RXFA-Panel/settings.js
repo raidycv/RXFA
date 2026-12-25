@@ -106,7 +106,7 @@ function updateSet(){
  for(const label of Array.from($('fields').children||[]))label.classList.toggle('edited',draft[label.field]!==original[label.field]);
  $('hotToggle').disabled=busy||lock;$('hotToggle').setAttribute('aria-checked',String(on));
  put('hotToggle',on?'ON':'OFF');
- put('modeHelp',on?'Hand off and purge when hot. Heat the nozzle separately.':'Stop at the toolhead sensor and release, even when hot. Heat and select Finish load later.');
+ put('modeHelp',on?'Hand off and purge when hot. Heat the nozzle separately.':'Stop at the toolhead sensor and release, even when hot. With 0.7.1 macros, Unload can retract staged filament without heating. Heat and select Finish load to extrude.');
  const v=draft,err=check(v,cap),edits=describe();
  const n=x=>Number(x.toFixed(3));
  put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Feeder retract '+n(v.unload_distance+v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Handoff'&&!on?'These settings apply when you manually finish a staged load.':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');

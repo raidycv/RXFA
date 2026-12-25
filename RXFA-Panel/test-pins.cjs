@@ -130,6 +130,14 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert.equal(restarts,1);
  active=true;await run('restartAfterSave(true)');active=false;await run('restartAfterSave(false)');assert.equal(restarts,1);
  assert.equal(run("migrateStock(previousRX)"),src);
+ assert.equal(run("migrateStock(previous70)"),src);
+ assert.equal(run("migrateStock(previous70+'# custom')"),run("previous70+'# custom'"));
+ assert(run("migrateStock(linkSwitch(rxPins(parseConfig(previous70,{hot_load:0,load_speed:64}).text,p).text,'material_0')).includes('variable_rxfa_cold_unload: 1')"));
+ const oldArrival=run('previous70').replace("variable_arrival_check: ''","variable_arrival_check: 'filament_switch_sensor second'");
+ env.oldArrival=oldArrival;
+ assert(run("migrateStock(oldArrival).includes('variable_rxfa_cold_unload: 1')"));
+ assert(run('migrateStock(oldArrival)').includes("variable_arrival_check: 'filament_switch_sensor second'"));
+
  assert.equal(run("migrateStock(previousRX+'# custom')"),run("previousRX+'# custom'"));
  assert(run("migrateStock(linkSwitch(rxPins(parseConfig(previousRX,{load_speed:64}).text,p).text,'material_0')).includes('variable_rxfa_controls: 1')"));
  assert.throws(()=>run("makePlan(samplePrinter,null,p,'material_0',entryKey)"));

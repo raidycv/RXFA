@@ -9,7 +9,7 @@ function drawMotion(d){
  const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
  const gripping=!!d&&engaged&&!printing;
  const turning=!!(gripping&&(phase===1||phase===2||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
- const head=!!(d?.tool&&((printing&&!paused)||[1,2].includes(phase)));
+ const head=!!(d?.tool&&((printing&&!paused)||([1,2].includes(phase)&&!d.stats?.cold_retract&&!d.feederRetracting)));
  const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
  rotate('hotUpper',head,sign>0);rotate('hotLower',head,sign<0);
@@ -31,7 +31,7 @@ function drawMotion(d){
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
  $('quickFeed').disabled=$('quickBack').disabled=$('quickMM').disabled=!canJog(d);
  put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Requires RXFA 0.7 macros':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
- $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,6].includes(phase)
+ $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase)
 }
 async function sendMotion(script,intent){
  motionIntent=intent;motionStart=Date.now();let active=true,reading=false;
@@ -64,10 +64,10 @@ async function quickMove(sign){
 }
 $('quickFeed').onclick=()=>quickMove(1);
 $('quickBack').onclick=()=>quickMove(-1);
-function openHeat(){
+function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
  $('heatTarget').value=Math.round(data.target);put('heatError','');
- put('heatInfo',(live?location.host:'Demo')+' · Set 0 to switch off.');$('heatBox').showModal()
+ put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
 $('nozzle').onclick=e=>{if(e.target!==$('demoHeat'))openHeat()};
 $('heatCancel').onclick=()=>$('heatBox').close();
@@ -82,7 +82,7 @@ async function setTarget(value){
    const cfg=await request('/printer/objects/query?configfile=settings');
    max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
    const d=await read();
-   if(document.hidden||!$('heatBox').open||!d.ready||d.running||d.service||![0,3,6].includes(d.a))throw Error('Printer state changed.')
+   if(document.hidden||!$('heatBox').open||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
   }
   if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
   if(live)await request('/printer/gcode/script',{script:'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});

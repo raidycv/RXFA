@@ -157,7 +157,9 @@ function pinGuard(conf,p,existing,sensor='',output=templateRX){
   if(planned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
    const newCommand=['rxfa_load_filament','rxfa_jog','_rxfa_jog_step','_rxfa_verify_second'].some(k=>name==='gcode_macro '+k);
    const upgrading=Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_controls==null);
-   ensure(existing&&loaded&&!(newCommand&&upgrading),'Conflicting Klipper section ['+section+']. Resolve it first.');continue
+   const newCold=['gcode_macro _rxfa_start_retract','delayed_gcode _rxfa_retract_tick'].includes(name);
+   const coldUpgrade=Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_cold_unload==null);
+   ensure(existing&&loaded&&!(newCommand&&upgrading)&&!(newCold&&coldUpgrade),'Conflicting Klipper section ['+section+']. Resolve it first.');continue
   }
   for(const [k,v] of Object.entries(options)){
    if(sensor&&section===switchPrefix+sensor&&k==='switch_pin')continue;
@@ -188,18 +190,20 @@ async function getExisting(){
  return {main,rx}
 }
 // Upgrade only if we can reproduce the whole file from the previous release.
-const previousRX=__V067__;
+const previousRX=__V067__, previous70=__V070__;
 function migrateStock(rx){
- if(!rx||rx.includes('variable_rxfa_controls:'))return rx;
+ if(!rx||rx.includes('variable_rxfa_cold_unload:'))return rx;
+ const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
   const old=parseConfig(template);
   const changes=Object.fromEntries(Object.entries(v).filter(([k,x])=>old.v[k]!==x));
   if(start!==old.start)changes.initial_angle=start;
   let out=rxPins(parseConfig(template,changes).text,pins).text;
+  out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
   return sensor?linkSwitch(out,sensor):out
  }
- return reproduce(previousRX)===rx?reproduce(templateRX):rx
+ return [previousRX,previous70].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
 }
 function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null){
  const plan=includePlan(main),src=migrateStock(rx)??templateRX;
@@ -215,7 +219,7 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null){
  }
  const pinChanges=rxPins(src).pins;
  const changes=Object.keys(p).filter(k=>p[k]!==pinChanges[k]).map(k=>wiringMap[k][0]+'  '+pinChanges[k]+' → '+p[k]);
- if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.7.0 · RXFA_LOAD_FILAMENT replaces Long_LOAD_FILAMENT');
+ if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.7.1 · feeder-only unload');
  if(arrival)changes.unshift('Before purge · '+arrival);
  if(sensor)changes.unshift('Reuse '+sensor+' · '+p.tool+' · keep existing runout settings');
  return {...plan,main,rx,out,sensor,p:{...p},changes,update:out!==rx}

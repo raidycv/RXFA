@@ -1,6 +1,6 @@
-# RXFA Control Panel · v0.7.0 beta
+# RXFA Control Panel · v0.7.1 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.0.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.1.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 [Board and socket presets](BOARDS.md) · [Pin setup](PINS.md) · [Reuse an existing filament switch](PINS.md#reuse-a-toolhead-switch)
 
@@ -36,9 +36,9 @@ The installer links the RX logo into installed themes and includes the menu in `
 
 ### Upgrading the macros
 
-Updating the panel alone leaves printer files untouched. In **Pin setup → Read printer**, review the upgrade for a matching stock 0.6.7 configuration. Verify wiring before installing. Custom configurations require a manual comparison with [the template](examples/RXFA.cfg). Update calls to `Long_LOAD_FILAMENT` in your own macros to `RXFA_LOAD_FILAMENT`. Existing `LOAD_FILAMENT` and `UNLOAD_FILAMENT` buttons are independent.
+Updating the panel alone leaves printer files untouched. In **Pin setup → Read printer**, review the upgrade for a matching stock 0.6.7 or 0.7.0 configuration. Verify wiring before installing. Custom configurations require a manual comparison with [the template](examples/RXFA.cfg). Update calls to `Long_LOAD_FILAMENT` in your own macros to `RXFA_LOAD_FILAMENT`. Existing `LOAD_FILAMENT` and `UNLOAD_FILAMENT` buttons are independent.
 
-- Click nozzle temperature for a target or Off. The panel reads the configured extruder limit. Extruder moves require both Klipper permission and at least 170 °C. Set the correct temperature for your material.
+- Click nozzle temperature for a target or Off. The panel reads the configured extruder limit. Extruder moves require both Klipper permission and at least 170 °C. Cold staging and feeder-only retraction do not move the extruder. Set the correct temperature for your material.
 - Manual Feed and Retract require an idle printer, extrusion temperature, entry occupied and a clear toolhead. Web distances are 10, 20, 50 and 100 mm. KlipperScreen adds 5 mm. The feeder checks the switches between 1 mm moves and uses the toolhead endstop on forward travel. Sensor latency can allow some extra travel.
 - In Pin setup, select a separate configured filament switch or a macro exposing `variable_confirmed`. After handoff RXFA checks for filament or a numeric `confirmed` value of 1 before purge. Your macro must maintain and reset that value. RXFA reads it without executing the macro. Off uses only the primary switch.
 - The animation illustrates motion using cycle state, grip commands or switch feedback, and print status. It does not measure rotation.
@@ -126,7 +126,7 @@ Open **web/index.html** in a browser to use the offline demo. Select Load filame
 In Settings, turn **Hot load** off, save, then try Load filament in the demo. The feeder releases at the toolhead switch. Select Simulate heat and Finish load to complete the cycle. On a real printer, save while idle and wait for Klipper to restart before inserting filament. Verify the running mode on the panel. Click Nozzle temperature to set a target.
 
 - **ON** is the original default. RXFA holds the grip while waiting for extrusion permission, up to the configured timeout. When permitted it hands off and purges.
-- **OFF** releases even when already hot. State 6 means staged, with no automatic heating, extrusion or purge. After heating, use Finish load with both sensors detecting filament. Abort clears the pending state without retracting. Complete loading before printing. Include _AUTOLOADER_CHECK_RESUME at the start of your RESUME macro. Staging state is lost on restart.
+- **OFF** releases even when already hot. State 6 means staged, with no automatic heating, extrusion or purge. After heating, use Finish load with both sensors detecting filament. Select Unload while staged and idle to retract with the feeder alone, without heating, using the 0.7.1 macros. If the primary toolhead sensor is clear and entry occupied, idle unloading also uses the feeder alone. The feeder stops when the entry clears or the configured unload distance is reached. Fully loaded or uncertain filament still requires heat. Abort clears the pending state without retracting. Complete loading before printing. Include _AUTOLOADER_CHECK_RESUME at the start of your RESUME macro. Staging state is lost on restart.
 - Verify that the sensor trips before the filament hits the gears. Test at low feed speed first. Cold staging requires a working toolhead endstop.
 
 ## Controls
@@ -134,12 +134,12 @@ In Settings, turn **Hot load** off, save, then try Load filament in the demo. Th
 | Button | Existing macro | Conditions |
 |---|---|---|
 | Load | RXFA_LOAD_FILAMENT | Idle, entry occupied, toolhead empty |
-| Unload | RXFA_UNLOAD_FILAMENT (older RXFA configs use UNLOAD_FILAMENT) | Idle or failed, filament detected, extrusion permitted |
+| Unload | RXFA_UNLOAD_FILAMENT (older RXFA configs use UNLOAD_FILAMENT) | Idle feeder-only retract for staged/clear toolhead, otherwise idle or paused with extrusion permitted |
 | Retry | A_RELOAD | Failed load, filament at entry |
 | Finish load | FINISH_FILAMENT_LOAD | Waiting, hot, toolhead occupied |
 | Abort cycle | AUTOLOADER_ABORT | Active or failed cycle |
 
-An active print locks normal controls. Load and Unload send immediately after checking fresh status. Pausing permits unloading only. Controls lock during submission and on failed reads. Klipper may reject a command even if the HTTP request succeeds. Check the console and sensors. If a request times out, verify actual printer state before retrying. Disconnect only stops monitoring. Abort cannot interrupt a running move. Use your printer's emergency stop for immediate intervention.
+An active print locks normal controls. Load and Unload send immediately after checking fresh status. Pausing permits unloading only. If heating is required, selecting Unload opens the nozzle temperature dialog. Press Unload again after heating. Controls lock during submission and on failed reads. Klipper may reject a command even if the HTTP request succeeds. Check the console and sensors. If a request times out, verify actual printer state before retrying. Disconnect only stops monitoring. Abort cannot interrupt a running move. Use your printer's emergency stop for immediate intervention.
 
 If the page shows HTTP 401 or 403, check existing authentication. A 404 or HTML response usually means the API is not proxied at this address. If objects are unavailable, check Klipper readiness, macro names and both filament switches. The panel does not store API keys.
 
