@@ -1,3 +1,28 @@
+let strandX=null, strandFrame=null, strandGoal=24, strandSpeed=100, strandLast=0, strandFlow=false;
+function paintStrand(){
+ for(const id of ['strand','flow']){
+  $(id).setAttribute('x2',strandX);
+  $(id).style.opacity=strandX>24&&(id==='strand'||strandFlow)?1:0
+ }
+}
+function advanceStrand(now){
+ strandFrame=null;
+ const step=strandSpeed*Math.min(.08,Math.max(0,(now-strandLast)/1000));
+ strandLast=now;
+ strandX+=Math.sign(strandGoal-strandX)*Math.min(step,Math.abs(strandGoal-strandX));
+ paintStrand();
+ if(strandX!==strandGoal)strandFrame=requestAnimationFrame(advanceStrand)
+}
+function moveStrand(goal,speed,flow,reset){
+ strandGoal=goal;strandSpeed=speed;strandFlow=flow;
+ if(reset||strandX===null||typeof requestAnimationFrame!=='function'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  if(strandFrame!==null)cancelAnimationFrame(strandFrame);
+  strandFrame=null;strandX=reset?null:goal;
+  if(reset){$('strand').style.opacity=$('flow').style.opacity=0;return}
+ }
+ paintStrand();
+ if(strandFrame===null&&strandX!==goal){strandLast=performance.now();strandFrame=requestAnimationFrame(advanceStrand)}
+}
 let jogDirection=0, motionIntent='', motionStart=0;
 function canJog(d){
  return !!(d&&!pending&&!busy&&!writing&&!motorBusy&&d.entry&&!d.tool&&d.enabled&&d.hot&&
@@ -16,18 +41,17 @@ function drawMotion(d){
  $('roller').classList.toggle('closed',gripping);
  if(d&&d.grip==null)put('grip',gripping?'Grip commanded':'No switch');
  const movingLine=turning||head;
- let tip=d?.tip??(d?.tool?629:d?.entry?180:24);
- if(live&&d?.entry&&!d.tool&&turning){
-  if(!motionStart)motionStart=Date.now();
-  const elapsed=(Date.now()-motionStart)/1000;
-  tip=sign>0?Math.min(570,230+elapsed*55):Math.max(130,555-elapsed*55)
+ const retract=phase===2||motionIntent==='unload';
+ let tip=d?.tip??(d?.tool?630:d?.stats?.parked?555:d?.entry?180:24);
+ let speed=live?185:320;
+ if(live&&retract){
+  const mm=d?.stats?.unload_distance||d?.limit||540;
+  speed=Math.max(25,Math.min(220,450*(d?.stats?.cold_retract?20:d?.stats?.unload_speed||80)/mm));
+  tip=d?.tool?Math.min(strandX??630,578):d?.entry?(d?.stats?.park_only?555:120):24
+ }else if(live&&turning&&d?.entry&&!d.tool){
+  tip=sign>0?570:125;speed=450*(d.speed||80)/(d.limit||620)
  }
- if(!turning)motionStart=0;
- if(d?.tool)tip=630;
- for(const id of ['strand','flow']){
-  $(id).setAttribute('x2',tip);
-  $(id).style.opacity=(d?.entry||d?.tool)&&(id==='strand'||movingLine)?1:0
- }
+ if(d||!pending)moveStrand(tip,speed,movingLine,!d);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
  $('quickFeed').disabled=$('quickBack').disabled=$('quickMM').disabled=!canJog(d);
  put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Requires RXFA 0.7 macros':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
@@ -71,25 +95,27 @@ function openHeat(reason=''){
 }
 $('nozzle').onclick=e=>{if(e.target!==$('demoHeat'))openHeat()};
 $('heatCancel').onclick=()=>$('heatBox').close();
-async function setTarget(value,finish=false){
+async function setTarget(value,finish=false,inline=false){
  if(pending||!data||$('setHeat').disabled)return;
  const target=Number(value);
- if(!String(value).trim()||!Number.isInteger(target)||target<0)return put('heatError','Enter a whole number of degrees.');
+ if(!String(value).trim()||!Number.isInteger(target)||target<0)return put(inline?'routeResult':'heatError','Enter a whole number of degrees.');
  pending=true;session++;polling=false;
  try{
   let max=300;
+  const mm=Number($('routePurge').value);
+  if(inline&&(!routeReady(data)||!$('routePurge').value||!Number.isFinite(mm)||mm<0||mm>50))throw Error('Use 0–50 mm purge.');
   if(live){
    const cfg=await request('/printer/objects/query?configfile=settings');
    max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
    const d=await read();
    if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<170))throw Error('Stage filament and select a valid hot target.');
-   if(document.hidden||!$('heatBox').open||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
+   if(document.hidden||(!inline&&!$('heatBox').open)||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
   }
   if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
-  if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target:(data.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
+  if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target+(inline?' PURGE='+mm:''):(data.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
   else data.target=target;
   $('heatBox').close()
- }catch(e){put('heatError',e.message)}
+ }catch(e){put(inline?'routeResult':'heatError',e.message)}
  finally{pending=false;render();if(live)poll()}
 }
 $('heatSet').onclick=()=>setTarget($('heatTarget').value);
@@ -127,7 +153,7 @@ async function restartAfterSave(allowed){
  }catch{return 'Saved. Restart not confirmed. Check Klipper status before retrying.'}
 }
 
-const cycleKeys=['load_hook','unload_hook','cut_hook'];
+const cycleKeys=['load_hook','unload_hook','cut_hook','park_hook'];
 function setupCycles(){
  const box=$('cycleSettings');
  box.hidden=!hardware||!prx.includes('variable_load_hook:');
@@ -135,9 +161,12 @@ function setupCycles(){
  const names=Object.keys(hardware.conf).filter(k=>/^gcode_macro [a-z][a-z0-9_]*$/i.test(k)).map(k=>k.slice(12).toUpperCase()).filter(n=>!/^(RXFA|AUTOLOADER|FEEDER_|FINISH_FILAMENT_LOAD|A_RELOAD)/.test(n)).sort();
  for(const key of cycleKeys){
   const saved=prx.match(new RegExp("^variable_"+key+": '([^']*)'","m"))?.[1]||'';
-  presetOptions($(key),[['',key==='cut_hook'?'Off':'Built-in'],...names.map(n=>[n,n]),...(saved&&!names.includes(saved)?[[saved,'Missing · '+saved]]:[])]);
+  presetOptions($(key),[['',['park_hook','cut_hook'].includes(key)?'Off':'Built-in'],...names.map(n=>[n,n]),...(saved&&!names.includes(saved)?[[saved,'Missing · '+saved]]:[])]);
   $(key).value=saved
  }
+ $('insertOn').checked=prx.includes('variable_auto_insert: 1');
+ $('insertPrepare').checked=prx.includes('variable_auto_prepare: 1');
+ $('insertSec').value=prx.match(/^variable_insert_delay: ([0-9.]+)/m)?.[1]||2;
  const delay=Number(prx.match(/^variable_cool_seconds: (\d+)/m)?.[1]??120);
  $('coolOn').checked=delay>0;$('coolDelay').value=delay||120;
  box.onchange=()=>{$('ack').checked=false;previewPins()}
@@ -145,6 +174,10 @@ function setupCycles(){
 function cycleOptions(){
  if(!hardware||$('cycleSettings').hidden)return null;
  const opts={cool_seconds:$('coolOn').checked?Number($('coolDelay').value):0};
+ if(prx.includes('variable_destinations:')){
+  opts.auto_insert=+$('insertOn').checked;opts.insert_delay=Number($('insertSec').value);opts.auto_prepare=+$('insertPrepare').checked;
+  ensure(Number.isFinite(opts.insert_delay)&&opts.insert_delay>=0.1&&opts.insert_delay<=60,'Use an insertion delay of 0.1–60 s.')
+ }
  if($('coolOn').checked)ensure(Number.isInteger(opts.cool_seconds)&&opts.cool_seconds>=10&&opts.cool_seconds<=3600,'Use 10–3600 seconds.');
  for(const key of cycleKeys){
   const n=$(key).value;
@@ -153,7 +186,7 @@ function cycleOptions(){
  }
  return opts
 }
-for(const [name,temp] of Object.entries({TPU:220,PLA:210,PETG:240,ABS:250,ASA:255})){
+for(const [name,temp] of Object.entries({TPU:220,PLA:210,PETG:240,ABS:250,ASA:255,PA:260})){
  const b=document.createElement('button');b.textContent=name+' '+temp+'°';b.onclick=()=>{$('heatTarget').value=temp};$('profiles').append(b)
 }
 $('stageHeat').onclick=()=>openHeat('Choose a profile and verify the target for your filament.');

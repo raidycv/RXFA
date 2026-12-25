@@ -1,0 +1,17 @@
+<section class="routePanel" id="routePanel">
+<div class="routeLine" id="routeLine">
+<button id="destUnload"><small>Loader</small>Unload<em id="unloadHeat">Check</em></button>
+<button id="destPark"><small>Tube</small>Park<em>Cold</em></button>
+<button id="destPrepare"><small>Sensor 2</small>Prepare<em>Cold</em></button>
+<button id="destGrip"><small>Extruder</small>Load<em id="gripHeat">Handoff</em></button>
+<button id="destHot"><small>Nozzle</small>Load hot<em id="heatLabel">Heat</em></button>
+</div>
+<p id="routeNote" role="status"></p>
+<div class="routeFields"><label>Nozzle °C<input id="routeTemp" type="number" min="170" step="1" value="220"></label>
+<label>Purge mm<input id="routePurge" type="number" min="0" max="50" step="1" value="20"></label>
+<div id="routeProfiles"></div></div>
+<div class="routeFields"><label><input id="routeCool" type="checkbox"> Cooldown after load/unload</label><label>Delay (s)<input type="number" id="routeDelay" value="120" min="10" max="3600"></label>
+<label>After print<select id="routeEnd"><option value="0">Nothing</option><option value="1">Park</option><option value="2">Unload</option></select></label>
+<button id="applyRoute">Apply</button></div>
+<small id="routeResult">After-print actions require RXFA_PRINT_END in your print-end macro.</small>
+</section>

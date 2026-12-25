@@ -190,9 +190,9 @@ async function getExisting(){
  return {main,rx}
 }
 // Upgrade only if we can reproduce the whole file from the previous release.
-const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__;
+const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__;
 function migrateStock(rx){
- if(!rx||rx.includes('variable_load_hook:'))return rx;
+ if(!rx||rx.includes('variable_destinations:'))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -201,9 +201,12 @@ function migrateStock(rx){
   if(start!==old.start)changes.initial_angle=start;
   let out=rxPins(parseConfig(template,changes).text,pins).text;
   out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
+  for(const line of rx.match(/^variable_(?:load_hook|unload_hook|cut_hook|cool_seconds): .*$/gm)||[]){
+   out=out.replace(new RegExp('^'+line.split(':')[0]+': .*$','m'),()=>line)
+  }
   return sensor?linkSwitch(out,sensor):out
  }
- return [previousRX,previous70,previous71,previous72,previous73].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
+ return [previousRX,previous70,previous71,previous72,previous73,previous80].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
 }
 function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null){
  const plan=includePlan(main),src=migrateStock(rx)??templateRX;
@@ -221,12 +224,12 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=n
  const changes=Object.keys(p).filter(k=>p[k]!==pinChanges[k]).map(k=>wiringMap[k][0]+'  '+pinChanges[k]+' → '+p[k]);
  if(options)for(const [key,value] of Object.entries(options)){
   const pattern=new RegExp('^variable_'+key+': .*$', 'm');
-  const line='variable_'+key+': '+(key==='cool_seconds'?value:"'"+value+"'");
+  const line='variable_'+key+': '+(typeof value==='number'?value:"'"+value+"'");
   ensure(pattern.test(out),'Upgrade the RXFA macros before changing cycle settings.');
   if(out.match(pattern)[0]!==line)changes.push(line);
   out=out.replace(pattern,line)
  }
- if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.8.0-dev · macro hooks, staged heating and cooldown');
+ if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.8.1-dev · macro hooks, staged heating and cooldown');
  if(arrival)changes.unshift('Before purge · '+arrival);
  if(sensor)changes.unshift('Reuse '+sensor+' · '+p.tool+' · keep existing runout settings');
  return {...plan,main,rx,out,sensor,p:{...p},changes,update:out!==rx}

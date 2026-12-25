@@ -19,3 +19,13 @@ assert(!run("allowed({...data,running:true},'unload')"));
 assert(!run("allowed({...data,paused:true},'unload')"));
 assert(!run("allowed({...data,stats:{ptfe_mm:200}},'unload')"));
 console.log('PASS measured staging, macro selection, migration and active print gates')
+assert.equal(run('migrateStock(previous80)'),run('templateRX'));
+run("data={...data,stats:{destinations:1,prepare_only:1,gripped_tip:0},a:6,permitted:false}");
+assert(run('routeAllows(data,1)&&routeAllows(data,4)&&!routeAllows(data,3)'));
+assert(run('routeAllows({...data,permitted:true},3)'));
+assert(!run('routeAllows({...data,stats:{...data.stats,gripped_tip:1}},1)'));
+for(let i=0;i<5;i++){
+ env.i=i;
+ for(const x of [{running:true},{paused:true},{sd:true},{stats:{}},{service:true}]){env.x=x;assert(!run('routeAllows({...data,...x},i)'))}
+}
+console.log('PASS five destinations, cold handoff permission, print lock and 0.8.0 migration')
