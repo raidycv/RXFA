@@ -19,7 +19,7 @@ function routeDraw(d){
  put('gripHeat',here===3?'In gears':d?.permitted?'Handoff':'Heat first');
  put('unloadHeat',feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');
  put('heatLabel','Heat · '+$('routeTemp').value+'°');
- put('routeNote',!supported?'Requires RXFA 0.8.1 macros.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
+ put('routeNote',!supported?'Destination macros unavailable · Settings → Macros & pins → upgrade RXFA.cfg.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
  $('applyRoute').disabled=pending||!routeReady(d)||d.a!==0;
  if(!supported)return;
  const key=[s.cool_seconds,s.after_job].join('/');

@@ -9,7 +9,7 @@ SOURCE = Path(__file__).resolve().parent
 BLOCK = '# RXFA menu (managed)\n[include rxfa-screen.conf]\n# End RXFA menu\n'
 
 def configure(root, config, remove=False):
-    if not config.parent.is_dir() or not (root/'styles').is_dir():
+    if not config.parent.is_dir() or not (root/'styles').is_dir() or not (root/'panels').is_dir():
         raise SystemExit('Check --root and --config paths.')
     if config.is_symlink():
         raise SystemExit('Use --config with the real path to your configuration.')
@@ -18,9 +18,12 @@ def configure(root, config, remove=False):
     if old.count(BLOCK)>1 or 'rxfa-screen.conf' in clean or ' rxfa]' in clean.lower():
         raise SystemExit('Review existing RXFA menu entries first.')
     macros=config.parent/'RXFA.cfg'
-    if not remove and (not macros.exists() or '[gcode_macro RXFA_JOG]' not in macros.read_text()):
-        print('WARNING: Upgrade RXFA.cfg using Pin setup and restart Klipper while idle before using Feed or Retract.')
-    files = [(config.parent/'rxfa-screen.conf',SOURCE/'rxfa-screen.conf')]
+    if not remove:
+        content = macros.read_text() if macros.exists() else ''
+        missing = [name for name in ('_AUTOLOADER','RXFA_LOAD_FILAMENT','RXFA_UNLOAD_FILAMENT','AUTOLOADER_ABORT','RXFA_JOG') if '[gcode_macro '+name+']' not in content]
+        if missing:
+            print('WARNING: Missing '+', '.join(missing)+' in RXFA.cfg. Upgrade using Macros & pins while idle.')
+    files = [(config.parent/'rxfa-screen.conf',SOURCE/'rxfa-screen.conf'), (root/'panels/rxfa.py',SOURCE/'rxfa_ks_panel.py')]
     images = sorted(p for p in (root/'styles').glob('*/images') if p.is_dir())
     if not images and not remove:
         raise SystemExit('No KlipperScreen icon directories found.')

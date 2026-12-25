@@ -28,12 +28,38 @@ function canJog(d){
  return !!(d&&!pending&&!busy&&!writing&&!motorBusy&&d.entry&&!d.tool&&d.enabled&&d.hot&&
    (live?d.stats?.rxfa_controls===1&&idle(d):!d.running&&!d.service&&!d.a))
 }
+// Each observed firmware retry gets one reverse/forward pair. Never infer retries
+// from the configured limit, and stop immediately on arrival or abort.
+function retryAnimation(state,d,now){
+ if(!d||d.a!==4||d.tool||d.running||d.paused){
+  return {seen:d?.retries||0,queue:0,leg:0,end:0};
+ }
+ const count=Math.max(0,d.retries||0);
+ let r={...state};
+ if(count<r.seen)r={seen:0,queue:0,leg:0,end:0};
+ r.queue+=Math.max(0,count-r.seen);r.seen=count;
+ const s=d.stats||{},speed=Math.max(1,s.retry_speed||20);
+ const back=Math.max(350,Math.min(2500,1000*(s.retry_retract||10)/speed));
+ const forward=Math.max(350,Math.min(3500,1000*(s.retry_advance||30)/speed));
+ if(r.leg&&now>=r.end){
+  if(r.leg===-1){r.leg=1;r.end=now+forward}
+  else {r.leg=0;r.end=0}
+ }
+ if(!r.leg&&r.queue){r.queue--;r.leg=-1;r.end=now+back}
+ return r;
+}
+let retryVisual={seen:0,queue:0,leg:0,end:0},retryTimer=null;
 function drawMotion(d){
+ if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null}
+ retryVisual=retryAnimation(retryVisual,d,Date.now());
+ const retryLeg=retryVisual.leg;
+ if(retryLeg&&live)retryTimer=setTimeout(()=>{retryTimer=null;render()},Math.max(20,retryVisual.end-Date.now()));
+
  const phase=d?.a,printing=!!d?.running,paused=!!d?.paused||d?.print==='paused';
- const sign=phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1;
+ const sign=retryLeg||(phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1);
  const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
  const gripping=!!d&&engaged&&!printing;
- const turning=!!(gripping&&(phase===1||phase===2||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
+ const turning=!!(gripping&&(phase===1||phase===2||retryLeg||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
  const head=!!(d?.tool&&((printing&&!paused)||([1,2].includes(phase)&&!d.stats?.cold_retract&&!d.feederRetracting)));
  const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
@@ -51,10 +77,15 @@ function drawMotion(d){
  }else if(live&&turning&&d?.entry&&!d.tool){
   tip=sign>0?570:125;speed=450*(d.speed||80)/(d.limit||620)
  }
+ if(retryLeg){
+  const span=Math.max(35,Math.min(140,450*(d.stats?.retry_retract||10)/(d.limit||620)));
+  tip=retryLeg<0?570-span:570;
+  speed=Math.max(20,Math.abs((strandX??570)-tip)/Math.max(.1,(retryVisual.end-Date.now())/1000));
+ }else if(phase===4&&!d.tool)tip=570;
  if(d||!pending)moveStrand(tip,speed,movingLine,!d);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
  $('quickFeed').disabled=$('quickBack').disabled=$('quickMM').disabled=!canJog(d);
- put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Requires RXFA 0.7 macros':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
+ put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Missing RXFA_JOG support · Settings → Macros & pins → upgrade RXFA.cfg':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
  $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase)
 }
 async function sendMotion(script,intent){

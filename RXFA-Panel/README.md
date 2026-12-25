@@ -7,7 +7,7 @@
 - If you cut at print end, select **Already cut · skip cutter** before unloading. Only use feeder-only pre-cut mode if the filament is also free of the gears.
 - Cooldown defaults to 120 seconds after completed cycles. Disable it or change the delay from 10 to 3600 seconds. The timer checks idle status and heater target every second. Run `RXFA_KEEP_HOT` before external preheat commands, particularly when requesting the same target. This cancels any pending automatic finish too.
 - Without a toolhead sensor, use **No toolhead sensor** in Pin setup for a new, separate staging-only configuration. Specify six feeder pins and conservative measured tip travel. Export and review RXFA.cfg, include it once and restart when idle. Verify a clear path every time. Only Load and Abort are supported. Do not install the standard screen menu with this variant.
-- Re-run the Mainsail installer after updating to activate the sidebar script. KlipperScreen uses a single menu with direct distance buttons. Its theme controls button sizes.
+- Re-run the Mainsail installer after updating to activate the sidebar script. KlipperScreen has a dedicated touch panel with green Load, orange Unload, red Abort, and two compact rows of signed travel buttons. Controls check live printer state and installed macros.
 
 
 [Download stable 0.7.3 ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
@@ -40,9 +40,9 @@ Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verif
 
 #### Optional KlipperScreen menu
 
-Run `python3 ~/RXFA/RXFA-Panel/screen.py install` and restart KlipperScreen. To remove the menu, replace `install` with `remove`. Use the 0.7 panel macros first.
+Run `python3 ~/RXFA/RXFA-Panel/screen.py install` and restart KlipperScreen. To remove the menu, replace `install` with `remove`. Install or upgrade the current RXFA.cfg first; see **Macros & pins** in web Settings. The panel names any missing macros.
 
-The installer links the RX logo into installed themes and includes the menu in `~/printer_data/config/KlipperScreen.conf`. Use `--root` and `--config` for custom KlipperScreen paths. Remove this menu before deleting the checkout.
+The installer links the RX logo into installed themes, links the custom panel as `panels/rxfa.py`, and includes the menu in `~/printer_data/config/KlipperScreen.conf`. Use `--root` and `--config` for custom KlipperScreen paths. Existing installations must rerun screen.py install once to add the new panel link. Remove this menu before deleting the checkout. The guarded entry points are RXFA_LOAD_FILAMENT, RXFA_UNLOAD_FILAMENT, AUTOLOADER_ABORT and RXFA_JOG. Select existing load, unload, cut and park macros in web Settings → Macros & pins → Load, unload & cooldown settings; do not rename RXFA entry points.
 
 ### Upgrading the macros
 

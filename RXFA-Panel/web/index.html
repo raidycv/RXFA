@@ -352,12 +352,12 @@ header .rx-brand img{width:72px;height:auto}
 <div class="row"><div><small id="source">RXFA</small><h2 id="stitle">Autoloader settings</h2></div><button id="closeSet" aria-label="Close settings">✕</button></div>
 <div id="settingsBody"><p id="explain"></p>
 <div class="hotRow"><div><strong>Hot load</strong><p id="modeHelp"></p></div><button type="button" role="switch" aria-label="Hot load" aria-describedby="modeHelp" id="hotToggle" title="Enable hot handoff and purge or stage at the sensor for manual completion."></button></div>
-<div id="compat"></div><div id="backupTools"><button id="backup">Back up values</button><button id="originalFile">Original .cfg</button><button id="restore">Restore values</button><button id="factory">Factory defaults</button><input type="file" id="restoreFile" accept=".json,.cfg,.bak" hidden></div><div id="tabs"></div>
+<div id="compat"></div><details><summary>Klipper macros & compatibility</summary><p>RXFA.cfg supplies <code>RXFA_LOAD_FILAMENT</code>, <code>RXFA_UNLOAD_FILAMENT</code>, <code>AUTOLOADER_ABORT</code> and <code>RXFA_JOG</code> (manual travel). Do not rename these guarded entry points. If controls report missing macros, open Macros &amp; pins, read the printer, review the upgrade and install the configuration while idle.</p><p>Choose your own final load, unload, cutter and after-print park macros under Macros &amp; pins → Load, unload &amp; cooldown settings.</p></details><div id="backupTools"><button id="backup">Back up values</button><button id="originalFile">Original .cfg</button><button id="restore">Restore values</button><button id="factory">Factory defaults</button><input type="file" id="restoreFile" accept=".json,.cfg,.bak" hidden></div><div id="tabs"></div>
 <div id="fields"></div>
 <div id="totals"></div>
 <div id="review"></div>
 <p role="alert" id="warning"></p></div>
-<div class="row" id="actions"><button id="pinSettings">Pin setup</button><button id="resetSet">Undo edits</button><button id="importSet">Open .cfg</button><input type="file" accept=".cfg" id="pickCfg" hidden><button class="primary" id="saveSet">Save settings</button></div>
+<div class="row" id="actions"><button id="pinSettings">Macros &amp; pins</button><button id="resetSet">Undo edits</button><button id="importSet">Open .cfg</button><input type="file" accept=".cfg" id="pickCfg" hidden><button class="primary" id="saveSet">Save settings</button></div>
 </dialog>
 <dialog id="promptBox"><h2 id="title"></h2><p id="detail"></p><form method="dialog" class="row"><button value="cancel" autofocus>Cancel</button><button class="primary" value="ok" id="ok">Confirm</button></form></dialog>
 <script>
@@ -1782,12 +1782,38 @@ function canJog(d){
  return !!(d&&!pending&&!busy&&!writing&&!motorBusy&&d.entry&&!d.tool&&d.enabled&&d.hot&&
    (live?d.stats?.rxfa_controls===1&&idle(d):!d.running&&!d.service&&!d.a))
 }
+// Each observed firmware retry gets one reverse/forward pair. Never infer retries
+// from the configured limit, and stop immediately on arrival or abort.
+function retryAnimation(state,d,now){
+ if(!d||d.a!==4||d.tool||d.running||d.paused){
+  return {seen:d?.retries||0,queue:0,leg:0,end:0};
+ }
+ const count=Math.max(0,d.retries||0);
+ let r={...state};
+ if(count<r.seen)r={seen:0,queue:0,leg:0,end:0};
+ r.queue+=Math.max(0,count-r.seen);r.seen=count;
+ const s=d.stats||{},speed=Math.max(1,s.retry_speed||20);
+ const back=Math.max(350,Math.min(2500,1000*(s.retry_retract||10)/speed));
+ const forward=Math.max(350,Math.min(3500,1000*(s.retry_advance||30)/speed));
+ if(r.leg&&now>=r.end){
+  if(r.leg===-1){r.leg=1;r.end=now+forward}
+  else {r.leg=0;r.end=0}
+ }
+ if(!r.leg&&r.queue){r.queue--;r.leg=-1;r.end=now+back}
+ return r;
+}
+let retryVisual={seen:0,queue:0,leg:0,end:0},retryTimer=null;
 function drawMotion(d){
+ if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null}
+ retryVisual=retryAnimation(retryVisual,d,Date.now());
+ const retryLeg=retryVisual.leg;
+ if(retryLeg&&live)retryTimer=setTimeout(()=>{retryTimer=null;render()},Math.max(20,retryVisual.end-Date.now()));
+
  const phase=d?.a,printing=!!d?.running,paused=!!d?.paused||d?.print==='paused';
- const sign=phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1;
+ const sign=retryLeg||(phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1);
  const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
  const gripping=!!d&&engaged&&!printing;
- const turning=!!(gripping&&(phase===1||phase===2||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
+ const turning=!!(gripping&&(phase===1||phase===2||retryLeg||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
  const head=!!(d?.tool&&((printing&&!paused)||([1,2].includes(phase)&&!d.stats?.cold_retract&&!d.feederRetracting)));
  const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
@@ -1805,10 +1831,15 @@ function drawMotion(d){
  }else if(live&&turning&&d?.entry&&!d.tool){
   tip=sign>0?570:125;speed=450*(d.speed||80)/(d.limit||620)
  }
+ if(retryLeg){
+  const span=Math.max(35,Math.min(140,450*(d.stats?.retry_retract||10)/(d.limit||620)));
+  tip=retryLeg<0?570-span:570;
+  speed=Math.max(20,Math.abs((strandX??570)-tip)/Math.max(.1,(retryVisual.end-Date.now())/1000));
+ }else if(phase===4&&!d.tool)tip=570;
  if(d||!pending)moveStrand(tip,speed,movingLine,!d);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
  $('quickFeed').disabled=$('quickBack').disabled=$('quickMM').disabled=!canJog(d);
- put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Requires RXFA 0.7 macros':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
+ put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Missing RXFA_JOG support · Settings → Macros & pins → upgrade RXFA.cfg':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
  $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase)
 }
 async function sendMotion(script,intent){
@@ -1976,7 +2007,7 @@ function routeDraw(d){
  put('gripHeat',here===3?'In gears':d?.permitted?'Handoff':'Heat first');
  put('unloadHeat',feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');
  put('heatLabel','Heat · '+$('routeTemp').value+'°');
- put('routeNote',!supported?'Requires RXFA 0.8.1 macros.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
+ put('routeNote',!supported?'Destination macros unavailable · Settings → Macros & pins → upgrade RXFA.cfg.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
  $('applyRoute').disabled=pending||!routeReady(d)||d.a!==0;
  if(!supported)return;
  const key=[s.cool_seconds,s.after_job].join('/');
