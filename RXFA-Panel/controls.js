@@ -94,7 +94,7 @@ function drawMotion(d){
  if(d||!pending)moveStrand(tip,speed,movingLine,!d);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
  $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase);
- $('coolNow').disabled=pending||!cooldownAllowed(d)
+ $('coolNow').disabled=pending||!cooldownAllowed(d);$('heatUnload').disabled=pending||!autoUnloadEligible(d,300)
 }
 async function sendMotion(script,intent){
  motionIntent=intent;motionStart=Date.now();let active=true,reading=false;
@@ -109,19 +109,46 @@ async function sendMotion(script,intent){
 function cooldownAllowed(d){
  return !!(d?.ready&&!d.running&&!d.paused&&!d.sd&&d.print!=='printing'&&d.print!=='paused'&&(!live||['standby','complete','cancelled'].includes(d.print)&&d.paused===false&&d.sd===false)&&!d.service&&[0,5,6].includes(d.a)&&Number(d.target)>0)
 }
+let heatUnloadIntent=null;
+function autoUnloadEligible(d,target){
+ return !!(d?.ready&&d.enabled&&!d.running&&!d.paused&&!d.sd&&!d.service&&!d.stats?.ptfe_mm&&(!live||['standby','complete','cancelled'].includes(d.print)&&d.paused===false&&d.sd===false)&&[0,5,6].includes(d.a)&&(d.entry||d.tool)&&target>0&&(target>=170||externalUnload(d)||feederOnlyUnload(d))&&(!live||d.stats?.rxfa_unload===1||d.a!==6))
+}
+function unloadSnapshot(d,target){
+ return {target,entry:d.entry,tool:d.tool,a:d.a,print:d.print,hotLoad:d.hotLoad,command:panelCommand('unload',d),cut:d.stats?.cut_hook,hook:d.stats?.unload_hook,feeder:feederOnlyUnload(d),until:Date.now()+600000}
+}
+function heatUnloadMatches(d,q){
+ return !document.hidden&&Date.now()<q.until&&autoUnloadEligible(d,q.target)&&d.target===q.target&&d.entry===q.entry&&d.tool===q.tool&&d.a===q.a&&d.print===q.print&&d.hotLoad===q.hotLoad&&panelCommand('unload',d)===q.command&&d.stats?.cut_hook===q.cut&&d.stats?.unload_hook===q.hook&&feederOnlyUnload(d)===q.feeder
+}
+function heatUnloadReady(d,q){
+ return heatUnloadMatches(d,q)&&Math.abs(d.temp-q.target)<=4&&allowed(d,'unload')
+}
+function cancelHeatUnload(reason='Automatic unload cancelled. Heater target unchanged.'){
+ if(!heatUnloadIntent)return;
+ heatUnloadIntent=null;$('cancelHeatUnload').hidden=true;put('heatUnloadStatus',reason)
+}
+function checkHeatUnload(d){
+ const q=heatUnloadIntent;if(!q)return;
+ if(!heatUnloadMatches(d,q)){cancelHeatUnload('Automatic unload cancelled: temperature target, printer state or filament changed (or timeout).');return}
+ if(!heatUnloadReady(d,q)){put('heatUnloadStatus','Waiting for '+q.target+' ±4 °C and unload permission · '+Math.round(d.temp)+' °C');return}
+ heatUnloadIntent=null;$('cancelHeatUnload').hidden=true;put('heatUnloadStatus','Temperature ready · checking unload…');
+ return act('unload',q)
+}
+$('cancelHeatUnload').onclick=e=>{e?.stopPropagation();cancelHeatUnload()};
 function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
  $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
-$('nozzle').onclick=e=>{if(e.target!==$('demoHeat')&&e.target!==$('coolNow'))openHeat()};
+$('nozzle').onclick=e=>{if(e.target!==$('demoHeat')&&e.target!==$('coolNow')&&e.target!==$('cancelHeatUnload'))openHeat()};
 $('heatCancel').onclick=()=>$('heatBox').close();
-async function setTarget(value,finish=false,inline=false,quickCool=false){
+async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnload=false){
  if(pending||!data||$('setHeat').disabled)return;
  const target=Number(value),errorId=quickCool?'coolStatus':inline?'routeResult':'heatError';
  if(quickCool&&(!cooldownAllowed(data)||target!==0))return;
  if(target===0&&!cooldownAllowed(data))return put(errorId,'Cooldown requires an idle printer with a heater target.');
  if(!String(value).trim()||!Number.isInteger(target)||target<0)return put(errorId,'Enter a whole number of degrees.');
+ if(autoUnload&&!autoUnloadEligible(data,target))return put(errorId,'Automatic unload needs idle filament and a valid material target. 150 °C requires a configured cold/cutter unload or feeder-only path.');
+ cancelHeatUnload('Automatic unload cancelled: heater target changed.');
  pending=true;session++;polling=false;render();
  try{
   let max=300,heatState=data;
@@ -131,19 +158,23 @@ async function setTarget(value,finish=false,inline=false,quickCool=false){
    const cfg=await request('/printer/objects/query?configfile=settings');
    max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
    const d=await read();heatState=d;
+   if(autoUnload&&(!autoUnloadEligible(d,target)||d.a!==data.a||d.entry!==data.entry||d.tool!==data.tool||d.print!==data.print||panelCommand('unload',d)!==panelCommand('unload',data)))throw Error('Automatic unload cancelled: printer state changed.');
    if(target===0&&!cooldownAllowed(d))throw Error('Cooldown cancelled: printer state changed.');
    if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<170))throw Error('Stage filament and select a valid hot target.');
    if(document.hidden||(!inline&&!quickCool&&!$('heatBox').open)||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
   }
   if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
   if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target+(inline?' PURGE='+mm:''):(heatState.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
-  else data.target=target;
+  else {data.target=target;if(autoUnload){data.temp=target;data.hot=target>=170}}
+  if(autoUnload&&document.hidden){put('heatUnloadStatus','Automatic unload cancelled: page hidden. Heater target unchanged.')}
+  else if(autoUnload){heatUnloadIntent=unloadSnapshot(heatState,target);$('cancelHeatUnload').hidden=false;put('heatUnloadStatus','Waiting for '+target+' ±4 °C · keep this page open.')}
   if(quickCool)put('coolStatus',live?'Cooldown requested · target 0 °C':'Demo · target 0 °C');
   if($('heatBox').open)$('heatBox').close()
  }catch(e){put(errorId,e.message)}
- finally{pending=false;render();if(live)poll()}
+ finally{pending=false;render();if(live)poll();else if(autoUnload)checkHeatUnload(data)}
 }
 $('heatSet').onclick=()=>setTarget($('heatTarget').value);
+$('heatUnload').onclick=()=>setTarget($('heatTarget').value,false,false,false,true);
 $('heatOff').onclick=()=>setTarget(0);
 $('coolNow').onclick=e=>{e?.stopPropagation();return setTarget(0,false,false,true)};
 

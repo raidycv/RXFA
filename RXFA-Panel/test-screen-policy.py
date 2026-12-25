@@ -61,3 +61,12 @@ assert b.sensitive is False and b.opacity==0.5
 env['set_button_enabled'](b,True)
 assert b.sensitive is True and b.opacity==1.0
 print('PASS disabled buttons retain 50% opacity without unlocking controls')
+
+choices=env["profile_choices"]([{"name":"My PLA","temp":215},{"name":"PLA","temp":220},{"name":"Bad","temp":900}])
+assert choices[0]==("PLA",210) and choices[-1]==("Unload",150) and ("My PLA",215) in choices and ("Bad",900) not in choices
+s["configfile"]={"settings":{"extruder":{"max_temp":300}}}
+assert env["valid_heat_target"](s,150) and env["valid_heat_target"](s,215) and env["valid_heat_target"](s,0)
+assert not env["valid_heat_target"](s,300)
+s["print_stats"]["state"]="printing"
+assert not env["valid_heat_target"](s,0) and not env["valid_heat_target"](s,215)
+print("PASS built-in/custom profile order, heater limit, and active-print preheat lock")

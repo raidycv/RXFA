@@ -11,6 +11,46 @@ COMMANDS = {"load": "RXFA_LOAD_FILAMENT", "unload": "RXFA_UNLOAD_FILAMENT",
             "abort": "AUTOLOADER_ABORT"}
 
 
+MATERIALS = (("PLA", 210), ("PETG", 240), ("ABS", 250), ("ASA", 255), ("PA", 260), ("TPU", 220))
+UNLOAD_PRESET = ("Unload", 150)
+
+
+def profile_choices(custom):
+    """Show printer-saved profile temperatures, never implicitly apply tuning."""
+    result = list(MATERIALS)
+    seen = {name.casefold() for name, _ in (*MATERIALS, UNLOAD_PRESET)}
+    if isinstance(custom, list) and len(custom) <= 50:
+        for p in custom:
+            if not isinstance(p, dict):
+                continue
+            name, temp = p.get("name"), p.get("temp")
+            if isinstance(name, str) and 0 < len(name.strip()) <= 48 and name.strip().casefold() not in seen and type(temp) is int and 170 <= temp <= 350:
+                name = name.strip()
+                result.append((name, temp))
+                seen.add(name.casefold())
+    return result + [UNLOAD_PRESET]
+
+
+def heat_allowed(status):
+    m = status.get(STATE, {})
+    return (
+        status.get("webhooks", {}).get("state") == "ready"
+        and status.get("print_stats", {}).get("state") in ("standby", "complete", "cancelled")
+        and status.get("pause_resume", {}).get("is_paused") is False
+        and status.get("virtual_sdcard", {}).get("is_active") is False
+        and type(m.get("active")) is int and m["active"] in (0, 5, 6)
+        and not m.get("service") and not m.get("heat_goal")
+    )
+
+
+def valid_heat_target(status, target):
+    max_temp = status.get("configfile", {}).get("settings", {}).get("extruder", {}).get("max_temp")
+    return heat_allowed(status) and type(target) is int and (
+        target == 0 or isinstance(max_temp, (int, float)) and not isinstance(max_temp, bool)
+        and 150 <= target < max_temp
+    )
+
+
 def load_command(macros, state):
     if "RXFA_LOAD_FILAMENT" in macros:
         return "RXFA_LOAD_FILAMENT"
@@ -83,7 +123,86 @@ class Panel(ScreenPanel):
             grid.attach(b, left, 0, width, 3)
         extrude = self._gtk.Button("extrude", "Extrude / Retract")
         extrude.connect("clicked", lambda *_: self._screen.show_panel("extrude", "Extrude"))
-        grid.attach(extrude, 0, 3, 20, 1)
+        grid.attach(extrude, 0, 5, 20, 1)
+        self.profile = Gtk.ComboBoxText()
+        self.profile_temps = []
+        self.preheat = self._gtk.Button("heat-up", "Preheat")
+        self.cooldown = self._gtk.Button("cool-down", "Cooldown")
+        self.preheat.connect("clicked", lambda *_: self.select_heat())
+        self.cooldown.connect("clicked", lambda *_: self.select_heat(0))
+        grid.attach(Gtk.Label(label="Material / nozzle temperature"), 0, 3, 20, 1)
+        grid.attach(self.profile, 0, 4, 12, 1)
+        grid.attach(self.preheat, 12, 4, 4, 1)
+        grid.attach(self.cooldown, 16, 4, 4, 1)
+        self.populate_profiles([])
+        self.lock()
+
+    def populate_profiles(self, custom):
+        index = self.profile.get_active()
+        selected = self.profile_temps[index] if 0 <= index < len(self.profile_temps) else None
+        self.profile_temps = profile_choices(custom)
+        self.profile.remove_all()
+        for name, temperature in self.profile_temps:
+            self.profile.append_text(f"{name} {temperature}°C")
+        self.profile.set_active(self.profile_temps.index(selected) if selected in self.profile_temps else 0)
+
+    def load_profiles(self):
+        token = object()
+        self.profile_token = token
+        def loaded(data, *_):
+            if self.active and self.profile_token is token:
+                self.populate_profiles(data.get("result", {}).get("value", []))
+        try:
+            self._screen._ws.send_method("server.database.get_item", {"namespace": "rxfa", "key": "profiles"}, loaded)
+        except Exception:
+            pass  # Built-in presets remain available.
+
+    def select_heat(self, target=None):
+        if not self.active or self.sending:
+            return
+        if target is None:
+            index = self.profile.get_active()
+            if not 0 <= index < len(self.profile_temps):
+                return
+            target = self.profile_temps[index][1]
+        self.sending = True
+        self.lock()
+        self.generation += 1
+        generation = self.generation
+        dispatched = False
+        def finish(*_):
+            if self.active and generation == self.generation:
+                self.sending = False
+                self.waiting = False
+                self.refresh()
+        def checked(data, *_):
+            nonlocal dispatched
+            if not self.active or generation != self.generation or not self.sending:
+                return
+            status = data.get("result", {}).get("status", {})
+            if not valid_heat_target(status, target):
+                self.sending = False
+                self.waiting = False
+                self.apply(status)
+                self.status.set_text("Preheat cancelled — check printer state and heater limit")
+                return
+            keep = "RXFA_KEEP_HOT\n" if "RXFA_KEEP_HOT" in self.macros() else ""
+            dispatched = True
+            try:
+                if self._screen._ws.send_method("printer.gcode.script", {"script": f"{keep}SET_HEATER_TEMPERATURE HEATER=extruder TARGET={target}"}, finish) is False:
+                    finish()
+            except Exception:
+                finish()
+        def timeout():
+            if not dispatched:
+                finish()
+            return False
+        GLib.timeout_add(4000, timeout)
+        try:
+            self.query(checked, with_config=True)
+        except Exception:
+            finish()
+
     def add_button(self, button, key, script, color):
         provider = Gtk.CssProvider()
         provider.load_from_data((
@@ -123,11 +242,17 @@ class Panel(ScreenPanel):
                               "  •  Nozzle " + nozzle)
         for b, key in self.buttons:
             self.set_button_enabled(b, allowed[key] and not self.sending)
+        for b in (self.preheat, self.cooldown):
+            self.set_button_enabled(b, heat_allowed(status) and not self.sending)
+        self.profile.set_sensitive(not self.sending)
         return allowed
 
     def lock(self):
         for b, _ in self.buttons:
             self.set_button_enabled(b, False)
+        for b in (self.preheat, self.cooldown):
+            self.set_button_enabled(b, False)
+        self.profile.set_sensitive(False)
 
     def activate(self):
         self.generation += 1
@@ -135,6 +260,7 @@ class Panel(ScreenPanel):
         self.waiting = False
         self.sending = False
         self.refresh()
+        self.load_profiles()
         if self.timer is None:
             self.timer = GLib.timeout_add(1000, self.refresh)
 
@@ -146,7 +272,7 @@ class Panel(ScreenPanel):
             self.timer = None
         self.lock()
 
-    def query(self, callback):
+    def query(self, callback, with_config=False):
         # Query only known RXFA objects; unrelated configured sensors may not
         # be registered printer objects. Favour the direct websocket method
         # rather than the version-dependent KlipperScreen API wrapper.
@@ -157,6 +283,8 @@ class Panel(ScreenPanel):
             "extruder": ["temperature", "target", "can_extrude"],
             STATE: None, ENTRY: ["enabled", "filament_detected"],
         }
+        if with_config:
+            items["configfile"] = ["settings"]
         def base(data, method, params):
             status = data.get("result", {}).get("status", {})
             m = status.get(STATE, {})
