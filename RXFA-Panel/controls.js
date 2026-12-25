@@ -49,7 +49,59 @@ function retryAnimation(state,d,now){
  return r;
 }
 let retryVisual={seen:0,queue:0,leg:0,end:0},retryTimer=null;
+// Klipper reports the commanded PWM duty cycle, not shaft position.
+function servoPose(value,cfg,m){
+ if(!Number.isFinite(value)||value<=0||!cfg||!m)return null;
+ const lo=cfg.minimum_pulse_width??0.001,hi=cfg.maximum_pulse_width??0.002,max=cfg.maximum_servo_angle??180;
+ if(![lo,hi,max,m.grip_angle,m.release_angle].every(Number.isFinite)||hi<=lo||max<=0)return null;
+ const angle=(value*0.020-lo)*max/(hi-lo);
+ const grip=Math.abs(angle-m.grip_angle),release=Math.abs(angle-m.release_angle);
+ if(Math.min(grip,release)>1||Math.abs(grip-release)<0.01)return null;
+ return grip<release
+}
+let servoSocket=null,servoRetry=0,servoTarget=null;
+function moveRoller(closed,ms){
+ const roller=$('roller');
+ if(roller.style)roller.style.setProperty?.('--servo-time',(Number.isFinite(ms)&&ms>0?Math.min(ms,5000):350)+'ms');
+ roller.classList.toggle('closed',closed);
+ $('gripBracket').setAttribute('stroke',closed?'#4cde87':'#566272')
+}
+function watchServo(){
+ if(!installed||!live||typeof WebSocket==='undefined'||document.hidden||servoSocket||Date.now()<servoRetry)return;
+ const key='servo filament_grip';
+ let ws,cfg,m={},last=null;
+ servoRetry=Date.now()+15000;
+ try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/websocket')}catch{return}
+ servoSocket=ws;
+ ws.onopen=()=>ws.send(JSON.stringify({jsonrpc:'2.0',id:1,method:'printer.objects.query',params:{objects:{configfile:['settings']}}}));
+ ws.onmessage=ev=>{
+  if(ws!==servoSocket||!live||document.hidden)return;
+  let msg;try{msg=JSON.parse(ev.data)}catch{return}
+  if(msg.error||['notify_klippy_shutdown','notify_klippy_disconnected','notify_klippy_ready'].includes(msg.method)){ws.close();return}
+  if(msg.id===1){
+   cfg=msg.result?.status?.configfile?.settings?.[key];
+   if(!cfg){ws.close();return}
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:2,method:'printer.objects.subscribe',params:{objects:{[key]:['value'],[macro]:['grip_angle','release_angle','settle_ms','clamped']}}}));
+   return
+  }
+  const delta=msg.id===2?msg.result?.status:msg.method==='notify_status_update'?msg.params?.[0]:null;
+  if(!delta)return;
+  Object.assign(m,delta[macro]);
+  if(delta[key]?.value!==undefined)last=delta[key].value;
+  const pose=servoPose(last,cfg,m);
+  if(pose!==null)servoTarget=pose;
+  else if(last===0&&m.clamped===0)servoTarget=false;
+  else servoTarget=null;
+  if(servoTarget!==null)moveRoller(servoTarget,m.settle_ms)
+ };
+ ws.onclose=()=>{if(ws===servoSocket){servoSocket=null;servoTarget=null;servoRetry=Date.now()+5000}}
+}
+if(installed)document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){servoSocket?.close();servoSocket=null;servoTarget=null;servoRetry=0}
+});
+
 function drawMotion(d){
+ if(d)watchServo();
  if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null}
  retryVisual=retryAnimation(retryVisual,d,Date.now());
  const retryLeg=retryVisual.leg;
@@ -67,8 +119,7 @@ function drawMotion(d){
  const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
  rotate('hotUpper',head,(printing?extrusionSign:sign)>0);rotate('hotLower',head,(printing?extrusionSign:sign)<0);
- $('roller').classList.toggle('closed',gripping);
- $('gripBracket').setAttribute('stroke',gripping?'#4cde87':'#566272');
+ moveRoller(d&&live?(servoTarget??gripping):gripping,d?.stats?.settle_ms);
  if(d&&d.grip==null)put('grip',gripping?'Grip commanded':'No switch');
  const failure=d?.stats?.last_error||(phase===5?1:0);
  $('feederBody').setAttribute('stroke',failure&&[1,4,6,7].includes(failure)?'#ff6b63':'#616b79');

@@ -125,6 +125,7 @@ header .rx-brand img{width:72px;height:auto}
 }
 #idler{transform-origin:310px 191px}
 #hotUpper,#hotLower{transform-origin:0 0;animation-duration:1.1s}
+#roller{transition:transform var(--servo-time,350ms) ease-in-out}
 #roller.closed{transform:translateY(-14px)}
 .rxPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .controls .rxPair button{align-items:center;justify-content:center;gap:7px;padding:11px 5px;font-size:14px}
