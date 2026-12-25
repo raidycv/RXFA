@@ -44,11 +44,25 @@ Run `python3 ~/RXFA/RXFA-Panel/screen.py install` and restart KlipperScreen. To 
 
 The installer links the RX logo into installed themes, links the custom panel as `panels/rxfa.py`, and includes the menu in `~/printer_data/config/KlipperScreen.conf`. Use `--root` and `--config` for custom KlipperScreen paths. Existing installations must rerun screen.py install once to add the new panel link. Remove this menu before deleting the checkout. The guarded entry points are RXFA_LOAD_FILAMENT, RXFA_UNLOAD_FILAMENT and AUTOLOADER_ABORT. Disabled controls remain visible at 50% opacity. Select existing load, unload, cut and park macros in web Settings → Macros & pins → Load, unload & cooldown settings; do not rename RXFA entry points.
 
+### RXFA data folder
+
+The active configuration remains at `~/printer_data/config/RXFA.cfg`. Keep your existing `[include RXFA.cfg]`. New full-file backups from Settings, Pin setup, motor setup, the panel installer and Moonraker registration are saved in `config/RXFA/backups/`. KlipperScreen uses `config/RXFA/rxfa-screen.conf` after rerunning its installer. Do not include the backup directory in Klipper wildcard includes.
+
+To organize old timestamped RXFA backups, check that no Klipper include references them, then run these commands **while the printer is idle**:
+
+```bash
+python3 ~/RXFA/RXFA-Panel/storage.py
+# If KlipperScreen is installed:
+python3 ~/RXFA/RXFA-Panel/screen.py install
+```
+
+Restart only KlipperScreen if its menu was migrated. The organizer moves only RXFA-prefixed timestamped backups, preserves collisions and leaves generic printer/extruder backups for manual review. No active firmware configuration is moved. Existing Moonraker profile data and shared Klipper saved variables stay in their original storage.
+
 ### Upgrading the macros
 
 Updating the panel alone leaves printer files untouched. In **Pin setup → Read printer**, review the upgrade for a matching stock 0.6.7, 0.7.0 or 0.7.1 configuration. Verify wiring before installing. Custom configurations require a manual comparison with [the template](examples/RXFA.cfg). Update calls to `Long_LOAD_FILAMENT` in your own macros to `RXFA_LOAD_FILAMENT`. Existing `LOAD_FILAMENT` and `UNLOAD_FILAMENT` buttons are independent.
 
-- Click nozzle temperature for a target or Off. The panel reads the configured extruder limit. Extruder moves require both Klipper permission and at least 170 °C. Cold staging and feeder-only retraction do not move the extruder. Set the correct temperature for your material.
+- Click nozzle temperature for material presets (PLA first, 150 °C unload preheat last), a custom target or Off. Cooldown on the main page switches off the nozzle only when safe. 150 °C is a preheat target; it does not bypass Klipper’s extrusion limit. The panel reads the configured extruder limit. Extruder moves require both Klipper permission and at least 170 °C. Cold staging and feeder-only retraction do not move the extruder. Set the correct temperature for your material.
 - Manual Feed and Retract require an idle printer, extrusion temperature, entry occupied and a clear toolhead. Web distances are 10, 20, 50 and 100 mm. KlipperScreen adds 5 mm. The feeder checks the switches between 1 mm moves and uses the toolhead endstop on forward travel. Sensor latency can allow some extra travel.
 - In Pin setup, select a separate configured filament switch or a macro exposing `variable_confirmed`. After handoff RXFA checks for filament or a numeric `confirmed` value of 1 before purge. Your macro must maintain and reset that value. RXFA reads it without executing the macro. Off uses only the primary switch.
 - The animation illustrates motion using cycle state, grip commands or switch feedback, and print status. It does not measure rotation.

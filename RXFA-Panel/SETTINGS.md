@@ -26,7 +26,7 @@ The panel expects the published RXFA.cfg structure with literal numeric fields, 
 
 Start with an independent backup. Keep the printer idle, unpaused and supervised during saving. Do not insert filament, start a job or edit the file elsewhere. The editor checks idle status and compares the original before the backup and again before writing. These checks cannot lock out concurrent changes. Never include backup files in Klipper configuration wildcards.
 
-If a save is interrupted or verification fails, inspect RXFA.cfg and the named backup in your printer's file manager before restarting. To restore, copy the verified original backup back to RXFA.cfg and check it before restarting. Keep a backup outside the printer host.
+If a save is interrupted or verification fails, inspect RXFA.cfg and the named backup under RXFA/backups/ in your printer's file manager before restarting. To restore, copy the verified original backup back to RXFA.cfg and check it before restarting. Keep a backup outside the printer host.
 
 ## Installation and upgrade
 

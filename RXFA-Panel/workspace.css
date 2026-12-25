@@ -179,3 +179,5 @@ header .rx-brand img{width:72px;height:auto}
 .profileFields label{display:flex;flex-direction:column;gap:4px;color:var(--dim)}
 .profileFields input{width:100%;min-height:36px;background:#0e1116;color:white;border:1px solid #454b55;border-radius:6px;padding:6px}
 #routeProfiles button{border-width:1px}
+
+#coolNow{color:#8ad7f9;background:#1a303d;border-color:#355168;padding:7px 11px;font-size:12px;white-space:nowrap}#coolStatus{display:block;color:#a2a9b4;letter-spacing:0;text-transform:none;margin-top:6px}#coolStatus:empty{display:none}#profiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}

@@ -93,7 +93,8 @@ function drawMotion(d){
  }else if(phase===4&&!d.tool)tip=570;
  if(d||!pending)moveStrand(tip,speed,movingLine,!d);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
- $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase)
+ $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase);
+ $('coolNow').disabled=pending||!cooldownAllowed(d)
 }
 async function sendMotion(script,intent){
  motionIntent=intent;motionStart=Date.now();let active=true,reading=false;
@@ -105,38 +106,46 @@ async function sendMotion(script,intent){
  try{await request('/printer/gcode/script',{script})}
  finally{active=false;motionIntent='';if(typeof clearInterval==='function')clearInterval(watch)}
 }
+function cooldownAllowed(d){
+ return !!(d?.ready&&!d.running&&!d.paused&&!d.sd&&d.print!=='printing'&&d.print!=='paused'&&(!live||['standby','complete','cancelled'].includes(d.print)&&d.paused===false&&d.sd===false)&&!d.service&&[0,5,6].includes(d.a)&&Number(d.target)>0)
+}
 function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
  $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
-$('nozzle').onclick=e=>{if(e.target!==$('demoHeat'))openHeat()};
+$('nozzle').onclick=e=>{if(e.target!==$('demoHeat')&&e.target!==$('coolNow'))openHeat()};
 $('heatCancel').onclick=()=>$('heatBox').close();
-async function setTarget(value,finish=false,inline=false){
+async function setTarget(value,finish=false,inline=false,quickCool=false){
  if(pending||!data||$('setHeat').disabled)return;
- const target=Number(value);
- if(!String(value).trim()||!Number.isInteger(target)||target<0)return put(inline?'routeResult':'heatError','Enter a whole number of degrees.');
- pending=true;session++;polling=false;
+ const target=Number(value),errorId=quickCool?'coolStatus':inline?'routeResult':'heatError';
+ if(quickCool&&(!cooldownAllowed(data)||target!==0))return;
+ if(target===0&&!cooldownAllowed(data))return put(errorId,'Cooldown requires an idle printer with a heater target.');
+ if(!String(value).trim()||!Number.isInteger(target)||target<0)return put(errorId,'Enter a whole number of degrees.');
+ pending=true;session++;polling=false;render();
  try{
-  let max=300;
+  let max=300,heatState=data;
   const mm=Number($('routePurge').value);
   if(inline&&(!routeReady(data)||!$('routePurge').value||!Number.isFinite(mm)||mm<0||mm>50))throw Error('Use 0–50 mm purge.');
   if(live){
    const cfg=await request('/printer/objects/query?configfile=settings');
    max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
-   const d=await read();
+   const d=await read();heatState=d;
+   if(target===0&&!cooldownAllowed(d))throw Error('Cooldown cancelled: printer state changed.');
    if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<170))throw Error('Stage filament and select a valid hot target.');
-   if(document.hidden||(!inline&&!$('heatBox').open)||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
+   if(document.hidden||(!inline&&!quickCool&&!$('heatBox').open)||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
   }
   if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
-  if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target+(inline?' PURGE='+mm:''):(data.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
+  if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target+(inline?' PURGE='+mm:''):(heatState.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
   else data.target=target;
-  $('heatBox').close()
- }catch(e){put(inline?'routeResult':'heatError',e.message)}
+  if(quickCool)put('coolStatus',live?'Cooldown requested · target 0 °C':'Demo · target 0 °C');
+  if($('heatBox').open)$('heatBox').close()
+ }catch(e){put(errorId,e.message)}
  finally{pending=false;render();if(live)poll()}
 }
 $('heatSet').onclick=()=>setTarget($('heatTarget').value);
 $('heatOff').onclick=()=>setTarget(0);
+$('coolNow').onclick=e=>{e?.stopPropagation();return setTarget(0,false,false,true)};
 
 function setupArrival(){
  setupCycles();
@@ -203,8 +212,8 @@ function cycleOptions(){
  }
  return opts
 }
-for(const [name,temp] of Object.entries({TPU:220,PLA:210,PETG:240,ABS:250,ASA:255,PA:260})){
- const b=document.createElement('button');b.textContent=name+' '+temp+'°';b.onclick=()=>{$('heatTarget').value=temp};$('profiles').append(b)
+for(const [name,temp] of Object.entries({PLA:210,PETG:240,ABS:250,ASA:255,PA:260,TPU:220,'Unload':150})){
+ const b=document.createElement('button');b.textContent=name+' '+temp+'°';if(temp===150)b.title='Preheat only; normal extrusion temperature limits still apply';b.onclick=()=>{$('heatTarget').value=temp};$('profiles').append(b)
 }
 $('stageHeat').onclick=()=>openHeat('Choose a profile and verify the target for your filament.');
 $('heatFinish').onclick=()=>setTarget($('heatTarget').value,true);

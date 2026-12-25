@@ -247,7 +247,7 @@ async function deploy(plan,id,report,stage=null){
  await checkCurrent(plan.rx);
  for(const [name,text] of [['printer',plan.main],['RXFA',plan.rx]]){
   if(text===null)continue;
-  const backup=name+'-'+id+'.bak';
+  const backup=backupPath(name+'-'+id+'.bak');
   report('Backing up '+backup);await writeVerified(backup,text);backups.push(backup)
  }
  await checkCurrent(plan.rx);
@@ -362,7 +362,7 @@ $('installPins').onclick=async()=>{
   const names=await deploy(plan,id,t=>put('pinError',t),hardware.stage);
   put('saved','RXFA files verified. Backups: '+names.join(', ')+'. '+await restartAfterSave(!hardware.stage?.defer));
   $('wiring').close();hardware=null;log('RXFA installation verified')
- }catch(e){put('pinError',e.message+' Check both files and any backups ending in '+id+'.bak before restarting. Read the printer again to continue.')}
+ }catch(e){put('pinError',e.message+' Check both files and backups in '+backupDir+' ending in '+id+'.bak before restarting. Read the printer again to continue.')}
  finally{finished=true;writing=false;$('pinSettings').disabled=false;$('motorOpen').disabled=false;$('pinClose').disabled=false;$('inspect').disabled=false}
 };
 

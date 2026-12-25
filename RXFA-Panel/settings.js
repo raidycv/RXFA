@@ -142,6 +142,8 @@ function initSet(mode,text=''){
  original={...f.v};draft={...f.v};sourceText=text;cap=f.angle;editing=mode;lock=false;group='Feed';drawSet()
 }
 const configName='RXFA.cfg';
+const backupDir='RXFA/backups';
+const backupPath=name=>backupDir+'/'+name;
 async function fileRequest(url,form){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
  try{
@@ -151,9 +153,10 @@ async function fileRequest(url,form){
  return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await res.arrayBuffer())
  }finally{clearTimeout(timer)}
 }
-const getFile=name=>fileRequest('/server/files/config/'+encodeURIComponent(name));
+const getFile=name=>fileRequest('/server/files/config/'+name.split('/').map(encodeURIComponent).join('/'));
 async function writeVerified(name,text){
- const form=new FormData();form.append('root','config');form.append('file',new Blob([text],{type:'application/octet-stream'}),name);
+ const pieces=name.split('/'),filename=pieces.pop();
+ const form=new FormData();form.append('root','config');if(pieces.length)form.append('path',pieces.join('/'));form.append('file',new Blob([text],{type:'application/octet-stream'}),filename);
  await fileRequest('/server/files/upload',form);
  if(await getFile(name)!==text)throw Error('Read-back mismatch for '+name+'.')
 }
@@ -209,7 +212,7 @@ $('saveSet').onclick=async()=>{
  if(!await confirmAction('Save RXFA.cfg?',location.host+'\n'+describe()+'\n\nA backup will be saved first. Klipper will restart if idle. During a job, save only.','Save config'))return;
  if(!live||!savable(data)||pending){put('warning','Printer state changed. Wait until idle and retry.');return}
  const restartAllowed=idle(data);
- const backup='RXFA-'+Date.now()+'.bak';
+ const backup=backupPath('RXFA-'+Date.now()+'.bak');
  busy=true;drawSet();
  try{
  const safe=await persist(sourceText,next,backup);

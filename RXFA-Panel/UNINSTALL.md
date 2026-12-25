@@ -18,6 +18,6 @@ For a legacy v0.5 installation, [download v0.5](https://github.com/raidycv/RXFA/
 
 ## Roll back the Klipper configuration
 
-If you also want to undo firmware changes, compare your current configuration with your pre-install backup. Restore your previous RXFA.cfg and any related include or macro changes together. For complete removal, remove the RXFA include and any calls to RXFA macros, including _AUTOLOADER_CHECK_RESUME, before restarting Klipper while idle. Check for wildcard includes. Keep backups outside included folders.
+If you also want to undo firmware changes, compare your current configuration with your pre-install backup. Restore your previous RXFA.cfg and any related include or macro changes together. For complete removal, remove the RXFA include and any calls to RXFA macros, including _AUTOLOADER_CHECK_RESUME, before restarting Klipper while idle. Check for wildcard includes. Keep backups outside included folders. The RXFA/backups directory is retained after uninstall.
 
 [Back to RXFA](https://github.com/raidycv/RXFA) · [Panel installation](README.md)

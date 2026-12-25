@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from storage import data_dir
 
 REPO = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://github.com/raidycv/RXFA.git'
@@ -83,7 +84,7 @@ def main():
         git('-c','tag.gpgSign=false','tag','v0.6.1',BASELINE)
         print('Added local version tag v0.6.1. Nothing pushed.')
     if old!=new:
-        backup=Path(tempfile.mkdtemp(prefix='rxfa-moonraker-',dir=Path.home()))/'moonraker.conf'
+        backup=Path(tempfile.mkdtemp(prefix='rxfa-moonraker-',dir=data_dir(conf.parent, 'backups')))/'moonraker.conf'
         shutil.copy2(conf,backup)
         require(backup.read_bytes()==old,'Backup did not match. No configuration written.')
         print('Backup:',backup)

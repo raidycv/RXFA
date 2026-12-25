@@ -7,13 +7,13 @@ let busyTest=false,otherEdit=false,brokenBackup=false,failReadback=false;
 const env={src,document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},localStorage:{getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,
  fetch:async(url,opt)=>{
  if(url==='/server/files/upload'){
- let f=opt.body.get('file');assert.equal(opt.body.get('root'),'config');calls.push(f.name);files[f.name]=await f.text();
+ let f=opt.body.get('file');assert.equal(opt.body.get('root'),'config');const dest=(opt.body.get('path')?opt.body.get('path')+'/':'')+f.name;calls.push(dest);files[dest]=await f.text();
  if(f.name.endsWith('bak')&&otherEdit)files['RXFA.cfg']+='\n# outside edit';
- if(f.name.endsWith('bak')&&brokenBackup)files[f.name]='bad';
- if(f.name==='RXFA.cfg'&&failReadback)files[f.name]='bad';
- return {ok:true,json:async()=>({item:{root:'config',path:f.name},action:'create_file'})}
+ if(f.name.endsWith('bak')&&brokenBackup)files[dest]='bad';
+ if(f.name==='RXFA.cfg'&&failReadback)files[dest]='bad';
+ return {ok:true,json:async()=>({item:{root:'config',path:dest},action:'create_file'})}
  }
- if(url.startsWith('/server/files/config/'))return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(files[url.split('/').pop()]).buffer};
+ if(url.startsWith('/server/files/config/'))return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(files[url.slice('/server/files/config/'.length).split('/').map(decodeURIComponent).join('/')]).buffer};
  throw Error('Unexpected request '+url)
  }};
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
@@ -33,11 +33,11 @@ run(html.split('<script>')[1].split('</script>')[0]);
  assert.equal(run('parseConfig(cr,{load_speed:75}).text'),env.cr.replace('80.0  # tune','75  # tune'));
  for(const key of ['paused:true','sd:true','a:3','print:"printing"','running:true','ready:false'])assert(!run('idle({ready:true,a:0,print:"standby",'+key+'})'));
  env.next=next;env.idleState=()=>({ready:true,a:busyTest?2:0,print:'standby'});run('read=async()=>idleState()');
- const save=()=>run("persist(src,next,'RXFA-123.bak')");
+ const save=()=>run("persist(src,next,backupPath('RXFA-123.bak'))");
  files['RXFA.cfg']=src;busyTest=true;await assert.rejects(save);assert.equal(calls.length,0);busyTest=false;
  brokenBackup=true;await assert.rejects(save);assert.equal(files['RXFA.cfg'],src);brokenBackup=false;
  otherEdit=true;await assert.rejects(save);assert(files['RXFA.cfg'].endsWith('outside edit'));otherEdit=false;
- files['RXFA.cfg']=src;calls.length=0;await save();assert.deepEqual(calls,['RXFA-123.bak','RXFA.cfg']);assert.equal(files['RXFA.cfg'],next);assert.equal(files['RXFA-123.bak'],src);
+ files['RXFA.cfg']=src;calls.length=0;await save();assert.deepEqual(calls,['RXFA/backups/RXFA-123.bak','RXFA.cfg']);assert.equal(files['RXFA.cfg'],next);assert.equal(files['RXFA/backups/RXFA-123.bak'],src);
  files['RXFA.cfg']=src;failReadback=true;await assert.rejects(save);
  console.log('PASS 21 settings, local persistence, config preservation, servo sync, validation, idle guards, backup and read-back checks')
 })().catch(e=>{console.error(e);process.exitCode=1})

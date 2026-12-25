@@ -55,7 +55,7 @@ async function saveMotorFile(path,src,vals,id,stage=null){
   motorGuard(await beforeInstall(stage),src,vals,info.rx);
   ensure(!document.hidden,'Keep this page open.')
  };
- const backup='extruder-'+id+'.bak';
+ const backup=backupPath('extruder-'+id+'.bak');
  await verify();await writeVerified(backup,src);await verify();
  const pieces=path.split('/'),name=pieces.pop(),form=new FormData();
  form.append('root','config');if(pieces.length)form.append('path',pieces.join('/'));
@@ -139,6 +139,6 @@ $('motorSave').onclick=async()=>{
   const backup=await saveMotorFile(motorFile,motorSrc,motorValues,id,motorStage);
   put('saved','Extruder pins verified in '+motorFile+'. Backup: '+backup+'. '+await restartAfterSave(!motorStage.defer));
   $('motorDialog').close();clearMotor();$('wiring').close();hardware=null
- }catch(e){clearMotor();put('motorWarn',e.message+' Check the selected file and extruder-'+id+'.bak before restarting.')}
+ }catch(e){clearMotor();put('motorWarn',e.message+' Check the selected file and '+backupPath('extruder-'+id+'.bak')+' before restarting.')}
  finally{motorLock(false);$('motorSave').disabled=true}
 };

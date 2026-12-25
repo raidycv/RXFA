@@ -97,8 +97,8 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  files['printer.cfg']=main;active=true;await assert.rejects(save);active=false;conf.fan={pin:'!PA7'};await assert.rejects(save);delete conf.fan;assert.equal(calls.length,0);
  change=true;await assert.rejects(save);assert(!files['RXFA.cfg']);change=false;files['printer.cfg']=main;
  bad=true;await assert.rejects(save);assert.equal(files['printer.cfg'],main);bad=false;delete files['RXFA.cfg'];calls.length=0;
- await save();assert.equal(files['printer.cfg'],after);assert.equal(files['RXFA.cfg'],out);assert.deepEqual(calls,['printer-123.bak','RXFA.cfg','printer.cfg']);
- env.after=after;env.out=out;calls.length=0;await run("deploy(makePlan(after,out,{...p,dir:'PC8'}),456,()=>{})");assert.equal(files['RXFA-456.bak'],out);assert.equal(files['printer.cfg'],after);assert(!calls.includes('printer.cfg'));
+ await save();assert.equal(files['printer.cfg'],after);assert.equal(files['RXFA.cfg'],out);assert.deepEqual(calls,['RXFA/backups/printer-123.bak','RXFA.cfg','printer.cfg']);
+ env.after=after;env.out=out;calls.length=0;await run("deploy(makePlan(after,out,{...p,dir:'PC8'}),456,()=>{})");assert.equal(files['RXFA/backups/RXFA-456.bak'],out);assert.equal(files['printer.cfg'],after);assert(!calls.includes('printer.cfg'));
  const ef='boards/EBB36_GEN2.cfg';
  env.ef=ef;env.orig=files[ef]='[extruder]\nstep_pin: EBB36:PB1 # keep\ndir_pin: !EBB36:PB2\nenable_pin: !EBB36:PB3\nheater_pin: EBB36:PB4\nsensor_pin: EBB36:PA3\n[tmc2209 extruder]\nuart_pin: EBB36:PB5\n';
  conf.extruder={...run('motorMap(orig).fields'),heater_pin:'EBB36:PB4',sensor_pin:'EBB36:PA3'};delete conf.extruder.uart_pin;conf['tmc2209 extruder']={uart_pin:'EBB36:PB5'};
@@ -110,7 +110,7 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  await assert.rejects(()=>run("saveMotorFile(ef,orig,{...edit,step_pin:'EBB36:PA3'},999)"));
  await assert.rejects(()=>run("saveMotorFile(ef,orig,{...edit,step_pin:'PA7'},999)"));
  await run('saveMotorFile(ef,orig,edit,777)');
- assert.equal(files['extruder-777.bak'],env.orig);assert.equal(files[ef],env.orig.replace('PB1','PB7'));assert.equal(files['printer.cfg'],after);
+ assert.equal(files['RXFA/backups/extruder-777.bak'],env.orig);assert.equal(files[ef],env.orig.replace('PB1','PB7'));assert.equal(files['printer.cfg'],after);
  console.log('PASS nested extruder config, heater and thermistor preservation, duplicate and collision checks')
  for(const key of Object.keys(files))delete files[key];
  files['printer.cfg']=main;calls.length=0;bad=active=change=false;

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+from storage import data_dir
 
 BASE = Path(__file__).resolve().parent
 TAG_OLD = b'<script defer src="/rxfa-launcher.js"></script>'
@@ -130,7 +131,7 @@ def run():
     require(roots,'No dashboard found. Specify --ui and --root.')
     if changes:
         old={p:snapshot(p) for p in changes}
-        backup=Path(tempfile.mkdtemp(prefix='rxfa-backup-',dir=Path.home()))
+        backup=Path(tempfile.mkdtemp(prefix='rxfa-backup-',dir=data_dir(args.config, 'backups')))
         print('Backup',backup)
         for i,p in enumerate(changes):
             if isinstance(old[p],bytes):

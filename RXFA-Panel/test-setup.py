@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as d:
     (main/'index.html').write_text(sample.replace('</body>','<script defer src="/rxfa-launcher.js"></script></body>'))
     (main/'rxfa.html').write_bytes(Path('web/index.html').read_bytes())
     run('install')
+    assert any((cfg/'RXFA/backups').glob('rxfa-backup-*'))
     run('install')
     assert (main/'index.html').read_text().count('rxfa-embed.js')==1
     assert (main/'rxfa-embed.js').is_symlink()
