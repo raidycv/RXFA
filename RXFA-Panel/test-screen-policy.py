@@ -78,3 +78,28 @@ assert not policy(s,macros-{"A_RELOAD"})[0]["retry"]
 s["print_stats"]["state"]="printing"
 assert not policy(s,macros)[0]["retry"]
 print("PASS Retry only during failed idle cycle with registered macro")
+
+cold=env['cold_actions']
+cm=macros|{'_RXFA_START_RETRACT'}
+state=deepcopy(s)
+state.update(print_stats={'state':'standby'},extruder={'temperature':22,'target':0,'can_extrude':False})
+state[env['STATE']]={'active':0,'destinations':1,'rxfa_cold_unload':1,'rxfa_precut':1,'hot_load':1}
+state[env['ENTRY']]={'enabled':True,'filament_detected':True}
+tool=state['filament_switch_sensor material_0']={'enabled':True,'filament_detected':False}
+assert cold(state,cm)[0]=={'load':'RXFA_LOAD_FILAMENT PREPARE=1','unload':'_RXFA_START_RETRACT'}
+tool['filament_detected']=True
+m=state[env['STATE']]
+assert not cold(state,cm,True)[0]
+m.update(active=6,prepare_only=1)
+assert cold(state,cm)[0]=={'unload':'_RXFA_START_RETRACT'}
+m.update(active=0,hot_load=0)
+assert not cold(state,cm)[0]
+assert cold(state,cm,True)[0]=={'unload':'RXFA_UNLOAD_FILAMENT PRECUT=1'}
+for key in ['service','heat_goal','rxfa_inlet_off','gripped_tip']:
+    m[key]=1
+    assert not cold(state,cm,True)[0]
+    del m[key]
+for job in ['printing','paused']:
+    state['print_stats']['state']=job
+    assert not policy(state,cm,True,True)[0]['unload']
+print('PASS cold staging, feeder-only retract, pre-cut, sensor and job gates')

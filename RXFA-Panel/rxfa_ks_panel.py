@@ -59,7 +59,32 @@ def load_command(macros, state):
     return None
 
 
-def policy(status, macros):
+def cold_actions(status, macros, cut=False):
+    m = status.get(STATE, {})
+    entry = status.get(ENTRY, {})
+    tool = status.get("filament_switch_sensor " + str(m.get("tool_sensor", "material_0")), {})
+    actions = {}
+    if (not heat_allowed(status) or m.get("rxfa_inlet_off") or m.get("ptfe_mm")
+            or entry.get("enabled") is not True or entry.get("filament_detected") is not True
+            or tool.get("enabled") is not True or type(tool.get("filament_detected")) is not bool):
+        return actions, "Feeder only · check idle state and both sensors"
+    present = tool["filament_detected"]
+    a = m["active"]
+    if not present and a == 0 and m.get("destinations") == 1 and COMMANDS["load"] in macros:
+        actions["load"] = "RXFA_LOAD_FILAMENT PREPARE=1"
+    if m.get("rxfa_cold_unload") == 1 and "_RXFA_START_RETRACT" in macros:
+        if not present or (a == 6 and not m.get("gripped_tip") and (m.get("prepare_only") or m.get("hot_load") == 0)):
+            actions["unload"] = "_RXFA_START_RETRACT"
+        elif a == 0 and not m.get("gripped_tip") and m.get("rxfa_precut") == 1 and COMMANDS["unload"] in macros:
+            if m.get("hot_load") != 0:
+                return actions, "Pre-cut unload requires Hot load off in RXFA settings"
+            if not cut:
+                return actions, "Confirm filament is cut and free of the extruder gears"
+            actions["unload"] = "RXFA_UNLOAD_FILAMENT PRECUT=1"
+    return actions, "Feeder only · stops at inlet · no nozzle movement" if actions else "Check RXFA.cfg and filament position"
+
+
+def policy(status, macros, cold=False, cut=False):
     allowed = dict.fromkeys(COMMANDS, False)
     m = status.get(STATE, {})
     missing = [name for name in ("_AUTOLOADER", "RXFA_UNLOAD_FILAMENT", "AUTOLOADER_ABORT") if name not in macros]
@@ -82,6 +107,11 @@ def policy(status, macros):
         return allowed, note or "Print active — pause before unloading"
     a = m["active"]
     allowed["abort"] = COMMANDS["abort"] in macros and bool(a or m.get("heat_goal")) and not m.get("service")
+    if cold:
+        actions, info = cold_actions(status, macros, cut)
+        for key in actions:
+            allowed[key] = True
+        return allowed, info
     if m.get("ptfe_mm"):
         allowed["load"] = idle and a == 0 and not m.get("service") and entry.get("enabled") is True and entry.get("filament_detected") is True and bool(load_command(macros, m))
         return allowed, note or "Distance-only staging • check clear path"
@@ -146,12 +176,25 @@ class Panel(ScreenPanel):
         self.cooldown = self._gtk.Button("cool-down", "Cooldown")
         self.preheat.connect("clicked", lambda *_: self.select_heat())
         self.cooldown.connect("clicked", lambda *_: self.select_heat(0))
-        grid.attach(Gtk.Label(label="Material / nozzle temperature"), 0, 3, 20, 1)
+        self.cold = Gtk.CheckButton(label="Feeder only · no heat")
+        self.cut = Gtk.CheckButton(label="Cut and free of gears")
+        grid.attach(self.cold, 0, 3, 10, 1)
+        grid.attach(self.cut, 10, 3, 10, 1)
+        self.cold.connect("toggled", self.change_mode)
+        self.cut.connect("toggled", self.change_mode)
         grid.attach(self.profile, 0, 4, 12, 1)
         grid.attach(self.preheat, 12, 4, 4, 1)
         grid.attach(self.cooldown, 16, 4, 4, 1)
         self.populate_profiles([])
         self.lock()
+
+    def change_mode(self, widget):
+        if widget is self.cold:
+            self.cut.set_active(False)
+        if self.active and not self.sending:
+            self.lock()
+            self.waiting = False
+            self.refresh()
 
     def populate_profiles(self, custom):
         choices = profile_choices(custom)
@@ -255,7 +298,10 @@ class Panel(ScreenPanel):
         return configured
 
     def apply(self, status):
-        allowed, note = policy(status, self.macros())
+        cold = self.cold.get_active()
+        self.cold.set_sensitive(not self.sending)
+        self.cut.set_sensitive(cold and not self.sending and "PRECUT=1" in cold_actions(status, self.macros(), True)[0].get("unload", ""))
+        allowed, note = policy(status, self.macros(), cold, self.cut.get_active())
         self.status.set_text(note)
         m = status.get(STATE, {})
         def sensor(key):
@@ -274,6 +320,8 @@ class Panel(ScreenPanel):
         return allowed
 
     def lock(self):
+        self.cold.set_sensitive(False)
+        self.cut.set_sensitive(False)
         for b, _ in self.buttons:
             self.set_button_enabled(b, False)
         for b in (self.preheat, self.cooldown):
@@ -293,6 +341,8 @@ class Panel(ScreenPanel):
 
     def deactivate(self):
         self.active = False
+        self.cut.set_active(False)
+        self.cold.set_active(False)
         self.generation += 1
         if self.timer is not None:
             GLib.source_remove(self.timer)
@@ -358,16 +408,18 @@ class Panel(ScreenPanel):
         if not self.active or self.sending:
             return
         self.sending = True
+        cold, cut = self.cold.get_active(), self.cut.get_active()
+        self.cut.set_active(False)
         self.lock()
         self.generation += 1
         generation = self.generation
         dispatched = False
         def checked(data, method, params):
             nonlocal dispatched
-            if not self.active or generation != self.generation:
+            if not self.active or generation != self.generation or dispatched or not self.sending:
                 return
             status = data.get("result", {}).get("status", {})
-            allowed, note = policy(status, self.macros())
+            allowed, note = policy(status, self.macros(), cold, cut)
             if allowed[key]:
                 dispatched = True
                 # Keep every control locked until Moonraker acknowledges the command.
@@ -378,6 +430,8 @@ class Panel(ScreenPanel):
                         self.refresh()
                 try:
                     command = load_command(self.macros(), status.get(STATE, {})) if key == "load" else script
+                    if cold and key != "abort":
+                        command = cold_actions(status, self.macros(), cut)[0][key]
                     if self._screen._ws.send_method("printer.gcode.script", {"script": command}, sent) is False:
                         sent()
                 except Exception:

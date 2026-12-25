@@ -215,3 +215,7 @@ its confirmed variable before calling it. The macro must set confirmed to 1
 only after real detection. Never use a macro that falsely reports filament.
 The existing handoff checks and heater limits stay in effect; a failed arrival
 check cancels purge. Existing configurations must be upgraded through Macros & pins.
+
+### KlipperScreen feeder-only mode
+
+Select **Feeder only · no heat** while idle. Load stops at the inlet sensor. Unload retracts staged filament using the feeder. Neither action changes the heater target or moves the extruder. For previously cut filament still detected at the inlet, turn Hot load off in RXFA settings and select **Cut and free of gears** only after verifying the upstream filament is free. This one-use option does not run a cutter. Leave the panel to restore normal mode. Requires compatible RXFA macros.
