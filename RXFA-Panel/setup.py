@@ -8,7 +8,8 @@ import shutil
 import tempfile
 
 BASE = Path(__file__).resolve().parent
-TAG = b'<script defer src="/rxfa-launcher.js"></script>'
+TAG_OLD = b'<script defer src="/rxfa-launcher.js"></script>'
+TAG = b'<script defer src="/rxfa-launcher.js?v=084"></script>'
 LEGACY = dict(title='RXFA', href='/rxfa.html', target='_blank', position=96,
              icon='M1 6h7a4 4 0 0 1 1 7.9L12 18H8.5L5 12h3a1.5 1.5 0 0 0 0-3H1zM1 11h3v7H1zM11 6h3.5l3 4 3-4H24l-5 6 5 6h-3.5l-3-4-3 4H11l5-6z')
 PREVIOUS = dict(LEGACY, title='Filament Autoloader', target='embed')
@@ -52,9 +53,9 @@ def plan_ui(root, native, remove, config):
     idx = root/'index.html'
     require(idx.is_file() and not idx.is_symlink() and root != BASE/'web', 'Check dashboard root '+str(root))
     html = idx.read_bytes()
-    require(html.count(b'rxfa-launcher') == html.count(TAG) <= 1, 'Custom RXFA tag in '+str(idx))
+    require(html.count(b'rxfa-launcher') == html.count(TAG) + html.count(TAG_OLD) <= 1, 'Custom RXFA tag in '+str(idx))
     require(html.count(b'rxfa-embed') == html.count(COMPAT) + html.count(TAG_070) + html.count(TAG_064) + html.count(TAG_063) + html.count(TAG_062) + html.count(PREVIOUS_TAG) <= 1, 'Custom embed tag in '+str(idx))
-    new = html.replace(TAG, b'').replace(COMPAT, b'').replace(TAG_070, b'').replace(TAG_064, b'').replace(TAG_063, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
+    new = html.replace(TAG, b'').replace(TAG_OLD, b'').replace(COMPAT, b'').replace(TAG_070, b'').replace(TAG_064, b'').replace(TAG_063, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
     embedded = native and not remove and supports_embed(root)
     entry = EMBED if embedded else ENTRY
     use_compat = native and not remove
@@ -143,14 +144,24 @@ def run():
             if value is None:
                 p.unlink()
                 continue
-            with tempfile.TemporaryDirectory(dir=p.parent) as d:
-                tmp=Path(d)/'asset'
+            # Stage a file (not a directory) beside the destination. Moonraker
+            # otherwise races to watch a temporary directory as it disappears.
+            fd,name=tempfile.mkstemp(prefix='.rxfa-',dir=p.parent)
+            tmp=Path(name)
+            try:
                 if isinstance(value,Path):
+                    os.close(fd)
+                    tmp.unlink()
                     tmp.symlink_to(value)
                 else:
-                    tmp.write_bytes(value)
+                    with os.fdopen(fd,'wb') as f:
+                        f.write(value)
+                        f.flush()
+                        os.fsync(f.fileno())
                     tmp.chmod((p.stat().st_mode & 0o777) if p.exists() else 0o644)
                 os.replace(tmp,p)
+            finally:
+                tmp.unlink(missing_ok=True)
     print('RXFA',args.action,'complete:',*roots)
     if args.action=='install':
         if args.ui in ('auto','mainsail'):

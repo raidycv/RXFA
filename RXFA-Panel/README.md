@@ -73,7 +73,7 @@ When idle, restart **Moonraker**. In Mainsail, refresh **Machine → Update Mana
 python3 ~/RXFA/RXFA-Panel/setup.py install --ui voyager-ui
 ```
 
-Open **Filament Autoloader** from the menu or floating button, or visit `http://<printer-ip>:1977/rxfa.html` using your Voyager port. For a different instance add `--root "$HOME/voyager-ui-printer_2_data"` with the actual dashboard folder. Always verify the Moonraker address. RXFA uses the host and port serving the page, even when a different printer is selected inside a dashboard.
+Open **Filament Autoloader** from the menu to keep the Voyager sidebar and header visible. The floating button works on smaller screens. For standalone access, visit `http://<printer-ip>:1977/rxfa.html` using your Voyager port. For a different instance add `--root "$HOME/voyager-ui-printer_2_data"` with the actual dashboard folder. Always verify the Moonraker address. RXFA uses the host and port serving the page, even when a different printer is selected inside a dashboard.
 
 ### Mainsail
 

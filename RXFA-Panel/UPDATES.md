@@ -64,3 +64,7 @@ python3 RXFA-Panel/setup.py install
 ```
 
 The installer refuses an incomplete web build and backs up an empty legacy web file before replacing it. If a command fails, stop and review its output. The saved changes stay available in `git stash list`; do not automatically pop the stash onto the repaired site. After setup, hard-refresh Mainsail and select Autoloader.
+
+After a manual Git repair, refresh **Update Manager** to clear its previous dirty status. Check `git -C ~/RXFA status --short` if the warning persists.
+
+Recent installers stage temporary files instead of temporary directories in `.theme` to avoid transient Moonraker inotify watch warnings.
