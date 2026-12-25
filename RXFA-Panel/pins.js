@@ -157,9 +157,11 @@ function pinGuard(conf,p,existing,sensor='',output=templateRX){
   if(planned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
    const newCommand=['rxfa_load_filament','rxfa_jog','_rxfa_jog_step','_rxfa_verify_second'].some(k=>name==='gcode_macro '+k);
    const upgrading=Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_controls==null);
+   const nextNames=['gcode_macro _rxfa_check_unload','gcode_macro rxfa_apply_profile','gcode_macro rxfa_print_start','gcode_macro rxfa_print_cancel','gcode_macro rxfa_print_options','gcode_macro _rxfa_record','gcode_macro _rxfa_save_prefs','delayed_gcode _rxfa_restore_stats','gcode_macro _rxfa_grip_raise'];
+   const newFeature=nextNames.includes(name)&&Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_profiles==null);
    const newCold=['gcode_macro _rxfa_start_retract','delayed_gcode _rxfa_retract_tick'].includes(name);
    const coldUpgrade=Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_cold_unload==null);
-   ensure(existing&&loaded&&!(newCommand&&upgrading)&&!(newCold&&coldUpgrade),'Conflicting Klipper section ['+section+']. Resolve it first.');continue
+   ensure(existing&&loaded&&!(newCommand&&upgrading)&&!(newCold&&coldUpgrade)&&!newFeature,'Conflicting Klipper section ['+section+']. Resolve it first.');continue
   }
   for(const [k,v] of Object.entries(options)){
    if(sensor&&section===switchPrefix+sensor&&k==='switch_pin')continue;
@@ -190,9 +192,9 @@ async function getExisting(){
  return {main,rx}
 }
 // Upgrade only if we can reproduce the whole file from the previous release.
-const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__;
+const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__;
 function migrateStock(rx){
- if(!rx||rx.includes('variable_destinations:'))return rx;
+ if(!rx||rx.includes('variable_rxfa_profiles:'))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -201,12 +203,12 @@ function migrateStock(rx){
   if(start!==old.start)changes.initial_angle=start;
   let out=rxPins(parseConfig(template,changes).text,pins).text;
   out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
-  for(const line of rx.match(/^variable_(?:load_hook|unload_hook|cut_hook|cool_seconds): .*$/gm)||[]){
+  for(const line of rx.match(/^variable_(?:load_hook|unload_hook|cut_hook|park_hook|cool_seconds|after_job|auto_insert|auto_prepare|insert_delay): .*$/gm)||[]){
    out=out.replace(new RegExp('^'+line.split(':')[0]+': .*$','m'),()=>line)
   }
   return sensor?linkSwitch(out,sensor):out
  }
- return [previousRX,previous70,previous71,previous72,previous73,previous80].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
+ return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
 }
 function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null){
  const plan=includePlan(main),src=migrateStock(rx)??templateRX;
@@ -284,6 +286,9 @@ function previewPins(){
  }catch(e){put('pinError',e.message)}
 }
 function showPins(){
+ $('detectedHardware').hidden=!hardware?.conf;
+ if(hardware?.conf)put('hardwareSummary',hardwareInventory(hardware.conf));
+
  finished=false;$('feedPreset').inert=false;
  pinDraft=(hardware?hardware.rx:openedRX)?rxPins(prx).pins:Object.fromEntries(Object.keys(wiringMap).map(k=>[k,'']));
  boardInputs.feed={};$('ack').checked=false;

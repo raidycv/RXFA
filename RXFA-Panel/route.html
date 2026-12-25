@@ -10,8 +10,13 @@
 <div class="routeFields"><label>Nozzle °C<input id="routeTemp" type="number" min="170" step="1" value="220"></label>
 <label>Purge mm<input id="routePurge" type="number" min="0" max="50" step="1" value="20"></label>
 <div id="routeProfiles"></div></div>
+<div class="row profileActions"><button id="editProfiles">My profiles</button><button id="applyProfile">Apply tuning</button><button id="spoolColor">Use spool color</button></div><small id="profileStatus" role="status"></small>
+<dialog id="profilesDialog"><div class="row"><h2>Material profiles</h2><button id="closeProfiles">✕</button></div>
+<div class="profileFields"><label>Name<input id="profileName" maxlength="48"></label><label>Filament color<input id="profileColor" type="color" value="#35c76f"></label><label>Nozzle °C<input type="number" id="profileTemp" min="170" max="350"></label><label>Feed mm/s<input type="number" id="profileSpeed" min="1" max="200"></label><label>Grip °<input type="number" id="profileGrip" min="0" max="180"></label><label>Purge mm<input type="number" id="profilePurge" min="0" max="50"></label><label>Unload macro (optional)<input id="profileUnload" maxlength="64" placeholder="Built-in"></label></div>
+<p id="profileMessage" role="status"></p><div class="row"><button id="importProfiles">Import</button><input type="file" id="profileFile" accept=".json" hidden><button id="exportProfiles">Export</button><button id="saveProfile" class="primary">Save profile</button></div></dialog>
 <div class="routeFields"><label><input id="routeCool" type="checkbox"> Cooldown after load/unload</label><label>Delay (s)<input type="number" id="routeDelay" value="120" min="10" max="3600"></label>
 <label>After print<select id="routeEnd"><option value="0">Nothing</option><option value="1">Park</option><option value="2">Unload</option></select></label>
-<button id="applyRoute">Apply</button></div>
-<small id="routeResult">After-print actions require RXFA_PRINT_END in your print-end macro.</small>
+<label>Before print<select id="routeStart"><option value="0">Require filament</option><option value="1">Auto load before print (idle preflight)</option><option value="2">Warn only</option></select></label>
+<label>On cancel<select id="routeCancel"><option value="0">Leave in place</option><option value="1">Release after cancellation</option></select></label><button id="applyRoute">Apply</button></div>
+<small id="routeResult">Integration hooks: RXFA_PRINT_START, RXFA_PRINT_END, RXFA_PRINT_CANCEL. Auto load must finish before starting the print.</small>
 </section>

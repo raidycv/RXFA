@@ -172,3 +172,10 @@ header .rx-brand img{width:72px;height:auto}
  .rxStandalone #backHome{display:none}
  .rxStandalone #homeView article:not(.lower){grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr)}
 }
+
+.profileActions{justify-content:flex-start;flex-wrap:wrap;margin:8px 0}
+#profilesDialog{width:min(620px,94vw);max-width:94vw}
+.profileFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.profileFields label{display:flex;flex-direction:column;gap:4px;color:var(--dim)}
+.profileFields input{width:100%;min-height:36px;background:#0e1116;color:white;border:1px solid #454b55;border-radius:6px;padding:6px}
+#routeProfiles button{border-width:1px}

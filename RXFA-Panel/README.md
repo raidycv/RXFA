@@ -1,13 +1,13 @@
-# RXFA Control Panel · v0.8.1-dev beta
+# RXFA Control Panel · v0.9-dev beta
 
-**Offline development build.** Do not install during a print. The standard path requires an entry sensor and a toolhead filament switch. In Pin setup, read the printer and open **Load, unload & cooldown settings**. Check the generated configuration, save it and restart only while idle. Updating the panel alone does not register RXFA_JOG.
+**Offline development build.** Do not install during a print. The standard path requires an entry sensor and a toolhead filament switch. In Pin setup, read the printer and open **Load, unload & cooldown settings**. Check the generated configuration, save it and restart only while idle. Updating the panel alone does not register new firmware macros.
 
 - Turn Hot load off to stage. Choose Preheat & finish load, verify the suggested material target and select automatic finish. RXFA waits up to five minutes for ±4 °C, at least 170 °C and Klipper permission. Your selected load macro replaces the final purge after handoff. Without one, RXFA uses the built-in purge.
 - Choose only synchronous printer macros you have verified. Avoid recursive, delayed or interactive routines. Idle unload runs the optional cut, then your unload macro, then feeder retract once the toolhead switch clears. The custom macro owns its temperature checks and must fully release the gears. The built-in extruder sequence requires heat. Paused unload uses the heated built-in sequence without cutting.
 - If you cut at print end, select **Already cut · skip cutter** before unloading. Only use feeder-only pre-cut mode if the filament is also free of the gears.
 - Cooldown defaults to 120 seconds after completed cycles. Disable it or change the delay from 10 to 3600 seconds. The timer checks idle status and heater target every second. Run `RXFA_KEEP_HOT` before external preheat commands, particularly when requesting the same target. This cancels any pending automatic finish too.
 - Without a toolhead sensor, use **No toolhead sensor** in Pin setup for a new, separate staging-only configuration. Specify six feeder pins and conservative measured tip travel. Export and review RXFA.cfg, include it once and restart when idle. Verify a clear path every time. Only Load and Abort are supported. Do not install the standard screen menu with this variant.
-- Re-run the Mainsail installer after updating to activate the sidebar script. KlipperScreen has a dedicated touch panel with green Load, orange Unload, red Abort, and two compact rows of signed travel buttons. Controls check live printer state and installed macros.
+- Re-run the Mainsail installer after updating to activate the sidebar script. KlipperScreen has a dedicated touch panel with green Load, orange Unload, red Abort, and a link to the built-in KlipperScreen Extrude panel. Controls check live printer state and installed macros.
 
 
 [Download stable 0.7.3 ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
@@ -40,9 +40,9 @@ Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verif
 
 #### Optional KlipperScreen menu
 
-Run `python3 ~/RXFA/RXFA-Panel/screen.py install` and restart KlipperScreen. To remove the menu, replace `install` with `remove`. Install or upgrade the current RXFA.cfg first; see **Macros & pins** in web Settings. The panel names missing commands and supports the older API-5 LONG_LOAD_FILAMENT for loading when registered. Manual travel requires RXFA_JOG and the current macro configuration. The old configuration is never silently overwritten.
+Run `python3 ~/RXFA/RXFA-Panel/screen.py install` and restart KlipperScreen. To remove the menu, replace `install` with `remove`. Install or upgrade the current RXFA.cfg first; see **Macros & pins** in web Settings. The panel names missing commands and supports the older API-5 LONG_LOAD_FILAMENT for loading when registered. Manual feed/retract has been removed from the RXFA overview and touchscreen. Use the normal KlipperScreen Extrude panel; calibration retains its guarded feeder tests. The old configuration is never silently overwritten.
 
-The installer links the RX logo into installed themes, links the custom panel as `panels/rxfa.py`, and includes the menu in `~/printer_data/config/KlipperScreen.conf`. Use `--root` and `--config` for custom KlipperScreen paths. Existing installations must rerun screen.py install once to add the new panel link. Remove this menu before deleting the checkout. The guarded entry points are RXFA_LOAD_FILAMENT, RXFA_UNLOAD_FILAMENT, AUTOLOADER_ABORT and RXFA_JOG. Select existing load, unload, cut and park macros in web Settings → Macros & pins → Load, unload & cooldown settings; do not rename RXFA entry points.
+The installer links the RX logo into installed themes, links the custom panel as `panels/rxfa.py`, and includes the menu in `~/printer_data/config/KlipperScreen.conf`. Use `--root` and `--config` for custom KlipperScreen paths. Existing installations must rerun screen.py install once to add the new panel link. Remove this menu before deleting the checkout. The guarded entry points are RXFA_LOAD_FILAMENT, RXFA_UNLOAD_FILAMENT and AUTOLOADER_ABORT. Disabled controls remain visible at 50% opacity. Select existing load, unload, cut and park macros in web Settings → Macros & pins → Load, unload & cooldown settings; do not rename RXFA entry points.
 
 ### Upgrading the macros
 
@@ -168,3 +168,16 @@ With Hot load off, Load stages at the toolhead sensor at any temperature. After 
 Prepare stops at the toolhead switch. Park withdraws the staged, ungripped tip until the switch clears. Load performs a single calibrated handoff only when Klipper permits extrusion. Check the handoff distance before using it. Load hot heats staged filament and purges after reaching the selected target within 4 °C. A custom load macro controls its own purge. The path animation estimates travel between actual sensor readings.
 
 After-print actions default to Nothing. Add RXFA_PRINT_END as the last command of PRINT_END only after verifying your own cutter and parking sequence. Park after a normal print needs a separate park macro. Apply changes cooldown and end action until Klipper restarts. Pin setup stores the persistent cooldown and automatic insertion preferences. Profile temperatures are adjustable starting points.
+
+## Material profiles, print hooks and statistics (0.9 dev)
+
+- Default profile colors: PLA green, PETG orange, ABS/ASA purple, PA/TPU yellow. Select a preset or save your own name, color, nozzle target, feeder speed, servo grip angle, purge and optional existing unload macro. Live saves use Moonraker's private RXFA database namespace; export/import JSON for backup. Selecting a profile changes the visual color and target fields only. Explicit **Apply tuning** changes verified runtime macro parameters while idle, until restart. It never heats or moves automatically. Verify the grip angle and your unload macro before applying.
+- **Use spool color** reads the active Spoolman spool when configured in Moonraker.
+- Add `RXFA_PRINT_START` to your print-start macro to check sensors and loader readiness. For automatic loading, run `RXFA_PRINT_START MODE=1` while idle **before submitting your print**, and wait for loading/finishing to complete. Do not call asynchronous loading during an active print. Add `RXFA_PRINT_END` as the final line of your existing print-end macro and `RXFA_PRINT_CANCEL` after the job has been cancelled for optional release. User macros are not rewritten.
+- For persistent firmware counters and the last 20 cycle summaries, use an existing Klipper `[save_variables]` configuration. If your printer does not have one, add **one** section yourself (example below, adjust the path for your installation). Never add a duplicate. Print preferences are also saved if this store is present. The firmware saves counters on terminal cycle events; sudden shutdown mid-cycle or calibration-only movements may not be persisted. Feeder distance is commanded travel; the animation and sensors do not measure actual filament movement.
+  
+  ```ini
+  [save_variables]
+  filename: ~/printer_data/config/saved_variables.cfg
+  ```
+- Upgrade from a matching 0.8.1 or older stock configuration through **Macros & pins → Read printer**. The updater preserves supported settings and linked sensors; custom macro edits are left unchanged for manual review. Restart only while idle. No changes to running printer files are made by updating the repository alone.

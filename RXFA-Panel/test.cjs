@@ -31,7 +31,7 @@ run("drawMotion({...data,grip:true,a:1,tool:true})");
 assert.equal(els.drive.class,'spin reverse');assert.equal(els.idler.class,'spin');assert.equal(els.hotUpper.class,'spin reverse');
 run("drawMotion({...data,grip:true,a:2,tool:true})");
 assert.equal(els.drive.class,'spin');assert.equal(els.idler.class,'spin reverse');assert.equal(els.hotLower.class,'spin reverse');
-run("drawMotion({...data,running:true,tool:true})");assert.equal(els.hotLower.class,'spin');
+run("drawMotion({...data,running:true,tool:true,extrusion:10});drawMotion({...data,running:true,tool:true,extrusion:11})");assert.equal(els.hotLower.class,'spin');
 run("drawMotion({...data,paused:true,tool:true})");assert.equal(els.hotLower.class,'');
 assert(!run("allowed({...data,paused:true,tool:false},'load')"));
 assert(run("allowed({...data,paused:true},'unload')"));
@@ -88,7 +88,7 @@ sample.extruder.temperature=200;
 sample['filament_switch_sensor material_0'].filament_detected=false;
 els.promptBox.showModal=()=>{throw Error('Unexpected confirmation')};
 await run('poll()');await els.load.onclick();await new Promise(setImmediate);
-els.quickMM.value='20';await els.quickBack.onclick();await new Promise(setImmediate);
-assert.deepEqual(calls.filter(c=>c[1].method==='POST').slice(-2).map(c=>JSON.parse(c[1].body).script),['RXFA_LOAD_FILAMENT','RXFA_JOG MM=-20']);
+assert.equal(JSON.parse(calls.filter(c=>c[1].method==='POST').at(-1)[1].body).script,'RXFA_LOAD_FILAMENT');
+assert(!els.quickFeed&&!els.quickBack&&!els.quickNote);
 env.fetch=async()=>{throw Error('offline')};await run('polling=false;poll()');assert(els.load.disabled&&els.abort.disabled);console.log('PASS demo, motion gates, stale-state rejection, POST mapping and disconnect')
 })().catch(e=>{console.error(e);process.exitCode=1})

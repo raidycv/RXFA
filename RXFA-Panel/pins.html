@@ -2,7 +2,7 @@
 <div class="row"><div><small id="pinSource">RXFA / Hardware</small><h2 id="pinTitle">Pin setup</h2></div><button id="pinClose" aria-label="Close pin setup">✕</button></div>
 <div class="pinLayout"><div class="pinLeft"><p>Use your board’s Klipper pin names. Keep <code>!</code> for inverted logic, <code>^</code> for pull-up or <code>~</code> for pull-down. Use the exact MCU prefix for a second board.</p>
 <div class="row choose"><button id="choosePrinter">Open printer.cfg</button><button id="chooseRX">Open RXFA.cfg</button><button id="inspect">Read printer</button><input type="file" id="localPinFile" accept=".cfg" hidden></div>
-<p id="pinNote"></p>
+<p id="pinNote"></p><details id="detectedHardware" hidden><summary>Detected printer hardware</summary><pre id="hardwareSummary"></pre><p>Socket matches are suggestions based on configured pins, not physical board identification. Confirm exact board revision and wiring.</p></details>
 <details><summary>No toolhead sensor · measured PTFE travel</summary>
 <p>New installations only. Enter the six feeder pins below and measure from the starting filament tip to just before the extruder gears. Use a conservative distance. This separate config only stages on request. No automatic insertion, purge or unload.</p>
 <label>PTFE travel (mm) <input id="ptfeLength" type="number" min="1" max="620"></label>

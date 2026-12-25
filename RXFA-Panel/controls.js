@@ -23,7 +23,7 @@ function moveStrand(goal,speed,flow,reset){
  paintStrand();
  if(strandFrame===null&&strandX!==goal){strandLast=performance.now();strandFrame=requestAnimationFrame(advanceStrand)}
 }
-let jogDirection=0, motionIntent='', motionStart=0;
+let jogDirection=0, motionIntent='', motionStart=0,lastExtrusion=null,extrusionUntil=0,extrusionSign=1;
 function canJog(d){
  return !!(d&&!pending&&!busy&&!writing&&!motorBusy&&d.entry&&!d.tool&&d.enabled&&d.hot&&
    (live?d.stats?.rxfa_controls===1&&idle(d):!d.running&&!d.service&&!d.a))
@@ -60,13 +60,21 @@ function drawMotion(d){
  const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
  const gripping=!!d&&engaged&&!printing;
  const turning=!!(gripping&&(phase===1||phase===2||retryLeg||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
- const head=!!(d?.tool&&((printing&&!paused)||([1,2].includes(phase)&&!d.stats?.cold_retract&&!d.feederRetracting)));
+ if(!printing||paused||!Number.isFinite(d?.extrusion)){lastExtrusion=null;extrusionUntil=0}
+ else if(lastExtrusion!==d.extrusion){if(lastExtrusion!==null){extrusionSign=Math.sign(d.extrusion-lastExtrusion)||1;extrusionUntil=Date.now()+1600}lastExtrusion=d.extrusion}
+ const printExtruding=printing&&!paused&&Date.now()<extrusionUntil;
+ const head=!!(d?.tool&&(printExtruding||([1,2].includes(phase)&&!d.stats?.cold_retract&&!d.feederRetracting)));
  const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
- rotate('hotUpper',head,sign>0);rotate('hotLower',head,sign<0);
+ rotate('hotUpper',head,(printing?extrusionSign:sign)>0);rotate('hotLower',head,(printing?extrusionSign:sign)<0);
  $('roller').classList.toggle('closed',gripping);
  $('gripBracket').setAttribute('stroke',gripping?'#4cde87':'#566272');
  if(d&&d.grip==null)put('grip',gripping?'Grip commanded':'No switch');
+ const failure=d?.stats?.last_error||(phase===5?1:0);
+ $('feederBody').setAttribute('stroke',failure&&[1,4,6,7].includes(failure)?'#ff6b63':'#616b79');
+ $('toolBody').setAttribute('stroke',failure&&[1,2,3,5,8].includes(failure)?'#ff6b63':'#788392');
+ const mm=d?.stats?.feed_mm;
+ put('cycleProgress',d&&cycle?'Cycle · '+Math.max(0,Math.round((Date.now()-cycle.at)/1000))+' s'+(Number.isFinite(mm)?' · '+Math.max(0,Math.round(mm-(cycle.mm??mm)))+' mm commanded':''):'');
  const movingLine=turning||head;
  const retract=phase===2||motionIntent==='unload';
  let tip=d?.tip??(d?.tool?630:d?.stats?.parked?555:d?.entry?180:24);
@@ -85,8 +93,6 @@ function drawMotion(d){
  }else if(phase===4&&!d.tool)tip=570;
  if(d||!pending)moveStrand(tip,speed,movingLine,!d);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
- $('quickFeed').disabled=$('quickBack').disabled=$('quickMM').disabled=!canJog(d);
- put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Missing RXFA_JOG support · Settings → Macros & pins → upgrade RXFA.cfg':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
  $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase)
 }
 async function sendMotion(script,intent){
@@ -99,27 +105,6 @@ async function sendMotion(script,intent){
  try{await request('/printer/gcode/script',{script})}
  finally{active=false;motionIntent='';if(typeof clearInterval==='function')clearInterval(watch)}
 }
-async function quickMove(sign){
- const mm=Number($('quickMM').value);
- if(!canJog(data)||![10,20,50,100].includes(mm))return;
- if(!live){
-  const preview=data;
-  jogDirection=sign;pending=true;preview.grip=true;render();
-  timers.push(setTimeout(()=>{
-   if(data===preview){demoOperation('JOG',sign*mm);if(data.tip<=112)data.entry=false;preview.grip=false}
-   jogDirection=0;pending=false;render()
-  },Math.max(500,mm*14)));return
- }
- session++;pending=true;polling=false;render();
- try{
-  const fresh=await read();
-  if(document.hidden||!idle(fresh)||!fresh.entry||fresh.tool||!fresh.enabled||!fresh.hot||fresh.stats?.rxfa_controls!==1)throw Error('Manual move blocked. Check sensors, temperature and printer state.');
-  await sendMotion('RXFA_JOG MM='+(sign*mm),sign>0?'feed':'back')
- }catch(e){log(e.message);put('msg',e.message)}
- finally{pending=false;data=null;render();poll()}
-}
-$('quickFeed').onclick=()=>quickMove(1);
-$('quickBack').onclick=()=>quickMove(-1);
 function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
  $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');

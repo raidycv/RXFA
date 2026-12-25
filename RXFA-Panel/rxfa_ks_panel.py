@@ -8,8 +8,7 @@ from ks_includes.screen_panel import ScreenPanel
 STATE = "gcode_macro _AUTOLOADER"
 ENTRY = "filament_switch_sensor loader_entry"
 COMMANDS = {"load": "RXFA_LOAD_FILAMENT", "unload": "RXFA_UNLOAD_FILAMENT",
-            "abort": "AUTOLOADER_ABORT", "jog": "RXFA_JOG"}
-DISTANCES = (5, 10, 20, 50, 100)
+            "abort": "AUTOLOADER_ABORT"}
 
 
 def load_command(macros, state):
@@ -23,7 +22,7 @@ def load_command(macros, state):
 def policy(status, macros):
     allowed = dict.fromkeys(COMMANDS, False)
     m = status.get(STATE, {})
-    missing = [name for name in ("_AUTOLOADER", "RXFA_UNLOAD_FILAMENT", "AUTOLOADER_ABORT", "RXFA_JOG") if name not in macros]
+    missing = [name for name in ("_AUTOLOADER", "RXFA_UNLOAD_FILAMENT", "AUTOLOADER_ABORT") if name not in macros]
     if not load_command(macros, m):
         missing.append("RXFA_LOAD_FILAMENT")
     note = "Missing: " + ", ".join(missing) + " · Upgrade RXFA.cfg in web Macros & pins." if missing else ""
@@ -55,8 +54,7 @@ def policy(status, macros):
         cold_feeder = idle and m.get("rxfa_cold_unload") == 1 and entry["filament_detected"] and (not tool["filament_detected"] or a == 6 and not m.get("gripped_tip") and (m.get("prepare_only") or not m.get("hot_load")))
         custom = idle and bool(m.get("unload_hook")) and entry["filament_detected"] and tool["filament_detected"] and a in (0, 6)
         allowed["unload"] = a in (0, 5, 6) and (entry["filament_detected"] or tool["filament_detected"]) and (temperature_ok or cold_feeder or custom) and COMMANDS["unload"] in macros
-        allowed["jog"] = idle and a == 0 and hot and entry["filament_detected"] and not tool["filament_detected"] and m.get("rxfa_controls") == 1 and COMMANDS["jog"] in macros
-    return allowed, note or ("Paused — unload only" if paused else "Feeder busy" if a or m.get("service") else "Check sensors" if not sensors else "Manual travel requires a warm nozzle" if not hot else "Ready")
+    return allowed, note or ("Paused — unload only" if paused else "Feeder busy" if a or m.get("service") else "Check sensors" if not sensors else "Ready — unload requires heat or configured cold unload" if not hot and not allowed["unload"] else "Ready")
 
 
 class Panel(ScreenPanel):
@@ -83,24 +81,26 @@ class Panel(ScreenPanel):
             b.set_vexpand(True)
             self.add_button(b, key, COMMANDS[key], color)
             grid.attach(b, left, 0, width, 3)
-        for row, direction, color in ((3, 1, "#227c45"), (4, -1, "#a75914")):
-            for column, mm in enumerate(DISTANCES):
-                b = Gtk.Button(label=f"{'↑' if direction > 0 else '↓'} {mm} mm")
-                b.set_vexpand(False)
-                self.add_button(b, "jog", f"RXFA_JOG MM={direction * mm}", color)
-                grid.attach(b, column * 4, row, 4, 1)
-
+        extrude = self._gtk.Button("extrude", "Extrude / Retract")
+        extrude.connect("clicked", lambda *_: self._screen.show_panel("extrude", "Extrude"))
+        grid.attach(extrude, 0, 3, 20, 1)
     def add_button(self, button, key, script, color):
         provider = Gtk.CssProvider()
         provider.load_from_data((
             f"button {{background-image:none;background-color:{color};color:white;border-radius:10px;"
             "padding:6px;border:1px solid rgba(255,255,255,0.25);}"
-            "button:disabled {background-image:none;background-color:#32363c;color:#90949b;}"
+            f"button:disabled {{background-image:none;background-color:{color};color:white;opacity:1;}}"
+            "button:disabled label, button:disabled image {color:white;opacity:1;}"
         ).encode())
         button.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
-        button.set_sensitive(False)
+        self.set_button_enabled(button, False)
         button.connect("clicked", self.click, key, script)
         self.buttons.append((button, key))
+
+    @staticmethod
+    def set_button_enabled(button, enabled):
+        button.set_sensitive(enabled)
+        button.set_opacity(1.0 if enabled else 0.5)
 
     def macros(self):
         configured = {x[12:].strip().upper() for x in self._printer.get_config_section_list("gcode_macro ")}
@@ -122,12 +122,12 @@ class Panel(ScreenPanel):
                               sensor("filament_switch_sensor " + str(m.get("tool_sensor", "material_0"))) +
                               "  •  Nozzle " + nozzle)
         for b, key in self.buttons:
-            b.set_sensitive(allowed[key] and not self.sending)
+            self.set_button_enabled(b, allowed[key] and not self.sending)
         return allowed
 
     def lock(self):
         for b, _ in self.buttons:
-            b.set_sensitive(False)
+            self.set_button_enabled(b, False)
 
     def activate(self):
         self.generation += 1

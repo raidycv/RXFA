@@ -22,9 +22,10 @@ function routeDraw(d){
  put('routeNote',!supported?'Destination macros unavailable · Settings → Macros & pins → upgrade RXFA.cfg.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
  $('applyRoute').disabled=pending||!routeReady(d)||d.a!==0;
  if(!supported)return;
- const key=[s.cool_seconds,s.after_job].join('/');
- if(key!==prefsKey){prefsKey=key;$('routeCool').checked=s.cool_seconds>0;$('routeDelay').value=s.cool_seconds||120;$('routeEnd').value=String(s.after_job)}
- if(purgeKey!==s.purge_distance){purgeKey=s.purge_distance;$('routePurge').value=s.purge_distance}
+ const key=[s.cool_seconds,s.after_job,s.start_mode,s.cancel_release].join('/');
+ $('routeStart').disabled=$('routeCancel').disabled=s.rxfa_profiles!==1;
+ if(key!==prefsKey){prefsKey=key;$('routeCool').checked=s.cool_seconds>0;$('routeDelay').value=s.cool_seconds||120;$('routeEnd').value=String(s.after_job);$('routeStart').value=String(s.start_mode||0);$('routeCancel').value=String(s.cancel_release||0)}
+ if(!selectedProfile&&purgeKey!==s.purge_distance){purgeKey=s.purge_distance;$('routePurge').value=s.purge_distance}
  $('routePurge').disabled=!!s.load_hook;
  $('routePurge').title=s.load_hook?'Purge handled by '+s.load_hook:'Built-in purge length';
 }
@@ -42,7 +43,13 @@ async function routeRun(i){
    if(d.a!==0||!Number.isInteger(delay)||($('routeCool').checked&&(delay<10||delay>3600))||![0,1,2].includes(end))throw Error('Check idle state and cooldown delay.');
    if(end===1&&!d.stats.park_hook)throw Error('Select a verified park macro in Pin setup first.');
    await request('/printer/gcode/script',{script:'RXFA_OPTIONS COOL='+delay+' END='+end});
-   put('routeResult','Applied until restart. After-print actions require RXFA_PRINT_END.')
+   if(d.stats.rxfa_profiles===1){
+    const start=Number($('routeStart').value),cancel=Number($('routeCancel').value);
+    if(![0,1,2].includes(start)||![0,1].includes(cancel))throw Error('Check print options.');
+    const fresh=await read();if(!routeReady(fresh)||fresh.a!==0)throw Error('State changed before print options.');
+    await request('/printer/gcode/script',{script:'RXFA_PRINT_OPTIONS START='+start+' CANCEL='+cancel})
+   }
+   put('routeResult',(d.stats.stats_store?'Saved to printer.':'Applied until restart.')+' Add the documented RXFA print hooks to your existing macros.')
   }else{
    if(!routeAllows(d,i))throw Error('Destination unavailable.');
    await sendMotion(['','RXFA_PARK','RXFA_LOAD_FILAMENT PREPARE=1','RXFA_GRIP_TIP'][i],i===1?'back':'feed')
@@ -52,6 +59,3 @@ async function routeRun(i){
 routeIds.forEach((id,i)=>$(id).onclick=()=>routeRun(i));
 $('applyRoute').onclick=()=>routeRun(5);
 $('routeTemp').oninput=()=>put('heatLabel','Heat · '+$('routeTemp').value+'°');
-for(const [name,temp] of Object.entries({PLA:210,PETG:240,ABS:250,ASA:255,TPU:220,PA:260})){
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>{$('routeTemp').value=temp;$('routeTemp').oninput()};$('routeProfiles').append(b)
-}

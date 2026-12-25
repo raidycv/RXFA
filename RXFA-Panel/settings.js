@@ -115,16 +115,22 @@ function updateSet(){
  $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));
  $('resetSet').disabled=busy||lock||!edits;
 }
+const basicFields=new Set(['max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','unload_distance','unload_speed']);
+$('settingSearch').oninput=drawSet;$('advancedSettings').onchange=drawSet;
 function drawSet(){
  $('tabs').replaceChildren();$('fields').replaceChildren();
  for(const g in groups){
   const b=document.createElement('button');b.textContent=g;b.setAttribute('aria-pressed',g===group);b.onclick=()=>{if(!busy){group=g;drawSet();$('settingsBody').scrollTop=0}};$('tabs').append(b)
  }
- for(const [k,name,u,min,max,help,int] of groups[group]){
+ const query=String($('settingSearch').value||'').trim().toLowerCase();
+ const rows=query?specs.filter(([k,name,,, ,help])=>(k+' '+name+' '+help).toLowerCase().includes(query)):groups[group];
+ for(const [k,name,u,min,max,help,int] of rows){
+  if(!query&&!$('advancedSettings').checked&&!basicFields.has(k))continue;
   const l=document.createElement('label');
   l.field=k;l.title=help+' Range '+min+'–'+max+' '+u; l.innerHTML=name+'<span class="value"><input type="number" inputmode="'+(int?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="'+(int?1:0.001)+'" aria-label="'+name+'">'+u+'</span><span class="help">'+help+'</span>';
   const input=l.querySelector('input');input.value=Number.isFinite(draft[k])?draft[k]:'';input.disabled=busy||lock;
-  input.oninput=()=>{draft[k]=input.valueAsNumber;updateSet()};$('fields').append(l)
+  input.oninput=()=>{draft[k]=input.valueAsNumber;updateSet()};
+  const reset=document.createElement('button');reset.type='button';reset.textContent='↺';reset.title='Reset '+name+' to the original value';reset.disabled=busy||lock;reset.onclick=e=>{e?.preventDefault?.();if(!busy&&!lock){draft[k]=original[k];input.value=original[k];updateSet()}};l.append(reset);$('fields').append(l)
  }
  $('importSet').hidden=live;$('importSet').disabled=busy;$('closeSet').disabled=busy;$('pinSettings').disabled=busy;
  put('source',live?'Printer / RXFA.cfg':editing==='file'?'Offline file / RXFA.cfg':'Demo / This browser');

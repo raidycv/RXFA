@@ -117,7 +117,7 @@ function mountBoard(id,values,conf){
   const options=Object.keys(b?.sockets||{}).map(key=>{
    let busy='';
    if(conf&&b.type==='UART'&&mcu.value.trim())try{busy=socketConflict(conf,boardPinValues(b,key,mcu.value.trim(),current()),tool)}catch{}
-   return [key,key+(busy?' · in use '+busy:''),!!busy]
+   return [key,key+(busy?' · in use '+busy:conf?' · potentially free':''),!!busy]
   });
   presetOptions(socket,[['','Select socket'],...options]);
   if(options.some(([key])=>key===previous))socket.value=previous;
@@ -142,4 +142,24 @@ function mountBoard(id,values,conf){
   put(id+'Status','Pins filled. Review the changes below. Nothing has been saved.')
  };
  board.onchange()
+}
+
+function hardwareInventory(conf){
+ const resolve=resolveBoardPins(conf),mcus=Object.keys(conf).filter(k=>k==='mcu'||k.startsWith('mcu ')).map(k=>k==='mcu'?'mcu':k.slice(4));
+ const motors=Object.entries(conf).filter(([,v])=>v.step_pin&&v.dir_pin&&v.enable_pin);
+ const lines=['MCUs: '+(mcus.join(', ')||'None found')];
+ for(const [section,v] of motors){
+  const configured=[v.step_pin,v.dir_pin,v.enable_pin].map(resolve);
+  const mcu=bare(v.step_pin).includes(':')?bare(v.step_pin).split(':')[0]:'mcu';
+  const matches=[];
+  for(const b of boardCatalog.filter(x=>x.type==='UART'))for(const [socket] of Object.entries(b.sockets)){
+   const pins=boardPinValues(b,socket,mcu,{dir:v.dir_pin});
+   if([pins.step,pins.dir,pins.enable].map(resolve).every((x,i)=>x===configured[i]))matches.push(b.name+' '+socket);
+  }
+  lines.push(section+': '+[v.step_pin,v.dir_pin,v.enable_pin].join(' / ')+(matches.length?' · matches '+matches.slice(0,4).join(', '):''));
+ }
+ lines.push('Filament switches: '+(Object.keys(conf).filter(k=>k.startsWith('filament_switch_sensor ')).map(k=>k.slice(23)).join(', ')||'None found'));
+ lines.push('Candidate macros: '+(Object.keys(conf).filter(k=>/^gcode_macro .*?(load|cut|park)/i.test(k)&&!/^gcode_macro _/i.test(k)).map(k=>k.slice(12)).slice(0,20).join(', ')||'None found'));
+ lines.push('Choose MCU, board and revision to see potentially free sockets. Existing assignments are checked before pins are applied.');
+ return lines.join('\n')
 }

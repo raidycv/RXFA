@@ -1,9 +1,9 @@
 function compatibility(text){
- if(!text)return 'RXFA 0.8.1-dev · Demo settings';
+ if(!text)return 'RXFA 0.9-dev · Demo settings';
  const version=text.match(/^variable_panel_api:\s*(\d+)\s*$/m);
  if(/^variable_panel_api\b/im.test(text)&&version?.[1]!=='5')throw Error('Unsupported RXFA panel API. Check the configuration version.');
  if(version&&!/^\[gcode_macro RXFA_SERVICE\]/im.test(text))throw Error('Incomplete API 5 configuration. Missing RXFA_SERVICE.');
- return version?'RXFA · API 5 settings':/^variable_hot_load:/mi.test(text)?'0.4-compatible schema · Maintenance requires API 5':'Legacy schema · No maintenance or firmware counters'
+ return version?(/^variable_rxfa_profiles:\s*1\s*$/m.test(text)?'RXFA · API 5 · profile & diagnostics support':'RXFA · API 5 · upgrade available for profiles and persistent diagnostics'):/^variable_hot_load:/mi.test(text)?'0.4-compatible schema · Maintenance requires API 5':'Legacy schema · No maintenance or firmware counters'
 }
 $('backup').onclick=()=>{
  const err=check(draft,cap);if(err)return put('warning',err);
@@ -38,11 +38,15 @@ function issue(msg,tip){
  if(list[0]?.msg===msg&&Date.now()-list[0].at<60000)return;
  list.unshift({at:Date.now(),msg,tip});list.length=Math.min(30,list.length);keep()
 }
+let lastFirmwareError=0;
 let cycle=null,lastPhase=-1,view='overview',step=0,seen=new Set(),trialPassed=false,stopRequested=false,moving=false,timeoutDemo;
-function beginCycle(k){cycle={kind:k==='unload'?'unloads':'loads',at:Date.now(),baseline:statsFor()[k==='unload'?'unloads':'loads']}}
+function beginCycle(k){cycle={kind:k==='unload'?'unloads':'loads',at:Date.now(),mm:data?.stats?.feed_mm,baseline:statsFor()[k==='unload'?'unloads':'loads']}}
 const snapshots=new WeakMap();
 function observe(){
  if(!data)return;
+ const code=data.stats?.last_error||0;
+ if(code!==lastFirmwareError&&code&&errorNames[code])issue(...errorNames[code]);
+ lastFirmwareError=code;
  const d=data,s=statsFor(),m=d.stats;
  if(live&&d.api===5&&m){
   if(m.loads<s.loads||m.unloads<s.unloads){s.seconds=s.timed=0;cycle=null}
@@ -66,13 +70,16 @@ function observe(){
  const snapshot=JSON.stringify(s);
  if(snapshot!==snapshots.get(s)){keep();snapshots.set(s,snapshot)}
 }
+const errorNames={1:['Retry limit reached','Check PTFE drag, tip and toolhead sensor.'],2:['Toolhead filament lost','Inspect toolhead switch and filament path.'],3:['Heating timed out','Heat to the correct material temperature before finishing.'],4:['Retract safety stop','Verify sensors, grip and idle state.'],5:['Toolhead still occupied','Verify cut and release of the extruder gears.'],6:['Unload did not clear sensors','Check filament path and unload distance.'],7:['Grip switch did not confirm','Check servo angle, linkage and feedback switch.'],8:['Second arrival check failed','Check optional arrival sensor or macro.']};
 function showStats(){
- const s=statsFor(),ok=!live||data?.api===5;
+ const s=statsFor(),ok=!live||data?.api===5,m=data?.stats||{},total=s.loads+s.unloads+s.failures;
  for(const [id,k] of Object.entries({loadCount:'loads',unloadCount:'unloads',failCount:'failures',retryCount:'attempts'}))put(id,ok?s[k]:'—');
- put('meanTime',ok&&s.timed?(s.seconds/s.timed).toFixed(1)+' s':'—');
+ put('meanTime',m.timed_loads>0?(m.load_seconds/m.timed_loads).toFixed(1)+' s':ok&&s.timed?(s.seconds/s.timed).toFixed(1)+' s':'—');
+ put('successRate',ok&&total?Math.round(100*(s.loads+s.unloads)/total)+'%':'—');put('servoCount',Number.isFinite(m.servo_cycles)?m.servo_cycles:'—');
+ put('firmwareHistory',Array.isArray(m.history)?m.history.filter(x=>Array.isArray(x)&&x.length===4&&x.every(Number.isFinite)).slice().reverse().map(([event,error,retries,seconds])=>(['','Load','Unload','Failure'][event]||'Cycle')+' · '+(errorNames[error]?.[0]||'Complete')+' · '+retries+' retries'+(seconds?' · '+seconds.toFixed(1)+' s':'')).join('\n')||'No cycles recorded':'Upgrade RXFA.cfg for firmware history.');
  put('travelTotal',ok?(s.feed_mm/1000).toFixed(3)+' m':'—');
- put('scope',!live?'Demo · this browser':ok?'Printer · since Klipper start':'Waiting for API 5');
- put('metricNote','Travel sums commanded feeder distances. Early endstop triggers or slip can reduce actual travel. Average includes heat and staging waits for '+s.timed+' loads observed in this browser. '+(live?'':'Demo scenarios count as simulations.'));
+ put('scope',!live?'Demo · this browser':ok?m.stats_store?'Printer · persisted at cycle completion':'Printer · since Klipper start':'Waiting for API 5');
+ put('metricNote','Travel is commanded distance, not a physical measurement. '+(m.stats_store?'Statistics survive restart when [save_variables] is configured.':live?'Add a verified [save_variables] section to retain firmware totals across restarts.':'Demo only.'));
  put('issues',s.errors.map(x=>new Date(x.at).toLocaleString()+'   ·   '+x.msg+'\n'+x.tip).join('\n\n')||'No issues recorded in this browser.')
 }
 const lessons=[
@@ -194,3 +201,5 @@ async function operate(op,sign=1){
 for(const [id,op] of Object.entries(operations))$(id).onclick=()=>operate(op,id==='backJog'?-1:1);
 $('stopJog').onclick=()=>{stopRequested=true;put('motionNote','Stopping after current step…')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRequested=true});
+
+$('diagnosticExport').onclick=()=>downloadConfig('RXFA-diagnostics-'+Date.now()+'.json',JSON.stringify({version:1,host:location.host,at:new Date().toISOString(),stats:statsFor(),firmware:data?.stats?Object.fromEntries(Object.entries(data.stats).filter(([k])=>['loads','unloads','failures','attempts','feed_mm','servo_cycles','load_seconds','timed_loads','last_duration','last_error','history','stats_store'].includes(k))):null},null,2));
