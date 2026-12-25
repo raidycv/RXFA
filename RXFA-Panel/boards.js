@@ -141,7 +141,19 @@ function mountBoard(id,values,conf){
   }
   put(id+'Status','Pins filled. Review the changes below. Nothing has been saved.')
  };
- board.onchange()
+ board.onchange();
+ if(conf&&motorKeys.every(k=>current()[k])){
+  const resolve=resolveBoardPins(conf),name=initial.length>1?initial[0]:'mcu',matches=[];
+  for(const b of boardCatalog.filter(b=>b.type==='UART'))for(const key of Object.keys(b.sockets)){
+   const pins=boardPinValues(b,key,name,current());
+   if(motorKeys.every(k=>resolve(pins[k])===resolve(current()[k])))matches.push([b,key])
+  }
+  if(matches.length===1){
+   const [b,key]=matches[0];
+   board.value=b.name;board.onchange();mcu.value=name;refresh();socket.value=key;check();
+   put(id+'Status','Pin match · verify board revision and socket. '+field('Status').textContent)
+  }else if(matches.length>1)put(id+'Status','Several board revisions match. Confirm the board and socket manually.')
+ }
 }
 
 function hardwareInventory(conf){

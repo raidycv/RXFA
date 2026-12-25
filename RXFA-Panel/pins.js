@@ -183,12 +183,16 @@ function pinGuard(conf,p,existing,sensor='',output=templateRX,previous=null){
  }
  for(const k of ['pause_resume','respond','virtual_sdcard'])ensure(k in conf,'Missing ['+k+'] in the running configuration.')
 }
-async function beforeInstall(stage=null){
+async function beforeInstall(stage=null,preview=false){
  ensure(!document.hidden&&!pending,'Keep this page open while installing.');
  const info=await request('/printer/info');
  ensure(info.state==='ready'&&info.config_file?.endsWith('/printer.cfg'),'Klipper must be ready and using printer.cfg.');
  const r=await request('/printer/objects/query?configfile=config&print_stats&pause_resume&virtual_sdcard&idle_timeout&gcode_macro%20_AUTOLOADER');
  const o=r.status,m=o?.[macro]?.active==null?null:o[macro],conf=o?.configfile?.config;
+ if(preview){
+  ensure(conf&&typeof conf==='object'&&Object.keys(conf).length,'Klipper did not return the active configuration.');
+  return conf
+ }
  const job=o?.print_stats?.state==='printing'||o?.print_stats?.state==='paused'||o?.pause_resume?.is_paused===true||o?.virtual_sdcard?.is_active===true;
  if(stage&&job&&conf&&(!m||m.active===0&&!m.service)){stage.defer=true}
  else ensure(conf&&['standby','complete','cancelled'].includes(o.print_stats?.state)&&o.pause_resume?.is_paused===false&&o.virtual_sdcard?.is_active===false&&['Ready','Idle'].includes(o.idle_timeout?.state)&&(!m||m.active===0&&!m.service),'Wait until Klipper, the print job and RXFA are idle.');
@@ -418,10 +422,10 @@ $('inspect').onclick=async()=>{
  if(!await confirmAction('Read printer files?',location.origin+' · Read printer.cfg and RXFA.cfg if present. This replaces unsaved pin edits. No files are written.','Read files'))return;
  pinLock(true);put('pinError','Checking Klipper and configuration files…');
  try{
-  const stage={defer:false},conf=await beforeInstall(stage),files=await getExisting();
+  const stage={defer:false},conf=await beforeInstall(stage,true),files=await getExisting();
   includePlan(files.main);rxPins(files.rx??templateRX);
-  hardware={...files,conf,stage};pmain=files.main;prx=migrateStock(files.rx)??templateRX;pinLock(false);showPins()
- }catch(e){pinLock(false);finished=true;$('installPins').disabled=$('getMain').disabled=$('getRx').disabled=true;put('pinError',e.message+' Close and reopen setup to start again.')}
+  const loaded=migrateStock(files.rx)??templateRX;hardware={...files,conf,stage};pmain=files.main;prx=loaded;pinLock(false);showPins()
+ }catch(e){pinLock(false);finished=false;if(hardware){hardware=null;pmain=samplePrinter;prx=templateRX;openedRX=localMain=false;showPins()}else{$('feedSocket').onchange?.();previewPins()}put('pinNote','Printer read failed. Retry Read printer or preview motor pins offline. No changes saved.');put('pinError',e.message)}
 };
 $('installPins').onclick=async()=>{
  if(writing||!hardware||finished||!$('ack').checked||pending)return;

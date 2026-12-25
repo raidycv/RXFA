@@ -113,7 +113,7 @@ $('motorList').onclick=async()=>{
  if(!await confirmAction('Find extruder files?',location.host+' · List available configuration files. Select the file containing [extruder].','List files'))return;
  clearMotor();motorLock(true);$('motorPick').hidden=true;
  try{
-  motorStage={defer:false};await beforeInstall(motorStage);const list=await request('/server/files/list?root=config');
+  motorStage={defer:false};await beforeInstall(motorStage,true);const list=await request('/server/files/list?root=config');
   const paths=list.map(f=>f.path).filter(validMotorFile).sort();ensure(paths.length,'No compatible files found.');
   $('motorSelect').replaceChildren();
   for(const name of paths){const opt=document.createElement('option');opt.value=opt.textContent=name;$('motorSelect').append(opt)}
@@ -125,7 +125,7 @@ $('motorSelect').onchange=clearMotor;
 $('motorLoad').onclick=async()=>{
  const name=$('motorSelect').value;if(!validMotorFile(name))return;
  clearMotor();motorLock(true);
- try{const src=await readMotorFile(name),files=await getExisting();motorShow(name,src,await beforeInstall(motorStage),files.rx)}
+ try{const src=await readMotorFile(name),files=await getExisting();motorShow(name,src,await beforeInstall(motorStage,true),files.rx)}
  catch(e){put('motorWarn',e.message)}finally{motorLock(false);$('motorSave').disabled=true}
 };
 $('motorAck').onchange=motorReview;

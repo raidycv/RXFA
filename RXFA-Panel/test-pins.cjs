@@ -3,13 +3,13 @@ const html=fs.readFileSync('web/index.html','utf8'),src=fs.readFileSync('example
 const el=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({}),querySelectorAll:()=>[],close(){},showModal(){}});
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],el()]));
 const files={},calls=[],conf={mcu:{},'mcu EBB36':{},respond:{},pause_resume:{},virtual_sdcard:{}};
-let restarts=0;let active=false,change=false,bad=false;
+let busyRead=false;let restarts=0;let active=false,change=false,bad=false;
 const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'file:',host:'test'},
  fetch:async(url,opt)=>{
   const ok=result=>({ok:true,json:async()=>({result})});
   if(url==='/printer/restart'){restarts++;return ok('ok')}
   if(url==='/printer/info')return ok({state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
-  if(url.startsWith('/printer/objects/query?'))return ok({status:{configfile:{config:conf},idle_timeout:{state:'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active?'printing':'standby'}}});
+  if(url.startsWith('/printer/objects/query?'))return ok({status:{configfile:{config:conf},idle_timeout:{state:busyRead?'Printing':'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active?'printing':'standby'}}});
   if(url==='/server/files/list?root=config')return ok(Object.keys(files).map(path=>({path})));
   if(url.startsWith('/server/files/config/'))return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(files[decodeURIComponent(url.slice('/server/files/config/'.length))]).buffer};
   if(url==='/server/files/upload'){
@@ -117,6 +117,27 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  run("confirmAction=async()=>true;location.protocol='http:';live=true;data=null;render()");
  assert.equal(els.installGuide.hidden,false);
  assert(els.load.disabled);
+ run('startPins()');
+ choose('BTT Manta M8P V2.0','MOTOR8');
+ delete files['printer.cfg'];
+ await els.inspect.onclick();
+ assert(!els.feedApply.disabled);
+ assert(els.installPins.disabled);
+ els.feedApply.onclick();assert.equal(run('pinDraft.step'),'PC7');
+ files['printer.cfg']=main;
+ busyRead=true;
+ await els.configureRX.onclick();
+ assert(run('!!hardware'));
+ choose('BTT Manta M8P V2.0','MOTOR8');
+ assert(!els.feedApply.disabled);els.feedApply.onclick();
+ assert.equal(run('pinDraft.step'),'PC7');
+ await assert.rejects(run('beforeInstall()'),/idle/);
+ assert.equal(calls.length,0);
+ busyRead=false;
+ files['RXFA.cfg']=src;
+ await els.inspect.onclick();
+ assert.equal(els.feedBoard.value,'BTT Manta M8P V2.0');assert.equal(els.feedSocket.value,'MOTOR8');
+ delete files['RXFA.cfg'];
  await els.configureRX.onclick();
  assert(run('!!hardware'),els.pinError.textContent);
  run('pinDraft=p');els.ack.checked=true;els.ack.onchange();
