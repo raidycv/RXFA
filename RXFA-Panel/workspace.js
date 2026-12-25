@@ -96,12 +96,11 @@ function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase
 function visit(name){view=name;refreshWork()}
 for(const id of ['overview','guide','historyPage'])$(id).onclick=()=>visit(id);
 $('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
-function canSkip(d){
- return !pending && d?.ready && d.enabled && !d.running && !d.paused && !d.sd &&
-  d.a===0 && !d.clamped && ([1,2].includes(step)?d.service:[3,5].includes(step)&&!d.service)
-}
 $('skipCheck').onclick=()=>{
- if(!canSkip(data))return;
+ if(step===6){
+  step=0;seen.clear();trialPassed=false;$('measure').value='';
+  visit('overview');return
+ }
  seen.add('skipped'+step);
  step++;
  refreshWork()
@@ -127,18 +126,19 @@ function wizard(){
  const sensorPass=['intrue','infalse','outtrue','outfalse'].every(x=>seen.has(x));
  const gates=[armed,armed&&sensorPass&&!d.entry&&!d.tool,armed&&seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped,seen.has('direction')&&!armed,d&&!armed&&d.limit===Number($('measure').value),trialPassed&&d?.tool&&d.a===0,!armed];
  const hints=[live?'Host · '+location.host:'Simulation only · No printer commands',sensorPass?'Both switches changed state. Clear both to continue.':'Entry and toolhead must each change state.',seen.has('GRIP')?'Confirm release before continuing.':'Engage with the path empty.',seen.has('direction')?'Check direction, then release & exit.':'Use a 1 mm forward jog at 5 mm/s or less.','Running search distance · '+(d?.limit??'—')+' mm',trialPassed?'Load completed. Confirm the purge.':pending?'Waiting for printer…':message(d),'Running distance · '+(d?.limit??'—')+' mm'];
- $('skipCheck').hidden=![1,2,3,5].includes(step);
- $('skipCheck').disabled=!canSkip(d);
+ $('skipCheck').hidden=false;
+ put('skipCheck',step===6?'Skip & close':'Skip');
  const skipped=lessons.filter((_,i)=>seen.has('skipped'+i)).map(x=>x[0]);
  let hint=hints[step];
  if(step===6&&skipped.length)hint+=' · Skipped: '+skipped.join(', ');
  if(step>=1&&step<=3&&d){
   if(!armed&&step<3)hint='Enter maintenance to continue.';
-  else if(armed&&step===3)hint=seen.has('direction')?'Check direction, then release & exit.':'Test with the path empty, or use Release & exit to enable Skip.';
-  else if(armed&&d.clamped)hint='Release the servo before continuing or skipping.';
+  else if(armed&&step===3)hint=seen.has('direction')?'Check direction, then release & exit.':'Test with the path empty or skip this check.';
+  else if(armed&&d.clamped)hint='Release the servo to verify this step, or skip.';
   else if(step===2&&armed&&d.grip==null)hint=gates[2]?'Confirm the servo opened and closed visually.':'No grip switch required. Engage and release with the path empty, or skip.';
   if(armed&&(d.entry||d.tool)&&step>=2)hint+=' Clear the filament path before testing.';
  }
+ if(armed&&step>=3)hint+=' Skipping leaves maintenance on.';
  put('guideHint',hint);$('advance').disabled=pending||!d||!gates[step]||d.running||d.paused||d.sd||!d.ready||!d.enabled;
  put('advance',['Continue →','Sensors verified →','Servo verified →','Direction verified →','Distance verified →','Purge verified →','Finish calibration'][step])
 }

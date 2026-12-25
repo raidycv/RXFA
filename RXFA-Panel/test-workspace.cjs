@@ -17,10 +17,14 @@ const tick=()=>new Promise(setImmediate);
  assert.throws(()=>run("compatibility('variable_panel_api: 6')"));
  assert(run("compatibility(templateRX).includes('API 5')"));
  click('guide');assert(els.advance.disabled);
- await click('arm');click('advance');click('toggleEntry');click('toggleTool');click('toggleTool');click('advance');
+ for(let i=0;i<7;i++){
+  assert.equal(run('step'),i);assert(!els.skipCheck.hidden);click('skipCheck')
+ }
+ assert.equal(run('view'),'overview');assert.equal(calls.length,0);
+ click('guide');await click('arm');click('advance');click('toggleEntry');click('toggleTool');click('toggleTool');click('advance');
  run('data.grip=null;render()');click('skipCheck');assert.equal(run('step'),3);
- assert(els.skipCheck.disabled);click('previous');
- await click('engage');assert(els.skipCheck.disabled);await click('release');click('advance');
+ click('skipCheck');assert(run('step===4 && data.service'));click('previous');click('previous');
+ await click('engage');assert(!els.skipCheck.disabled);await click('release');click('advance');
  assert(!run("seen.has('skipped2')"));
  await click('engage');els.jogSize.value='1';els.jogRate.value='5';
  const m=click('forwardJog');queue.pop()();await m;await click('leave');click('advance');
