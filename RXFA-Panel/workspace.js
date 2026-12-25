@@ -233,7 +233,7 @@ function physicalSecond(d){
  return /^filament_switch_sensor [A-Za-z0-9_-]+$/.test(d?.stats?.arrival_check)
 }
 function traceBlock(d,arrived=false){
- if(!live||d?.stats?.trace_api!==1)return 'Requires a connected printer with the updated RXFA.cfg.';
+ if(!live||d?.stats?.trace_api!==2)return 'Requires a connected printer with the updated RXFA.cfg.';
  if(!d.ready||!d.enabled||d.running||d.paused||d.sd||d.a!==0||!['standby','complete','cancelled'].includes(d.print)||d.stats.ptfe_mm)return 'Requires idle printer and enabled entry and inlet switches.';
  if(!d.hot||!(d.target>=170))return 'Preheat to your material temperature and wait for extrusion permission.';
  if(!d.service||!d.entry||!d.clamped||d.grip===false)return 'Enter maintenance, insert filament and engage the servo.';
@@ -245,7 +245,7 @@ function traceControls(d){
  if(!$('traceLimit').value&&document.activeElement!==$('traceLimit')&&d)$('traceLimit').value=Math.floor(d.limit);
  const reason=traceBlock(d)||(d.tool?'Sensor 1 must start clear.':'');
  $('traceStart').disabled=pending||!!reason;
- put('traceHint',reason||'Estimates commanded travel in 5 mm steps. Only physical switches support Sensor 2 measurement.')
+ put('traceHint',reason||'Feeder: 20 mm/s in 5 mm steps. Sensor 2: 2 mm/s in 1 mm steps. Only physical switches support Sensor 2 measurement.')
 }
 $('traceStop').onclick=()=>{stopRequested=true};
 $('traceStart').onclick=async()=>{
@@ -254,7 +254,7 @@ $('traceStart').onclick=async()=>{
  if(pending||traceBlock(data)||data.tool)return;
  if(!Number.isFinite(data.limit)||!Number.isInteger(limit)||limit<1||limit>Math.min(5000,data.limit)||!Number.isInteger(extra)||extra<0||extra>50||!Number.isFinite(offset)||offset<0||offset>500)return report('Check limits. Maximum feed cannot exceed the current search distance.');
  const token=session,key=data.stats.arrival_check,target=data.target;
- if(!await confirmAction('Measure filament travel?',location.host+' · Up to '+limit+' mm to Sensor 1'+(extra?', then up to '+extra+' mm with the hot extruder':'')+'. Watch the path. Stop cancels the next move.','Measure'))return;
+ if(!await confirmAction('Measure filament travel?',location.host+' · Up to '+limit+' mm at 20 mm/s to Sensor 1'+(extra?', then up to '+extra+' mm with the hot extruder':'')+'. Watch the path. Stop cancels the next move.','Measure'))return;
  if(token!==session||pending||step!==4||view!=='guide')return;
  const id=++session;
  polling=false;pending=moving=true;jogDirection=1;stopRequested=false;

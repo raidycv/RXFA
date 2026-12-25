@@ -41,7 +41,7 @@ const tick=()=>new Promise(setImmediate);
  calls=[];env.stopNow=()=>els.stopJog.onclick();run("request=async(path,body)=>{stopNow();sentOps.push(body.script)};var sentOps=[]");
  await click('backJog');assert.equal(run('sentOps.length'),1);
  run("read=async()=>({...data,paused:true})");await click('forwardJog');assert.equal(run('sentOps.length'),1);
- run(`demo();live=true;step=4;view='guide';data={...data,service:true,clamped:true,grip:null,print:'standby',api:5,entry:true,tool:false,arrival:false,target:210,stats:{trace_api:1,arrival_check:'filament_switch_sensor after'}};
+ run(`demo();live=true;step=4;view='guide';data={...data,service:true,clamped:true,grip:null,print:'standby',api:5,entry:true,tool:false,arrival:false,target:210,stats:{trace_api:2,arrival_check:'filament_switch_sensor after'}};
  read=async()=>({...data,tool:sentOps.length>=2,arrival:sentOps.length>=4});
  sentOps=[];request=async(_,b)=>sentOps.push(b.script);poll=()=>{};render()`);
  els.traceOffset.value='8';els.traceLimit.value='20';els.traceSecond.value='5';
@@ -51,8 +51,14 @@ const tick=()=>new Promise(setImmediate);
  await click('traceStart');assert.equal(run('sentOps.length'),0);
  run("read=async()=>({...data});request=async(_,b)=>{sentOps.push(b.script);stopNow()};render()");
  await click('traceStart');assert.equal(run('sentOps.length'),1);
+ const oldTrace=fs.readFileSync('v082trace.cfg','utf8');
+ assert(run('migrateStock('+JSON.stringify(oldTrace)+')===templateRX'));
+ const service=run('templateRX').split('[gcode_macro RXFA_SERVICE]')[1].split('[delayed_gcode')[0];
+ assert(!/^\s*RXFA_SERVICE\s/m.test(service));
+ assert.match(service.split("elif op == 'TRACE'")[1].split("elif op == 'TRACE2'")[0],/MOVE=\{n\} SPEED=20 .*STOP_ON_ENDSTOP=try_home/);
+ assert(run("traceBlock({...data,stats:{trace_api:1}})").includes('updated'));
  const prior=fs.readFileSync('v082min.cfg','utf8').replace('variable_unload_min: 170','variable_unload_min: 150');
- assert(run('migrateStock('+JSON.stringify(prior)+').includes("variable_trace_api: 1")'));
+ assert(run('migrateStock('+JSON.stringify(prior)+').includes("variable_trace_api: 2")'));
  assert(run('migrateStock('+JSON.stringify(prior)+').includes("variable_unload_min: 150")'));
  console.log('PASS seven steps, simulation isolation, backup validation, state gates, 50 mm segmentation, stop and stale-state cancellation')
 })().catch(e=>{console.error(e);process.exitCode=1})
