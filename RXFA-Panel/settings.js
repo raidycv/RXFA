@@ -25,6 +25,7 @@ const groups={
  ['unload_pre_distance','Initial retract','mm',0.1,50,'Extruder-only pull before the feeder engages.'],
  ['unload_shared','Shared retract','mm',0.1,50,'Distance the two motors pull together.'],
  ['unload_distance','Final retract','mm',1,5000,'Feeder-only pull after the shared move.'],
+ ['unload_min','Minimum target','°C',150,350,'Minimum nozzle target for heated unload. Klipper must also permit extrusion.'],
  ['unload_speed','Unload speed','mm/s',1,200,'Speed of the final retract.']]
 };
 const specs=Object.values(groups).flat(),defaults=DEFAULTS,storageKey='rxfa-demo-settings-v2';
@@ -76,6 +77,10 @@ function parseConfig(text,changes={}){
  });
  const legacy=!Object.hasOwn(fields,'hot_load');
  if(legacy)fields.hot_load=1;
+ if(!Object.hasOwn(fields,'unload_min')){
+  if(Object.hasOwn(changes,'unload_min'))throw Error('Upgrade RXFA.cfg in Macros & pins before changing the unload minimum.');
+  fields.unload_min=170
+ }
  for(const k of [...Object.keys(defaults),'maximum_servo_angle','initial_angle'])if(!Object.hasOwn(fields,k))throw Error('Missing or unsupported '+k+'. Use the published RXFA.cfg layout.');
  const v=Object.fromEntries(specs.map(([k])=>[k,fields[k]]));
  v.hot_load=fields.hot_load;
@@ -115,7 +120,7 @@ function updateSet(){
  $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));
  $('resetSet').disabled=busy||lock||!edits;
 }
-const basicFields=new Set(['max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','unload_distance','unload_speed']);
+const basicFields=new Set(['max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','unload_distance','unload_min','unload_speed']);
 $('settingSearch').oninput=drawSet;$('advancedSettings').onchange=drawSet;
 function drawSet(){
  $('tabs').replaceChildren();$('fields').replaceChildren();

@@ -62,19 +62,25 @@ function feederOnlyUnload(d){
 }
 function hookIdle(d){return live&&d?.ready&&d.enabled&&!d.running&&!d.paused&&!d.sd&&!d.service&&d.a===0&&d.entry&&d.tool&&['standby','complete','cancelled'].includes(d.print)}
 function externalUnload(d){return hookIdle(d)&&!!d.stats?.unload_hook&&!precut(d)}
+function unloadMin(d){return d?.stats?.unload_min??170}
+function unloadHot(d){
+ if(d.stats?.unload_min==null)return d.hot;
+ const min=unloadMin(d);
+ return min>=150&&d.permitted===true&&(d.target===0?d.temp>=min:d.target>=min&&Math.abs(d.temp-d.target)<=4)
+}
 function unloadNeedsHeat(d){
  if(d?.stats?.ptfe_mm)return false;
  if(externalUnload(d))return false;
- return !!(d&&d.ready&&d.enabled&&!d.running&&!d.service&&[0,5].includes(d.a)&&(d.tool||d.entry)&&!d.hot&&!feederOnlyUnload(d))
+ return !!(d&&d.ready&&d.enabled&&!d.running&&!d.service&&[0,5].includes(d.a)&&(d.tool||d.entry)&&!unloadHot(d)&&!feederOnlyUnload(d))
 }
 function promptForHeat(d){
  return unloadNeedsHeat(d)&&d.hotLoad&&d.target===0
 }
 function heatHint(d){
  if(d.target>0){
-  if(d.target<170)return 'Select Nozzle temperature and set the material temperature (minimum 170 °C).';
+  if(d.target<unloadMin(d))return 'Minimum unload target is '+unloadMin(d)+' °C. Change it in Settings → Unload.';
   if(Math.abs(d.temp-d.target)>4)return 'Waiting for '+d.target+' ±4 °C. Press Unload when ready.';
-  return 'Waiting for Klipper extrusion permission and at least 170 °C.'
+  return 'Waiting for Klipper extrusion permission.'
  }
  return d.hotLoad?'Select Unload to set the nozzle temperature.':'Select Nozzle temperature to heat for extruder unload. Cold retract requires staged filament or a clear toolhead.'
 }
@@ -89,7 +95,7 @@ function allowed(d,k){
  case 'load':return !d.paused&&d.print!=='paused'&&d.a===0&&d.entry&&!d.tool;
  case 'retry':return d.a===5&&d.entry;
  case 'finish':return (d.a===3||(d.a===6&&d.entry))&&d.tool&&d.hot;
- case 'unload':return (d.a===6&&!!d.stats?.gripped_tip&&d.tool&&d.entry&&(d.hot||!!d.stats.unload_hook&&!d.paused))||externalUnload(d)||feederOnlyUnload(d)||[0,5].includes(d.a)&&d.hot&&(d.tool||d.entry);
+ case 'unload':return (d.a===6&&!!d.stats?.gripped_tip&&d.tool&&d.entry&&(unloadHot(d)||!!d.stats.unload_hook&&!d.paused))||externalUnload(d)||feederOnlyUnload(d)||[0,5].includes(d.a)&&unloadHot(d)&&(d.tool||d.entry);
  default:return false}
 }
 function message(d){

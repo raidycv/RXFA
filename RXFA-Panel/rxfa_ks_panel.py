@@ -134,6 +134,12 @@ def policy(status, macros, cold=False, cut=False):
         allowed["load"] = idle and a == 0 and entry["filament_detected"] and not tool["filament_detected"] and bool(load_command(macros, m))
         # Match the web interlocks. Legacy unload always moves the extruder.
         temperature_ok = hot and (e.get("target") == 0 or isinstance(e.get("target"), (int, float)) and abs(e["temperature"] - e["target"]) <= 4)
+        if "unload_min" in m:
+            minimum, target = m["unload_min"], e.get("target")
+            temperature_ok = (e.get("can_extrude") is True and
+                              all(type(n) in (int, float) for n in (minimum, target, e.get("temperature"))) and
+                              minimum >= 150 and (e["temperature"] >= minimum if target == 0 else
+                                                  target >= minimum and abs(e["temperature"] - target) <= 4))
         cold_feeder = idle and m.get("rxfa_cold_unload") == 1 and entry["filament_detected"] and (not tool["filament_detected"] or a == 6 and not m.get("gripped_tip") and (m.get("prepare_only") or not m.get("hot_load")))
         custom = idle and bool(m.get("unload_hook")) and entry["filament_detected"] and tool["filament_detected"] and a in (0, 6)
         allowed["unload"] = a in (0, 5, 6) and (entry["filament_detected"] or tool["filament_detected"]) and (temperature_ok or cold_feeder or custom) and COMMANDS["unload"] in macros

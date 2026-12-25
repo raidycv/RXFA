@@ -16,6 +16,7 @@ function unpackValues(txt){
   compatibility(txt);const v=parseConfig(txt).v,err=check(v,cap);if(err)throw Error(err);return v
  }
  const x=JSON.parse(txt);
+ if(x?.values&&typeof x.values==='object'&&!Object.hasOwn(x.values,'unload_min'))x.values.unload_min=170;
  if(x?.format!=='rxfa-values'||x.version!==1||Object.keys(x.values||{}).sort().join('|')!==Object.keys(defaults).sort().join('|'))throw Error('Use an RXFA values backup, format 1.');
  const err=check(x.values,cap);if(err)throw Error(err);
  return x.values

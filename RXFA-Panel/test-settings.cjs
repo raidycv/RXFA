@@ -19,7 +19,7 @@ const env={src,document:{getElementById:i=>els[i],createElement:element,addEvent
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
 (async()=>{
- assert.equal(run('specs.length'),21);
+ assert.equal(run('specs.length'),22);
  assert.equal(run('check(parseConfig(src).v)'),'');
  assert.equal(run('parseConfig(src).text'),src);
  assert.throws(()=>run("parseConfig(src.replace('variable_grip_angle','missing'))"));

@@ -15,6 +15,13 @@ run(html.split('<script>')[1].split('</script>')[0]);
  env.calls=calls;run("demo();live=true;Object.assign(data,{print:'standby',running:false,paused:false,sd:false,stats:{heat_goal:0}});render();poll=async()=>{};request=async(url,body)=>{if(body)calls.push(body.script);return {status:{configfile:{settings:{extruder:{max_temp:300}}}}}};read=async()=>({...data,print:'printing',running:true})");
  await els.coolNow.onclick();assert.deepEqual(calls,[]);
  run("read=async()=>({...data})");await els.coolNow.onclick();assert.deepEqual(calls,['RXFA_KEEP_HOT\nSET_HEATER_TEMPERATURE HEATER=extruder TARGET=0']);
+ const state="{ready:true,enabled:true,a:0,entry:true,tool:true,paused:false,sd:false,print:'standby',stats:{unload_min:150},target:150,temp:146,permitted:true}";
+ assert(run('autoUnloadEligible('+state+',150)'));
+ assert(!run('autoUnloadEligible('+state+',149)'));
+ assert(run("allowed("+state+",'unload')"));
+ assert(!run("allowed({..."+state+",permitted:false},'unload')"));
+ assert(!run("allowed({..."+state+",temp:145},'unload')"));
+ assert(run("migrateStock("+JSON.stringify(fs.readFileSync('v082stage.cfg','utf8'))+")===templateRX"));
  // Simulate a fresh idle toolhead, legacy built-in unload and heater acknowledgement.
  calls.length=0;
  run("demo();live=true;Object.assign(data,{paused:false,sd:false,running:false,print:'standby',tool:true,entry:true,temp:25,target:0,hot:false,stats:{rxfa_unload:1}});render();read=async()=>({...data});sendMotion=async(script)=>calls.push(script);openHeat();$('heatTarget').value=150");

@@ -162,7 +162,7 @@ function cooldownAllowed(d){
 }
 let heatUnloadIntent=null;
 function autoUnloadEligible(d,target){
- return !!(d?.ready&&d.enabled&&!d.running&&!d.paused&&!d.sd&&!d.service&&!d.stats?.ptfe_mm&&(!live||['standby','complete','cancelled'].includes(d.print)&&d.paused===false&&d.sd===false)&&[0,5,6].includes(d.a)&&(d.entry||d.tool)&&target>0&&(target>=170||externalUnload(d)||feederOnlyUnload(d))&&(!live||d.stats?.rxfa_unload===1||d.a!==6))
+ return !!(d?.ready&&d.enabled&&!d.running&&!d.paused&&!d.sd&&!d.service&&!d.stats?.ptfe_mm&&(!live||['standby','complete','cancelled'].includes(d.print)&&d.paused===false&&d.sd===false)&&[0,5,6].includes(d.a)&&(d.entry||d.tool)&&target>0&&(target>=unloadMin(d)||externalUnload(d)||feederOnlyUnload(d))&&(!live||d.stats?.rxfa_unload===1||d.a!==6))
 }
 function unloadSnapshot(d,target){
  return {target,entry:d.entry,tool:d.tool,a:d.a,print:d.print,hotLoad:d.hotLoad,command:panelCommand('unload',d),cut:d.stats?.cut_hook,hook:d.stats?.unload_hook,feeder:feederOnlyUnload(d),until:Date.now()+600000}
@@ -199,7 +199,7 @@ async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnl
  if(quickCool&&(!cooldownAllowed(data)||target!==0))return;
  if(target===0&&!cooldownAllowed(data))return put(errorId,'Cooldown requires an idle printer with a heater target.');
  if(!String(value).trim()||!Number.isInteger(target)||target<0)return put(errorId,'Enter a whole number of degrees.');
- if(autoUnload&&!autoUnloadEligible(data,target))return put(errorId,'Automatic unload needs idle filament and a valid material target. 150 °C requires a configured cold/cutter unload or feeder-only path.');
+ if(autoUnload&&!autoUnloadEligible(data,target))return put(errorId,target<unloadMin(data)?'Selected '+target+' °C. Minimum unload target is '+unloadMin(data)+' °C. Change it in Settings → Unload. Klipper must permit extrusion.':'Automatic unload needs idle filament and a compatible configuration.');
  cancelRoute('Automatic loading cancelled: heater target changed.');cancelHeatUnload('Automatic unload cancelled: heater target changed.');
  pending=true;session++;polling=false;render();
  try{
