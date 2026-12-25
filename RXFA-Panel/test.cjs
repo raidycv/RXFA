@@ -12,7 +12,7 @@ function flush(){while(queue.length)queue.shift()()}
 await els.load.onclick();flush();assert.equal(els.tool.textContent,'Detected');await els.unload.onclick();flush();assert.equal(els.tool.textContent,'Clear');
 for(const v of ['cold','fail','print']){els.scenario.value=v;els.scenario.onchange();if(v==='cold'){assert(els.finish.disabled);flush();assert(!els.finish.disabled)}if(v==='fail')assert(!els.retry.disabled);if(v==='print')assert(els.load.disabled&&els.unload.disabled)}
 assert.equal(calls.length,0);
-sample={'gcode_macro _AUTOLOADER':{active:0,load_speed:80,max_travel:620,retry_count:0,retry_limit:4},extruder:{temperature:200,target:205,can_extrude:true},pause_resume:{is_paused:false},print_stats:{state:'standby'},virtual_sdcard:{is_active:false},webhooks:{state:'ready'},'filament_switch_sensor loader_entry':{enabled:true,filament_detected:true},'filament_switch_sensor material_0':{enabled:true,filament_detected:false}};
+sample={'gcode_macro _AUTOLOADER':{active:0,load_speed:80,max_travel:620,retry_count:0,retry_limit:4},extruder:{temperature:200,target:204,can_extrude:true},pause_resume:{is_paused:false},print_stats:{state:'standby'},virtual_sdcard:{is_active:false},webhooks:{state:'ready'},'filament_switch_sensor loader_entry':{enabled:true,filament_detected:true},'filament_switch_sensor material_0':{enabled:true,filament_detected:false}};
 env.sample=sample;run("live=true;data=decode(sample);stamp=Date.now();render()");assert.equal(els.grip.textContent,'No switch');
 for(const k of ['abort','load','unload','finish','retry'])for(const a of [0,1,2,3,4,5]){
  env.k=k;env.a=a;assert.equal(run('allowed({...data,a,running:true},k)'),k==='abort'&&a!==0)
@@ -45,11 +45,29 @@ sample['gcode_macro _AUTOLOADER'].rxfa_cold_unload=1;
 sample['gcode_macro _AUTOLOADER'].rxfa_unload=1;
 sample.extruder.target=0;
 await run('poll()');
-assert(els.load.disabled&&!els.unload.disabled);
+assert(els.load.disabled&&els.unload.disabled);
 assert(!run("allowed(data,'unload')"));
 let modal=0;els.heatBox.showModal=()=>{modal++;els.heatBox.open=true};
 const postBefore=calls.filter(c=>c[1].method==='POST').length;
-await els.unload.onclick();assert.equal(modal,1);assert.equal(calls.filter(c=>c[1].method==='POST').length,postBefore);
+await els.unload.onclick();assert.equal(modal,0);
+sample['gcode_macro _AUTOLOADER'].hot_load=1;
+await run('poll()');await els.unload.onclick();assert.equal(modal,1);
+sample.extruder.target=205;
+for(const t of [200,201,202,205,208,209,210]){
+ sample.extruder.temperature=t;
+ await run('poll()');
+ const ok=Math.abs(t-205)<=4;
+ assert.equal(run("allowed(data,'unload')"),ok);
+ assert.equal(run("allowed({...data,a:3},'finish')"),ok);
+ if(!ok){await els.unload.onclick();assert.equal(modal,1)}
+}
+sample.extruder.can_extrude=false;sample.extruder.temperature=205;
+assert(!run('decode(sample).hot'));
+sample.extruder.can_extrude=true;sample.extruder.temperature=169;sample.extruder.target=170;
+assert(!run('decode(sample).hot'));
+sample.extruder.temperature=25;sample.extruder.target=0;
+sample['gcode_macro _AUTOLOADER'].hot_load=0;
+assert.equal(calls.filter(c=>c[1].method==='POST').length,postBefore);
 els.heatBox.open=false;
 // State 6: physically staged before the gears. Feeder-only unload may start cold.
 sample['gcode_macro _AUTOLOADER'].active=6;
