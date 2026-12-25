@@ -251,7 +251,7 @@ header .rx-brand img{width:72px;height:auto}
 <div id="trial" hidden><button id="startTrial">Test load</button><button id="heatTrial">Simulate heat</button><button id="endTrial">Finish load</button><button id="cancelTrial">Abort cycle</button></div>
 <button id="reviewFinal" hidden>Review & back up settings</button>
 <p id="guideHint" role="status"></p>
-<div class="row"><button id="previous">← Back</button><button class="primary" id="advance">Continue →</button></div>
+<div class="row"><button id="previous">← Back</button><button id="skipCheck" hidden>Skip</button><button class="primary" id="advance">Continue →</button></div>
 </section>
 <section id="bench">
 <div class="row"><h2>Feeder checks</h2><small id="serviceState"></small></div>
@@ -1893,7 +1893,17 @@ function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase
 function visit(name){view=name;refreshWork()}
 for(const id of ['overview','guide','historyPage'])$(id).onclick=()=>visit(id);
 $('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
-$('advance').onclick=()=>{if(step===6){resetGuide();visit('overview');return}step++;if(step===5){trialPassed=false;if(!live&&!data.tool){data.entry=true;data.tip=180;render()}}refreshWork()};
+function canSkip(d){
+ return !pending && d?.ready && d.enabled && !d.running && !d.paused && !d.sd &&
+  d.a===0 && !d.clamped && ([1,2].includes(step)?d.service:[3,5].includes(step)&&!d.service)
+}
+$('skipCheck').onclick=()=>{
+ if(!canSkip(data))return;
+ seen.add('skipped'+step);
+ step++;
+ refreshWork()
+};
+$('advance').onclick=()=>{if(step===6){resetGuide();visit('overview');return}seen.delete('skipped'+step);step++;if(step===5){trialPassed=false;if(!live&&!data.tool){data.entry=true;data.tip=180;render()}}refreshWork()};
 $('applyDistance').onclick=async()=>{
  const v=Number($('measure').value);if(!Number.isFinite(v)||v<1||v>5000)return put('guideHint','Enter a distance from 1 to 5000 mm.');
  if(await $('openSet').onclick()){draft.max_travel=v;drawSet()}
@@ -1914,7 +1924,19 @@ function wizard(){
  const sensorPass=['intrue','infalse','outtrue','outfalse'].every(x=>seen.has(x));
  const gates=[armed,armed&&sensorPass&&!d.entry&&!d.tool,armed&&seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped,seen.has('direction')&&!armed,d&&!armed&&d.limit===Number($('measure').value),trialPassed&&d?.tool&&d.a===0,!armed];
  const hints=[live?'Host · '+location.host:'Simulation only · No printer commands',sensorPass?'Both switches changed state. Clear both to continue.':'Entry and toolhead must each change state.',seen.has('GRIP')?'Confirm release before continuing.':'Engage with the path empty.',seen.has('direction')?'Check direction, then release & exit.':'Use a 1 mm forward jog at 5 mm/s or less.','Running search distance · '+(d?.limit??'—')+' mm',trialPassed?'Load completed. Confirm the purge.':pending?'Waiting for printer…':message(d),'Running distance · '+(d?.limit??'—')+' mm'];
- put('guideHint',hints[step]);$('advance').disabled=pending||!d||!gates[step]||d.running||d.paused||d.sd||!d.ready||!d.enabled;
+ $('skipCheck').hidden=![1,2,3,5].includes(step);
+ $('skipCheck').disabled=!canSkip(d);
+ const skipped=lessons.filter((_,i)=>seen.has('skipped'+i)).map(x=>x[0]);
+ let hint=hints[step];
+ if(step===6&&skipped.length)hint+=' · Skipped: '+skipped.join(', ');
+ if(step>=1&&step<=3&&d){
+  if(!armed&&step<3)hint='Enter maintenance to continue.';
+  else if(armed&&step===3)hint=seen.has('direction')?'Check direction, then release & exit.':'Test with the path empty, or use Release & exit to enable Skip.';
+  else if(armed&&d.clamped)hint='Release the servo before continuing or skipping.';
+  else if(step===2&&armed&&d.grip==null)hint=gates[2]?'Confirm the servo opened and closed visually.':'No grip switch required. Engage and release with the path empty, or skip.';
+  if(armed&&(d.entry||d.tool)&&step>=2)hint+=' Clear the filament path before testing.';
+ }
+ put('guideHint',hint);$('advance').disabled=pending||!d||!gates[step]||d.running||d.paused||d.sd||!d.ready||!d.enabled;
  put('advance',['Continue →','Sensors verified →','Servo verified →','Direction verified →','Distance verified →','Purge verified →','Finish calibration'][step])
 }
 function permit(d,op){
@@ -1941,7 +1963,7 @@ function refreshWork(){
  if(view==='guide')wizard();
  $('jogRate').disabled=$('jogSize').disabled=pending;
  $('mode').disabled=pending||!!armed;
- put('serviceState',!d?'Offline':armed?d.clamped?'Grip commanded':'Maintenance on':states[d.a]);
+ put('serviceState',!d?'Offline':armed?d.clamped?d.grip==null?'Grip commanded · no switch required':'Grip commanded':'Maintenance on':states[d.a]);
  put('serviceHint',!d?'Waiting for connection.':d.api!==5?'Install the RXFA 0.7 configuration with your verified pins to enable maintenance.':d.running||d.paused||d.sd?'End the print before maintenance.':d.tool?'Clear the toolhead before jogging.':!armed?'Start with an empty path. Do not start a print during maintenance.':d.entry&&!d.hot?'Heat the nozzle or remove filament for an empty direction test.':'Automatic loading paused. Maintenance exits after 90 seconds without a command.');
  for(const [id,k] of [['inState','entry'],['outState','tool'],['gripState','grip']])put(id,d?.[k]==null?(d?'No switch':'—'):k==='grip'?d.grip?'Pressed':'Released':d[k]?'Detected':'Clear');
  put('nozzleState',d?Math.round(d.temp)+' °C':'—');
