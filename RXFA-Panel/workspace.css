@@ -123,3 +123,21 @@ header .rx-brand img{width:72px;height:auto}
  #wiring .boardGrid select,#wiring .boardGrid input{height:32px}
  #settings #fields .help{font-size:12px}
 }
+#idler{transform-origin:310px 191px}
+#hotUpper,#hotLower{transform-origin:0 0;animation-duration:1.1s}
+#roller.closed{transform:translateY(-14px)}
+.rxPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.controls .rxPair button{align-items:center;justify-content:center;gap:7px;padding:11px 5px;font-size:14px}
+.controls .rxPair span{font-size:22px;line-height:1}
+.controls #load{background:#11764e;border-color:#35bf87;color:white}
+.controls #unload{background:#ba333b;border-color:#fa5965;color:white}
+.rxPair button:enabled:hover{filter:brightness(1.16)}
+.rxJog{border-block:1px solid var(--line);padding:10px 0}
+.rxJog label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#bcc5d2}
+.rxJog small{display:block;font:12px/1.35 system-ui;margin-top:7px;text-transform:none}
+#nozzle{cursor:pointer}
+#setHeat{color:#bbd8fa;background:transparent;padding:0;border:0;text-transform:uppercase;font:13px monospace}
+#heatTarget{display:block;margin:12px 0;width:100%;background:#0e1116;color:white;padding:10px;border-radius:8px;border:1px solid #555;font-size:18px}
+#heatSet{background:#196350}
+#heatError{color:#ff9777}
+@media(prefers-reduced-motion:reduce){.spin,.moving{animation:none}#roller,#strand{transition:none}}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RXFA 0.6.7 • Filament control</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RXFA 0.7.0 • Filament control</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0d0f12;color:#f7f8fa;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--red:#ff443b;--dim:#a2a9b4;--line:#30343b;--mint:#69e1bb}header{background:#050607;border-bottom:1px solid #262930}header>div,main{width:calc(100% - clamp(24px,6vw,96px));margin:auto}header>div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header>div{height:84px}header img{width:126px;display:block}button{background:#252931;color:#fff;font:inherit;font-weight:600;border:1px solid #393f49;padding:12px 16px;border-radius:10px;cursor:pointer}button:hover:enabled{filter:brightness(1.2)}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #82c4ff}#mode{font-size:13px;padding:8px 14px}small,.mono,time{font:12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.06em}small{color:var(--dim);text-transform:uppercase}#badge{color:#ffc46b;font-size:13px}#badge:before,.sensor b:before{display:inline-block;content:'';width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px}main{padding:32px 0}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,39px);letter-spacing:-.04em;line-height:1.25}h2{font-size:22px;letter-spacing:-.035em}h3{font-size:16px}p,time{color:var(--dim)}p{font-size:14px}#intro{margin-bottom:24px}#intro p{margin-top:5px}section,dialog{background:#181b20;border:1px solid var(--line);border-radius:18px;padding:22px;color:inherit}article{display:grid;grid-template-columns:1.95fr 1fr;gap:18px}.path{padding:0;overflow:hidden}.path>.row{padding:20px 24px}.pill{color:var(--mint);background:#16342f;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:600}.schematic{background:radial-gradient(ellipse,#242932 0%,transparent 75%),radial-gradient(#383d45 1px,transparent 1px) 0 0/16px 16px,#111419;border-block:1px solid var(--line);padding:12px 0}svg{width:100%;display:block;max-height:290px}svg text{fill:#bdc4ce;font:600 12px monospace;letter-spacing:.09em}#strand{stroke:var(--red);stroke-width:6;stroke-linecap:round;transition:x2 .5s}#roller{transition:transform .35s}#roller.closed{transform:translateY(-15px)}.spin{animation:spin 2s linear infinite;transform-origin:310px 106px}@keyframes spin{to{transform:rotate(360deg)}}.moving{stroke-dasharray:10 12;animation:flow .65s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}.reverse{animation-direction:reverse}.sensors{display:grid;grid-template-columns:repeat(3,1fr);padding:20px 5px}.sensor{padding:0 19px}.sensor+.sensor{border-left:1px solid var(--line)}.sensor b{display:block;margin-top:5px;font-size:15px}.controls{display:flex;flex-direction:column;gap:14px}.primary{background:#ed352e;border-color:#ef453d}.controls button{width:100%;display:flex;justify-content:space-between}.controls .row{gap:9px}.controls .row button{justify-content:center;font-size:14px;padding-inline:5px}.abort{color:#ff8379;background:transparent;border-color:#79403d}.controls p{min-height:43px}.controls footer{margin-top:auto;color:var(--dim);font-size:12px}.lower{margin-top:18px;grid-template-columns:1fr 1fr 1.45fr}.big{font-size:30px;letter-spacing:-.04em;font-weight:600;margin:10px 0}.big span{color:var(--dim);font-size:16px}meter{width:100%;accent-color:var(--red);margin:6px 0}#events{list-style:none;margin:10px 0 0;padding:0;font-size:13px;max-height:128px;overflow:auto}li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--line)}#foot{flex-wrap:wrap;margin-top:17px;font-size:13px}a{color:#ccd4df}dialog{max-width:min(410px,92%);margin:auto}dialog::backdrop{background:#000a}dialog p{margin:15px 0}#msg{color:#ffac86;margin-bottom:12px}#msg:empty{display:none}
 @media(max-width:850px){article,.lower{grid-template-columns:1fr}.lower{grid-template-columns:1fr 1fr}.lower section:last-child{grid-column:1/-1}.controls{gap:10px}.controls p{min-height:0}.sensor{padding:0 9px}.path>.row,section{padding:16px}.sensor b{font-size:13px}small{font-size:10px}header img{width:92px}header>div{height:68px}main{padding:20px 0}#intro{margin-bottom:15px}.lower,article{gap:10px}.lower{margin-top:10px}.big{font-size:23px}.big span{font-size:13px}}@media(max-width:460px){#badge{font-size:11px}#mode{font-size:12px;padding:7px 9px}.sensor b:before{margin-right:4px}.sensor{padding:0 5px}.sensor b{font-size:12px}.lower section{padding:12px}#printer{display:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -17,20 +17,26 @@ select{border:1px solid #363c44;color:#d8dce4;background:#191c22;border-radius:9
 <path d="M238 92l26-30h92l26 30v104l-20 32H258l-20-32z" fill="#171c23" stroke="#616b79" stroke-width="2"/>
 <path d="M251 129V90l16-16h15M338 74h15l16 16v39" stroke="#39b3d5" fill="none" stroke-width="5"/>
 <path d="M252 155v44l13 17h15M368 155v44l-13 17h-15" stroke="#566272" fill="none" stroke-width="5"/>
-<g id="drive"><use href="#gear" x="310" y="106"/></g><g id="roller"><use href="#gear" x="310" y="191"/></g>
-<g transform="translate(613 141)"><path d="M-38-42l13-12h50l13 12v79l-13 10h-50l-13-10z" fill="#353d48" stroke="#788392"/><path d="M-24 47h48v12h-48z" fill="url(#steel)"/><path d="M-15 59h30v10L4 81h-8l-11-12z" fill="#eab26a"/><use href="#gate"/><circle id="outled" cy="-19" r="5"/></g>
+<g id="drive"><use href="#gear" x="310" y="106"/></g><g id="roller"><g id="idler"><use href="#gear" x="310" y="191"/></g></g>
+<g transform="translate(613 141)"><path d="M-38-42l13-12h50l13 12v79l-13 10h-50l-13-10z" fill="#353d48" stroke="#788392"/><path d="M-24 47h48v12h-48z" fill="url(#steel)"/><path d="M-15 59h30v10L4 81h-8l-11-12z" fill="#eab26a"/><rect x="-26" y="-36" width="52" height="72" rx="9" fill="#12171e"/>
+<g transform="translate(0 -17) scale(.43)"><g id="hotUpper"><use href="#gear"/></g></g>
+<g transform="translate(0 17) scale(.43)"><g id="hotLower"><use href="#gear"/></g></g>
+<circle id="outled" cx="-23" cy="-40" r="4"/></g>
 <line id="strand" x1="24" y1="141" x2="198" y2="141"/><line id="flow" style="opacity:0" x1="24" y1="141" x2="198" y2="141" stroke="#ffaca0" stroke-width="2"/>
 <path d="M430 173h90m-8-6 8 6-8 6" stroke="#7e8998" fill="none" stroke-width="2"/></svg></div>
 <div class="sensors"><div class="sensor"><small>Entry sensor</small><b id="entry"></b></div><div class="sensor"><small>Grip switch</small><b id="grip"></b></div><div class="sensor"><small>Toolhead</small><b id="tool"></b></div></div></section>
 <section class="controls"><h3>Controls</h3><p id="hint"></p>
-<button class="primary" id="load">Load filament <span>→</span></button><button id="unload">Unload filament <span>←</span></button>
+<div class="rxPair"><button id="load"><span>↑</span> Load</button><button id="unload"><span>↓</span> Unload</button></div>
+<div class="rxJog"><label>Manual travel<select id="quickMM"><option value="10">10 mm</option><option value="20">20 mm</option><option value="50">50 mm</option><option value="100">100 mm</option></select></label>
+<div class="rxPair"><button id="quickFeed">Feed →</button><button id="quickBack">← Retract</button></div><small id="quickNote"></small></div>
 <div class="row"><button id="retry">Retry</button><button id="finish">Finish load</button></div>
 <button class="abort" id="abort">Abort cycle <span>×</span></button>
 <footer>Abort clears pending steps. Use the printer’s emergency stop to interrupt motion.</footer></section></article>
-<article class="lower"><section><small>Nozzle temperature</small><div class="big" id="temp"></div><meter id="heat" min="0" max="300" value="0"></meter><p id="hot"></p><strong id="loadMode"></strong><button hidden id="demoHeat">Simulate heat</button></section>
+<article class="lower"><section id="nozzle"><button id="setHeat">Nozzle temperature ↗</button><div class="big" id="temp"></div><meter id="heat" min="0" max="300" value="0"></meter><p id="hot"></p><strong id="loadMode"></strong><button hidden id="demoHeat">Simulate heat</button></section>
 <section><small>Feed speed setting</small><div class="big" id="speed"></div><p id="travel"></p><p id="tries"></p></section>
 <section><div class="row"><h3>Activity</h3><small id="clock">This session</small></div><ul id="events"></ul></section></article>
-<div class="row" id="foot"><p>Path is illustrative. Only sensor readings confirm filament presence.</p><nav aria-label="RXFA resources" style="display:flex;gap:14px;flex-wrap:wrap"><a href="https://github.com/raidycv/RXFA/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download RXFA</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.7.zip" target="_blank" rel="noopener">Panel ZIP</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg" target="_blank" rel="noopener">RXFA.cfg</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UNINSTALL.md" target="_blank" rel="noopener">Uninstall</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UPDATES.md" target="_blank" rel="noopener">Moonraker updates</a><a href="https://github.com/raidycv/RXFA" target="_blank" rel="noopener">GitHub ↗</a></nav></div></main>
+<div class="row" id="foot"><p>Path is illustrative. Only sensor readings confirm filament presence.</p><nav aria-label="RXFA resources" style="display:flex;gap:14px;flex-wrap:wrap"><a href="https://github.com/raidycv/RXFA/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download RXFA</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.0.zip" target="_blank" rel="noopener">Panel ZIP</a><a href="https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg" target="_blank" rel="noopener">RXFA.cfg</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UNINSTALL.md" target="_blank" rel="noopener">Uninstall</a><a href="https://github.com/raidycv/RXFA/blob/main/RXFA-Panel/UPDATES.md" target="_blank" rel="noopener">Moonraker updates</a><a href="https://www.patreon.com/RayLenses/posts/donate-162319263?utm_medium=clipboard_copy&amp;utm_source=copyLink&amp;utm_campaign=postshare_creator&amp;utm_content=join_link" target="_blank" rel="noopener">Donate</a><a href="https://github.com/raidycv/RXFA" target="_blank" rel="noopener">GitHub ↗</a></nav></div></main>
+<dialog id="heatBox"><h2>Nozzle temperature</h2><p id="heatInfo"></p><label>Target °C <input type="number" min="0" step="1" id="heatTarget"></label><p id="heatError" role="alert"></p><div class="row"><button id="heatCancel">Cancel</button><button id="heatOff">Off</button><button id="heatSet">Set target</button></div></dialog>
 <dialog id="promptBox"><h2 id="title"></h2><p id="detail"></p><form method="dialog" class="row"><button value="cancel" autofocus>Cancel</button><button class="primary" value="ok" id="ok">Confirm</button></form></dialog>
 <script>
 'use strict';
@@ -49,8 +55,9 @@ function allowed(d,k){
  if(!d||d.service)return false;
  if(k==='abort')return d.a!==0;
  if(d.running||!d.enabled||!d.ready)return false;
+ if((d.paused||d.print==='paused')&&k!=='unload')return false;
  switch(k){
- case 'load':return d.a===0&&d.entry&&!d.tool;
+ case 'load':return !d.paused&&d.print!=='paused'&&d.a===0&&d.entry&&!d.tool;
  case 'retry':return d.a===5&&d.entry;
  case 'finish':return (d.a===3||(d.a===6&&d.entry))&&d.tool&&d.hot;
  case 'unload':return [0,5].includes(d.a)&&d.hot&&(d.tool||d.entry);
@@ -59,7 +66,8 @@ function allowed(d,k){
 function message(d){
  if(!d)return 'Waiting for a fresh printer reading. Controls are locked.';
  if(d.service)return 'Maintenance active. Exit before starting a cycle.';
- if(d.running)return 'Print in progress. Pause the print before changing filament.';
+ if(d.running)return 'Print active. Can’t load or unload. Pause to unload.';
+ if((d.paused||d.print==='paused')&&!d.a)return 'Print paused. Only unloading is available.';
  if(!d.enabled)return 'Check both filament sensors. At least one is disabled.';
  if(!d.ready)return 'Printer unavailable. Check Klipper status.';
  if(d.a===6)return !d.tool||!d.entry?'Check filament at both sensors. Abort to clear staging.':d.hot?'Staged. Select Finish load to grip, hand off and purge.':'Grip released. Heat the nozzle, then select Finish load before printing.';
@@ -78,8 +86,8 @@ function sensor(id,b,yes,no){
 }
 function render(){
  refreshWork();
- let d=data,a=d?.a,cycling=a===1||a===2;
- let state=connecting?'Connecting…':d?(d.running?'Printing':a===0&&d.tool?'At toolhead':states[a]):'Offline';
+ let d=data,a=d?.a;
+ let state=connecting?'Connecting…':d?(d.running?'Printing':d.paused?'Paused':a===0&&d.tool?'At toolhead':states[a]):'Offline';
  put('status',state);$('status').style.color=!d||a===5?'#ff9684':a===3?'#ffca77':'#69e1bb';
  $('status').style.background=!d||a===5?'#452725':a===3?'#3b3021':'#16342f';
  if(state!==last){log(state);last=state}
@@ -89,10 +97,7 @@ function render(){
  put('subtitle',live?'Moonraker  /  '+location.host:'Try a simulated cycle. No printer commands will be sent.');
  sensor('entry',d?.entry,'Detected','Clear');sensor('tool',d?.tool,'Detected','Clear');sensor('grip',d?.grip,'Pressed','Released');
  for(const [led,on] of [['inled',d?.entry],['outled',d?.tool]])$(led).setAttribute('fill',on?'#69e1bb':'#707986');
- let x=d?.tip??(d?.tool?613:d?.entry?112:24);
- for(let id of ['strand','flow']){$(id).setAttribute('x2',x);$(id).style.opacity=d?.entry&&(id==='strand'||cycling)?1:0}
- $('flow').setAttribute('class',cycling?'moving'+(a===2?' reverse':''):'');$('drive').setAttribute('class',cycling?'spin'+(a===2?' reverse':''):'');
- $('roller').classList.toggle('closed',d?.grip===true);
+ drawMotion(d);
  put('hint',pending?'Waiting for Moonraker. Do not repeat the command.':message(d));
  for(let k in commands)$(k).disabled=pending||!allowed(d,k);
  $('temp').innerHTML=d?d.temp.toFixed(1)+'° <span>/ '+Math.round(d.target)+' °C</span>':'—';
@@ -194,19 +199,20 @@ function startPanel(){
 }
 $('mode').onclick=startPanel;
 function panelCommand(k,status){
+ if(k==='load'&&status?.stats?.rxfa_controls===1)return 'RXFA_LOAD_FILAMENT';
  return k==='unload'&&status?.stats?.rxfa_unload===1?'RXFA_UNLOAD_FILAMENT':commands[k]
 }
 async function act(k){
  if(pending||!allowed(data,k))return;
  if(!live){simulate(k);return}
  const s=session,command=panelCommand(k,data);
- if(!await confirmAction($(k).innerText.replace(/[←→×]/g,'').trim()+'?',location.host+' · '+command+'. '+(k==='abort'?'Releases the grip after pending movement. This cannot interrupt an executing move.':'The printer can move immediately. Check the filament path and keep hands clear.'),'Send command'))return;
+ if(!['load','unload'].includes(k)&&!await confirmAction($(k).innerText.replace(/[←→×]/g,'').trim()+'?',location.host+' · '+command+'. '+(k==='abort'?'Releases the grip after pending movement. This cannot interrupt an executing move.':'The printer can move immediately. Check the filament path and keep hands clear.'),'Send command'))return;
  if(s!==session||pending||!allowed(data,k)){log('State changed or updating. Check again.');return}
  session++;polling=false;pending=true;render();let sent=false;
  try{
  const fresh=await read();
  if(document.hidden||!data||!allowed(fresh,k)||panelCommand(k,fresh)!==command||fresh.hotLoad!==data.hotLoad||fresh.a!==data.a||fresh.print!==data.print||fresh.entry!==data.entry||fresh.tool!==data.tool){log('State changed. Command cancelled.');return}
- if(k==='abort')cycle=null;if(['load','retry','unload'].includes(k))beginCycle(k);sent=true;log('Sending '+command);await request('/printer/gcode/script',{script:command});log('Macro returned. Check sensors.');
+ if(k==='abort')cycle=null;if(['load','retry','unload'].includes(k))beginCycle(k);sent=true;log('Sending '+command);await sendMotion(command,k);log('Macro returned. Check sensors.');
  }catch(e){failed(e);log(sent?'Command outcome uncertain. Check printer before retrying.':'No command sent.')}
  finally{pending=false;data=null;for(const k in commands)$(k).disabled=true;$('mode').disabled=false;put('hint','Refreshing printer state…');poll()}
 }

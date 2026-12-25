@@ -1,0 +1,126 @@
+let jogDirection=0, motionIntent='', motionStart=0;
+function canJog(d){
+ return !!(d&&!pending&&!busy&&!writing&&!motorBusy&&d.entry&&!d.tool&&d.enabled&&d.hot&&
+   (live?d.stats?.rxfa_controls===1&&idle(d):!d.running&&!d.service&&!d.a))
+}
+function drawMotion(d){
+ const phase=d?.a,printing=!!d?.running,paused=!!d?.paused||d?.print==='paused';
+ const sign=phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1;
+ const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
+ const gripping=!!d&&engaged&&!printing;
+ const turning=!!(gripping&&(phase===1||phase===2||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
+ const head=!!(d?.tool&&((printing&&!paused)||[1,2].includes(phase)));
+ const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
+ rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
+ rotate('hotUpper',head,sign>0);rotate('hotLower',head,sign<0);
+ $('roller').classList.toggle('closed',gripping);
+ if(d&&d.grip==null)put('grip',gripping?'Grip commanded':'No switch');
+ const movingLine=turning||head;
+ let tip=d?.tip??(d?.tool?629:d?.entry?180:24);
+ if(live&&d?.entry&&!d.tool&&turning){
+  if(!motionStart)motionStart=Date.now();
+  const elapsed=(Date.now()-motionStart)/1000;
+  tip=sign>0?Math.min(570,230+elapsed*55):Math.max(130,555-elapsed*55)
+ }
+ if(!turning)motionStart=0;
+ if(d?.tool)tip=630;
+ for(const id of ['strand','flow']){
+  $(id).setAttribute('x2',tip);
+  $(id).style.opacity=(d?.entry||d?.tool)&&(id==='strand'||movingLine)?1:0
+ }
+ $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
+ $('quickFeed').disabled=$('quickBack').disabled=$('quickMM').disabled=!canJog(d);
+ put('quickNote',!d?'Waiting for printer':live&&d.stats?.rxfa_controls!==1?'Requires RXFA 0.7 macros':d.running||paused?'Manual travel requires an idle printer':d.tool?'Toolhead occupied · use Unload':!d.entry?'Entry sensor clear':!d.hot?'Heat nozzle first':'Stops at toolhead or entry clearance');
+ $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,6].includes(phase)
+}
+async function sendMotion(script,intent){
+ motionIntent=intent;motionStart=Date.now();let active=true,reading=false;
+ const watch=setInterval(async()=>{
+  if(reading||!active||document.hidden)return;
+  reading=true;
+  try{const d=await read();if(active){data=d;stamp=Date.now();render()}}catch{}finally{reading=false}
+ },320);
+ try{await request('/printer/gcode/script',{script})}
+ finally{active=false;motionIntent='';if(typeof clearInterval==='function')clearInterval(watch)}
+}
+async function quickMove(sign){
+ const mm=Number($('quickMM').value);
+ if(!canJog(data)||![10,20,50,100].includes(mm))return;
+ if(!live){
+  const preview=data;
+  jogDirection=sign;pending=true;preview.grip=true;render();
+  timers.push(setTimeout(()=>{
+   if(data===preview){demoOperation('JOG',sign*mm);if(data.tip<=112)data.entry=false;preview.grip=false}
+   jogDirection=0;pending=false;render()
+  },Math.max(500,mm*14)));return
+ }
+ session++;pending=true;polling=false;render();
+ try{
+  const fresh=await read();
+  if(document.hidden||!idle(fresh)||!fresh.entry||fresh.tool||!fresh.enabled||!fresh.hot||fresh.stats?.rxfa_controls!==1)throw Error('Manual move blocked. Check sensors, temperature and printer state.');
+  await sendMotion('RXFA_JOG MM='+(sign*mm),sign>0?'feed':'back')
+ }catch(e){log(e.message);put('msg',e.message)}
+ finally{pending=false;data=null;render();poll()}
+}
+$('quickFeed').onclick=()=>quickMove(1);
+$('quickBack').onclick=()=>quickMove(-1);
+function openHeat(){
+ if($('setHeat').disabled||!data||$('heatBox').open)return;
+ $('heatTarget').value=Math.round(data.target);put('heatError','');
+ put('heatInfo',(live?location.host:'Demo')+' · Set 0 to switch off.');$('heatBox').showModal()
+}
+$('nozzle').onclick=e=>{if(e.target!==$('demoHeat'))openHeat()};
+$('heatCancel').onclick=()=>$('heatBox').close();
+async function setTarget(value){
+ if(pending||!data||$('setHeat').disabled)return;
+ const target=Number(value);
+ if(!String(value).trim()||!Number.isInteger(target)||target<0)return put('heatError','Enter a whole number of degrees.');
+ pending=true;session++;polling=false;
+ try{
+  let max=300;
+  if(live){
+   const cfg=await request('/printer/objects/query?configfile=settings');
+   max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
+   const d=await read();
+   if(document.hidden||!$('heatBox').open||!d.ready||d.running||d.service||![0,3,6].includes(d.a))throw Error('Printer state changed.')
+  }
+  if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
+  if(live)await request('/printer/gcode/script',{script:'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
+  else data.target=target;
+  $('heatBox').close()
+ }catch(e){put('heatError',e.message)}
+ finally{pending=false;render();if(live)poll()}
+}
+$('heatSet').onclick=()=>setTarget($('heatTarget').value);
+$('heatOff').onclick=()=>setTarget(0);
+
+function setupArrival(){
+ const select=$('arrival'),saved=prx.match(/^variable_arrival_check: '([^']*)'/m)?.[1];
+ $('arrivalWrap').hidden=!hardware||saved===undefined;
+ if($('arrivalWrap').hidden)return;
+ const choices=[['','Off · primary switch only']];
+ for(const [key,opts] of Object.entries(hardware.conf)){
+  if(key!==entryKey&&key!==switchPrefix+(selectedSwitch||"material_0")&&key.startsWith(switchPrefix)&&validSwitch(key.slice(switchPrefix.length))&&opts.switch_pin)
+   choices.push([key,'Switch · '+key.slice(switchPrefix.length)]);
+  if(/^gcode_macro [\w-]+$/.test(key)&&opts.variable_confirmed!=null)choices.push([key,'Macro · '+key.slice(12)+' / confirmed'])
+ }
+ if(saved&&!choices.some(([key])=>key===saved))choices.push([saved,'Missing · '+saved]);
+ presetOptions(select,choices);select.value=saved;
+ select.onchange=()=>{
+  $('ack').checked=false;
+  put('arrivalHint',select.value?'After handoff, require the second switch or live macro confirmed = 1 before purge.':'Optional. A macro can expose variable_confirmed.');
+  previewPins()
+ };
+ select.onchange()
+}
+function arrivalChoice(){return !hardware||$('arrivalWrap').hidden?null:$('arrival').value}
+async function restartAfterSave(allowed){
+ const deferred='Saved only. Restart Klipper manually after the job when idle.';
+ if(!allowed||document.hidden)return deferred;
+ try{await beforeInstall()}catch{return deferred}
+ if(document.hidden)return deferred;
+ try{
+  await request('/printer/restart',{});
+  return 'Klipper restart requested.'
+ }catch{return 'Saved. Restart not confirmed. Check Klipper status before retrying.'}
+}

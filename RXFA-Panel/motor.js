@@ -44,14 +44,15 @@ const readMotorFile=p=>fileRequest('/server/files/config/'+motorPath(p));
 function validMotorFile(p){
  return typeof p==='string'&&p.length<220&&p.split('/').every(x=>/^[a-zA-Z0-9_][a-zA-Z0-9_. -]*$/.test(x))&&/\.cfg$/i.test(p)&&!/(^|\/)RXFA\.cfg$/i.test(p)
 }
-async function saveMotorFile(path,src,vals,id){
+let motorStage={defer:false};
+async function saveMotorFile(path,src,vals,id,stage=null){
  ensure(validMotorFile(path),'Invalid config filename');
  const output=motorMap(src,vals).text;
  ensure(output!==src,'No changes.');
  const verify=async()=>{
   ensure(await readMotorFile(path)===src,'File changed outside the panel. Read it again.');
   const info=await getExisting();
-  motorGuard(await beforeInstall(),src,vals,info.rx);
+  motorGuard(await beforeInstall(stage),src,vals,info.rx);
   ensure(!document.hidden,'Keep this page open.')
  };
  const backup='extruder-'+id+'.bak';
@@ -112,7 +113,7 @@ $('motorList').onclick=async()=>{
  if(!await confirmAction('Find extruder files?',location.host+' · List available configuration files. Select the file containing [extruder].','List files'))return;
  clearMotor();motorLock(true);$('motorPick').hidden=true;
  try{
-  await beforeInstall();const list=await request('/server/files/list?root=config');
+  motorStage={defer:false};await beforeInstall(motorStage);const list=await request('/server/files/list?root=config');
   const paths=list.map(f=>f.path).filter(validMotorFile).sort();ensure(paths.length,'No compatible files found.');
   $('motorSelect').replaceChildren();
   for(const name of paths){const opt=document.createElement('option');opt.value=opt.textContent=name;$('motorSelect').append(opt)}
@@ -124,7 +125,7 @@ $('motorSelect').onchange=clearMotor;
 $('motorLoad').onclick=async()=>{
  const name=$('motorSelect').value;if(!validMotorFile(name))return;
  clearMotor();motorLock(true);
- try{const src=await readMotorFile(name),files=await getExisting();motorShow(name,src,await beforeInstall(),files.rx)}
+ try{const src=await readMotorFile(name),files=await getExisting();motorShow(name,src,await beforeInstall(motorStage),files.rx)}
  catch(e){put('motorWarn',e.message)}finally{motorLock(false);$('motorSave').disabled=true}
 };
 $('motorAck').onchange=motorReview;
@@ -132,11 +133,11 @@ $('motorSave').onclick=async()=>{
  if(motorBusy||!motorSrc)return;
  const next=motorMap(motorSrc,motorValues).text;
  if(!motorOnline){downloadConfig(motorFile,next);return}
- if(!$('motorAck').checked||!await confirmAction('Update extruder wiring?',location.host+'\n'+$('motorChanges').textContent+'\nThe selected file will be backed up first. No restart or motion.','Save pins'))return;
+ if(!$('motorAck').checked||!await confirmAction('Update extruder wiring?',location.host+'\n'+$('motorChanges').textContent+'\nThe selected file will be backed up first. Klipper restarts if idle.','Save pins'))return;
  const id=Date.now();motorLock(true);
  try{
-  const backup=await saveMotorFile(motorFile,motorSrc,motorValues,id);
-  put('saved','Extruder pins verified in '+motorFile+'. Backup: '+backup+'. Review and restart Klipper manually before operating.');
+  const backup=await saveMotorFile(motorFile,motorSrc,motorValues,id,motorStage);
+  put('saved','Extruder pins verified in '+motorFile+'. Backup: '+backup+'. '+await restartAfterSave(!motorStage.defer));
   $('motorDialog').close();clearMotor();$('wiring').close();hardware=null
  }catch(e){clearMotor();put('motorWarn',e.message+' Check the selected file and extruder-'+id+'.bak before restarting.')}
  finally{motorLock(false);$('motorSave').disabled=true}

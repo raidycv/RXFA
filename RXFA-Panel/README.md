@@ -1,6 +1,6 @@
-# RXFA Control Panel · v0.6.7 beta
+# RXFA Control Panel · v0.7.0 beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.6.7.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.0.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 [Board and socket presets](BOARDS.md) · [Pin setup](PINS.md) · [Reuse an existing filament switch](PINS.md#reuse-a-toolhead-switch)
 
@@ -24,11 +24,26 @@ git pull --ff-only &&
 python3 RXFA-Panel/setup.py install
 ```
 
-Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Review both files and restart Klipper when idle with the mechanism clear. The installed panel reads Moonraker automatically. Check the hostname and sensor readings before moving filament.
+Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Keep the mechanism clear. Verified saves restart Klipper when idle. During an active or paused print, restart manually after the job. The installed panel reads Moonraker automatically. Check the hostname and sensor readings before moving filament.
 
 [Voyager UI](README.md#voyager-ui) · [Klipper setup](PINS.md) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](UNINSTALL.md)
 
-### Moonraker Update Manager
+#### Optional KlipperScreen menu
+
+Run `python3 ~/RXFA/RXFA-Panel/screen.py install` and restart KlipperScreen. To remove the menu, replace `install` with `remove`. Use the 0.7 panel macros first.
+
+The installer links the RX logo into installed themes and includes the menu in `~/printer_data/config/KlipperScreen.conf`. Use `--root` and `--config` for custom KlipperScreen paths. Remove this menu before deleting the checkout.
+
+### Upgrading the macros
+
+Updating the panel alone leaves printer files untouched. In **Pin setup → Read printer**, review the upgrade for a matching stock 0.6.7 configuration. Verify wiring before installing. Custom configurations require a manual comparison with [the template](examples/RXFA.cfg). Update calls to `Long_LOAD_FILAMENT` in your own macros to `RXFA_LOAD_FILAMENT`. Existing `LOAD_FILAMENT` and `UNLOAD_FILAMENT` buttons are independent.
+
+- Click nozzle temperature for a target or Off. The panel reads the configured extruder limit.
+- Manual Feed and Retract require an idle printer, extrusion temperature, entry occupied and a clear toolhead. Web distances are 10, 20, 50 and 100 mm. KlipperScreen adds 5 mm. The feeder checks the switches between 1 mm moves and uses the toolhead endstop on forward travel. Sensor latency can allow some extra travel.
+- In Pin setup, select a separate configured filament switch or a macro exposing `variable_confirmed`. After handoff RXFA checks for filament or a numeric `confirmed` value of 1 before purge. Your macro must maintain and reset that value. RXFA reads it without executing the macro. Off uses only the primary switch.
+- The animation illustrates motion using cycle state, grip commands or switch feedback, and print status. It does not measure rotation.
+
+## Moonraker Update Manager
 
 Register RXFA once on the printer host.
 
@@ -52,9 +67,9 @@ Open **Filament Autoloader** from the menu or floating button, or visit `http://
 
 ### Mainsail
 
-Select **Filament Autoloader** in the Mainsail sidebar. The installer uses the built-in embed route when it detects support in Mainsail’s assets. Older builds use a sidebar script. The installer updates only the RXFA entry in `~/printer_data/config/.theme/navi.json`. Keep the checkout in place.
+Select the RX logo and **Autoloader** in the Mainsail sidebar. The installer uses the built-in embed route when it detects support in Mainsail’s assets. Older builds use a sidebar script. The installer updates only the RXFA entry in `~/printer_data/config/.theme/navi.json`. Keep the checkout in place.
 
-**Migrating a sidebar installed before 0.6.4?** After updating in Moonraker, run the following once to migrate the sidebar.
+**Updating the RX sidebar label?** After updating in Moonraker, run the following once to migrate the sidebar.
 
 ```bash
 python3 ~/RXFA/RXFA-Panel/setup.py install --ui mainsail
@@ -70,9 +85,9 @@ Run as the dashboard owner. Keep the checkout in place. The dashboard web server
 
 **Set up Klipper** works before the RXFA macros are loaded. It reads the files for review, backs up existing files on approval, writes RXFA.cfg and adds `[include RXFA.cfg]` to printer.cfg when needed. Existing matching includes are preserved. No firmware changes happen until you confirm the wiring. If Klipper is already in error, resolve the console error first. Verify the firmware prerequisites, driver current, servo limits and RESUME integration in [Pin setup](PINS.md). A restart can move the servo.
 
-## Getting started with 0.6
+## Getting started with 0.7
 
-Open **web/index.html** to try Calibration, Maintenance and Diagnostics offline. Only an offline file opens in demo mode. A printer-hosted panel stays locked if live status is unavailable. For the calibration demo, enter maintenance, toggle entry to Clear, toggle the toolhead twice, then follow the checks. A staged demo load needs Simulate heat and Finish load. Demo values and diagnostics stay separate from live data.
+Open **web/index.html** to try Calibration and Diagnostics offline. Only an offline file opens in demo mode. A printer-hosted panel stays locked if live status is unavailable. For the calibration demo, enter maintenance, toggle entry to Clear, toggle the toolhead twice, then follow the checks. A staged demo load needs Simulate heat and Finish load. Demo values and diagnostics stay separate from live data.
 
 **Hardware testing is pending.** The web interface alone cannot add firmware controls. Review the included **examples/RXFA.cfg** against your actual wiring, driver settings, endstop polarity and servo limits. The panel checks for API 5. Older configurations can use the original controls but cannot use manual service or firmware counters. Pin setup preserves existing macros when editing a previously installed configuration.
 
@@ -84,7 +99,7 @@ python3 upgrade.py /path/to/your/RXFA.cfg RXFA-review.cfg
 
 Compare the result with your original before installing. Keep a backup outside Klipper include directories. Install only one RXFA configuration. Restart Klipper manually with the printer idle and verify the switches. For a custom macro set, manually compare **v04.cfg** and **examples/RXFA.cfg**. Neither file contains your personal wiring.
 
-### Maintenance and calibration
+### Calibration and service controls
 
 Do not start a print from another interface while servicing. The firmware suspends automatic insertion during maintenance and exits after 90 seconds without a service command. Exit explicitly before loading or printing. Insertion can trigger loading again after timeout. A direction test with both switches clear is for an empty path only. With the inlet occupied, the nozzle must permit extrusion. Jogging is blocked when the toolhead switch is occupied. Use the normal unload procedure then.
 
@@ -108,7 +123,7 @@ Open **web/index.html** in a browser to use the offline demo. Select Load filame
 
 ## Hot load
 
-In Settings, turn **Hot load** off, save, then try Load filament in the demo. The feeder releases at the toolhead switch. Select Simulate heat and Finish load to complete the cycle. On a real printer, save while idle and restart Klipper manually before inserting filament. Verify the running mode on the panel. Heat using the printer dashboard.
+In Settings, turn **Hot load** off, save, then try Load filament in the demo. The feeder releases at the toolhead switch. Select Simulate heat and Finish load to complete the cycle. On a real printer, save while idle and wait for Klipper to restart before inserting filament. Verify the running mode on the panel. Click Nozzle temperature to set a target.
 
 - **ON** is the original default. RXFA holds the grip while waiting for extrusion permission, up to the configured timeout. When permitted it hands off and purges.
 - **OFF** releases even when already hot. State 6 means staged, with no automatic heating, extrusion or purge. After heating, use Finish load with both sensors detecting filament. Abort clears the pending state without retracting. Complete loading before printing. Include _AUTOLOADER_CHECK_RESUME at the start of your RESUME macro. Staging state is lost on restart.
@@ -118,13 +133,13 @@ In Settings, turn **Hot load** off, save, then try Load filament in the demo. Th
 
 | Button | Existing macro | Conditions |
 |---|---|---|
-| Load | LONG_LOAD_FILAMENT | Idle, entry occupied, toolhead empty |
+| Load | RXFA_LOAD_FILAMENT | Idle, entry occupied, toolhead empty |
 | Unload | RXFA_UNLOAD_FILAMENT (older RXFA configs use UNLOAD_FILAMENT) | Idle or failed, filament detected, extrusion permitted |
 | Retry | A_RELOAD | Failed load, filament at entry |
 | Finish load | FINISH_FILAMENT_LOAD | Waiting, hot, toolhead occupied |
 | Abort cycle | AUTOLOADER_ABORT | Active or failed cycle |
 
-An active print locks normal controls. Each live command asks for confirmation and checks fresh status. The UI reads every 1.2 seconds while visible, except during command submission. Controls lock during submission and on failed reads. Klipper may reject a command even if the HTTP request succeeds. Check the console and sensors. If a request times out, verify actual printer state before retrying. Disconnect only stops monitoring. Abort cannot interrupt a running move. Use your printer's emergency stop for immediate intervention.
+An active print locks normal controls. Load and Unload send immediately after checking fresh status. Pausing permits unloading only. Controls lock during submission and on failed reads. Klipper may reject a command even if the HTTP request succeeds. Check the console and sensors. If a request times out, verify actual printer state before retrying. Disconnect only stops monitoring. Abort cannot interrupt a running move. Use your printer's emergency stop for immediate intervention.
 
 If the page shows HTTP 401 or 403, check existing authentication. A 404 or HTML response usually means the API is not proxied at this address. If objects are unavailable, check Klipper readiness, macro names and both filament switches. The panel does not store API keys.
 

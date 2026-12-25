@@ -1,5 +1,7 @@
 # Uninstall the RXFA panel
 
+If installed, run `python3 ~/RXFA/RXFA-Panel/screen.py remove` and restart KlipperScreen before deleting RXFA.
+
 Wait for the printer to be idle. Exit maintenance, then close the panel. These steps remove the browser interface. Your Klipper settings and automatic filament loading stay active.
 
 ## Remove the panel

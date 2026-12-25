@@ -12,6 +12,7 @@
 <p id="feedStatus" role="status"></p>
 <div class="row"><a id="feedSource" target="_blank" rel="noopener" hidden>Board reference ↗</a><button id="feedApply" type="button" disabled>Apply motor pins</button></div>
 </section>
+<div class="sensorChoice" id="arrivalWrap" hidden><label>Second arrival check · before purge<select id="arrival"></select></label><p id="arrivalHint"></p></div>
 <div class="sensorChoice" id="sensorChoice" hidden>
 <label>Toolhead filament switch<select id="reuseTool"></select></label>
 <p id="sensorNote" role="status"></p>
@@ -19,7 +20,7 @@
 </div><div class="pinRight"><div id="pinFields"></div>
 <button id="motorOpen">Toolhead extruder motor pins ↗</button></div></div><div id="pinPreview"></div>
 <p id="pinError" role="alert"></p>
-<label id="ackLabel"><input id="ack" type="checkbox"> I checked wiring, driver settings, servo limits and existing pin uses. The printer will stay idle.</label>
+<label id="ackLabel"><input id="ack" type="checkbox"> I checked wiring, driver settings, servo limits and existing pin uses. Klipper restarts if idle.</label>
 <div class="row choose"><button id="getRx">Download RXFA.cfg</button><button id="getMain">Download printer.cfg</button><button id="installPins" class="primary">Install RXFA.cfg + include</button></div>
 </dialog>
 <dialog id="motorDialog" aria-labelledby="motorTitle">

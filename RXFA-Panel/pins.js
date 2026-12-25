@@ -68,7 +68,7 @@ function setupSwitch(){
   input.readOnly=!!selectedSwitch;
   input.value=selectedSwitch?(hardware?conf[switchPrefix+selectedSwitch]?.switch_pin||'':pinDraft.tool):manual;
   put('sensorNote',selectedSwitch?'Uses the same pin for the feeder stop. Existing runout settings stay in place.':'Enter the pin for a new toolhead switch.');
-  input.oninput()
+  input.oninput();setupArrival()
  };
  picker.onchange()
 }
@@ -141,6 +141,8 @@ let openedRX=false;
 let pmain=samplePrinter,prx=templateRX,hardware=null,localMain=false,choosing='',writing=false,pinDraft={},finished=false;
 function pinGuard(conf,p,existing,sensor='',output=templateRX){
  const planned=new Set([...output.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLowerCase()));
+ const checkKey=output.match(/^variable_arrival_check: '([^']+)'/m)?.[1];
+ if(checkKey)ensure(conf[checkKey]&&(checkKey.startsWith(switchPrefix)?conf[checkKey].switch_pin:conf[checkKey].variable_confirmed!=null),'Second arrival check missing. Read printer again.');
  if(sensor)ensure(validSwitch(sensor)&&conf[switchPrefix+sensor]?.switch_pin===p.tool,'Toolhead switch missing or changed. Read printer again.');
  const loaded=Object.keys(conf).some(s=>s.toLowerCase()==='gcode_macro _autoloader');
  ensure(!loaded||existing,'Another RXFA configuration is already active. Resolve its location first.');
@@ -153,7 +155,9 @@ function pinGuard(conf,p,existing,sensor='',output=templateRX){
  for(const [section,options] of Object.entries(conf)){
   const name=section.toLowerCase();
   if(planned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
-   ensure(existing&&loaded,'Conflicting Klipper section ['+section+']. Resolve it first.');continue
+   const newCommand=['rxfa_load_filament','rxfa_jog','_rxfa_jog_step','_rxfa_verify_second'].some(k=>name==='gcode_macro '+k);
+   const upgrading=Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_controls==null);
+   ensure(existing&&loaded&&!(newCommand&&upgrading),'Conflicting Klipper section ['+section+']. Resolve it first.');continue
   }
   for(const [k,v] of Object.entries(options)){
    if(sensor&&section===switchPrefix+sensor&&k==='switch_pin')continue;
@@ -163,13 +167,15 @@ function pinGuard(conf,p,existing,sensor='',output=templateRX){
  }
  for(const k of ['pause_resume','respond','virtual_sdcard'])ensure(k in conf,'Missing ['+k+'] in the running configuration.')
 }
-async function beforeInstall(){
+async function beforeInstall(stage=null){
  ensure(!document.hidden&&!pending,'Keep this page open while installing.');
  const info=await request('/printer/info');
  ensure(info.state==='ready'&&info.config_file?.endsWith('/printer.cfg'),'Klipper must be ready and using printer.cfg.');
  const r=await request('/printer/objects/query?configfile=config&print_stats&pause_resume&virtual_sdcard&idle_timeout&gcode_macro%20_AUTOLOADER');
  const o=r.status,m=o?.[macro]?.active==null?null:o[macro],conf=o?.configfile?.config;
- ensure(conf&&['standby','complete','cancelled'].includes(o.print_stats?.state)&&o.pause_resume?.is_paused===false&&o.virtual_sdcard?.is_active===false&&['Ready','Idle'].includes(o.idle_timeout?.state)&&(!m||m.active===0&&!m.service),'Wait until Klipper, the print job and RXFA are idle.');
+ const job=o?.print_stats?.state==='printing'||o?.print_stats?.state==='paused'||o?.pause_resume?.is_paused===true||o?.virtual_sdcard?.is_active===true;
+ if(stage&&job&&conf&&(!m||m.active===0&&!m.service)){stage.defer=true}
+ else ensure(conf&&['standby','complete','cancelled'].includes(o.print_stats?.state)&&o.pause_resume?.is_paused===false&&o.virtual_sdcard?.is_active===false&&['Ready','Idle'].includes(o.idle_timeout?.state)&&(!m||m.active===0&&!m.service),'Wait until Klipper, the print job and RXFA are idle.');
  ensure(!Object.keys(conf).some(k=>k.toLowerCase()==='gcode_macro _autoloader')||m?.active===0,'Cannot confirm RXFA idle state.');
  return conf
 }
@@ -181,24 +187,45 @@ async function getExisting(){
  const main=await getFile('printer.cfg'),rx=found.length?await getFile(configName):null;
  return {main,rx}
 }
-function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):''){
- const plan=includePlan(main),src=rx??templateRX;
+// Upgrade only if we can reproduce the whole file from the previous release.
+const previousRX=__V067__;
+function migrateStock(rx){
+ if(!rx||rx.includes('variable_rxfa_controls:'))return rx;
+ const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
+ function reproduce(template){
+  const old=parseConfig(template);
+  const changes=Object.fromEntries(Object.entries(v).filter(([k,x])=>old.v[k]!==x));
+  if(start!==old.start)changes.initial_angle=start;
+  let out=rxPins(parseConfig(template,changes).text,pins).text;
+  return sensor?linkSwitch(out,sensor):out
+ }
+ return reproduce(previousRX)===rx?reproduce(templateRX):rx
+}
+function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null){
+ const plan=includePlan(main),src=migrateStock(rx)??templateRX;
  validatePins(p);
  if(rx)ensure(sensor===linkedSwitch(rx),'Existing RXFA sensor definition must be preserved.');
  let out=rxPins(src,p).text;
  if(sensor&&!rx)out=linkSwitch(out,sensor);
  ensure(linkedSwitch(out)===sensor&&rxPins(out).pins.tool===p.tool,'Check toolhead switch mapping.');
+ if(arrival!==null){
+  ensure(!arrival||/^(filament_switch_sensor|gcode_macro) [a-zA-Z0-9_-]+$/.test(arrival),'Invalid arrival check.');
+  ensure(!arrival||![switchPrefix+(sensor||'material_0'),entryKey].includes(arrival),'Choose a different second sensor.');
+  out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
+ }
  const pinChanges=rxPins(src).pins;
  const changes=Object.keys(p).filter(k=>p[k]!==pinChanges[k]).map(k=>wiringMap[k][0]+'  '+pinChanges[k]+' → '+p[k]);
+ if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.7.0 · RXFA_LOAD_FILAMENT replaces Long_LOAD_FILAMENT');
+ if(arrival)changes.unshift('Before purge · '+arrival);
  if(sensor)changes.unshift('Reuse '+sensor+' · '+p.tool+' · keep existing runout settings');
  return {...plan,main,rx,out,sensor,p:{...p},changes,update:out!==rx}
 }
-async function deploy(plan,id,report){
+async function deploy(plan,id,report,stage=null){
  const backups=[];
  async function checkCurrent(expected){
   const files=await getExisting();
   ensure(files.main===plan.main&&files.rx===expected,'Files changed. Read the printer again before installing.');
-  const conf=await beforeInstall();pinGuard(conf,plan.p,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
+  const conf=await beforeInstall(stage);pinGuard(conf,plan.p,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
   ensure(!document.hidden,'Keep the page open.')
  }
  await checkCurrent(plan.rx);
@@ -218,7 +245,7 @@ async function deploy(plan,id,report){
  return backups
 }
 function pinLock(v){
- $('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
+ $('arrivalWrap').inert=v;$('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
  writing=v;
  for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
  for(const input of $('pinFields').querySelectorAll('input'))input.disabled=v
@@ -232,12 +259,12 @@ function previewPins(){
    put('pinPreview',includePlan(pmain).preview);
    put('pinError','Complete all seven pins before saving.');return
   }
-  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch);
+  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice());
   if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
   put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
   if(hardware&&!plan.update&&!plan.add)put('pinNote','RXFA.cfg and its include already exist. Verify the active printer, then restart Klipper when idle if the macros are missing.');
-  else if(hardware)put('pinNote','Verify all seven pins, driver current and servo travel before installing. Keep the printer idle.');
+  else if(hardware)put('pinNote','Verify all seven pins, driver current and servo travel before installing. Restart only when idle.');
   $('getRx').disabled=false;$('getMain').disabled=!localMain&&!hardware;
   $('installPins').disabled=!hardware||!$('ack').checked||(!plan.add&&!plan.update)
  }catch(e){put('pinError',e.message)}
@@ -261,7 +288,7 @@ function showPins(){
   l.append(input);$('pinFields').append(l)
  }
  mountBoard('feed',pinDraft,hardware?.conf);
- setupSwitch();
+ setupSwitch();setupArrival();
  previewPins()
 }
 $('pinSettings').onclick=()=>{
@@ -294,27 +321,27 @@ $('localPinFile').onchange=async()=>{
 function downloadConfig(name,text){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch).out);
+$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice()).out);
 $('getMain').onclick=()=>downloadConfig('printer.cfg',includePlan(pmain).text);
 $('inspect').onclick=async()=>{
  if(writing||pending)return;
  if(!await confirmAction('Read printer files?',location.origin+' · Read printer.cfg and RXFA.cfg if present. This replaces unsaved pin edits. No files are written.','Read files'))return;
  pinLock(true);put('pinError','Checking Klipper and configuration files…');
  try{
-  const conf=await beforeInstall(),files=await getExisting();
+  const stage={defer:false},conf=await beforeInstall(stage),files=await getExisting();
   includePlan(files.main);rxPins(files.rx??templateRX);
-  hardware={...files,conf};pmain=files.main;prx=files.rx??templateRX;pinLock(false);showPins()
+  hardware={...files,conf,stage};pmain=files.main;prx=migrateStock(files.rx)??templateRX;pinLock(false);showPins()
  }catch(e){pinLock(false);finished=true;$('installPins').disabled=$('getMain').disabled=$('getRx').disabled=true;put('pinError',e.message+' Close and reopen setup to start again.')}
 };
 $('installPins').onclick=async()=>{
  if(writing||!hardware||finished||!$('ack').checked||pending)return;
- const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch);
+ const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice());
  if(!plan.update&&!plan.add)return;
- if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Restart manually after checking both files.','Install'))return;
+ if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Klipper restarts when idle. During a print or pause, save only.','Install'))return;
  const id=Date.now();pinLock(true);
  try{
-  const names=await deploy(plan,id,t=>put('pinError',t));
-  put('saved','RXFA files verified. Backups: '+names.join(', ')+'. Review both files, then restart Klipper manually when safe.');
+  const names=await deploy(plan,id,t=>put('pinError',t),hardware.stage);
+  put('saved','RXFA files verified. Backups: '+names.join(', ')+'. '+await restartAfterSave(!hardware.stage?.defer));
   $('wiring').close();hardware=null;log('RXFA installation verified')
  }catch(e){put('pinError',e.message+' Check both files and any backups ending in '+id+'.bak before restarting. Read the printer again to continue.')}
  finally{finished=true;writing=false;$('pinSettings').disabled=false;$('motorOpen').disabled=false;$('pinClose').disabled=false;$('inspect').disabled=false}

@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync('web/index.html','utf8'),ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
-const element=()=>({innerText:'Load',style:{},classList:{toggle(){}},children:[],append(){},prepend(){},replaceChildren(){},setAttribute(){},showModal(){this.returnValue='ok';this.onclose()}});
+const element=()=>({innerText:'Load',style:{},classList:{toggle(){}},children:[],append(){},prepend(){},replaceChildren(){},setAttribute(k,v){this[k]=v},showModal(){this.returnValue='ok';this.onclose()}});
 const els=Object.fromEntries(ids.map(i=>[i,element()]));
 let queue=[],calls=[],sample;
 const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'file:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
@@ -27,5 +27,19 @@ for(const version of [1,undefined]){
  await run('poll()');await els.unload.onclick();await new Promise(setImmediate)
 }
 assert.deepEqual(calls.filter(c=>c[1].method==='POST').map(c=>JSON.parse(c[1].body).script),['LONG_LOAD_FILAMENT','RXFA_UNLOAD_FILAMENT','UNLOAD_FILAMENT']);
+run("drawMotion({...data,grip:true,a:1,tool:true})");
+assert.equal(els.drive.class,'spin reverse');assert.equal(els.idler.class,'spin');assert.equal(els.hotUpper.class,'spin reverse');
+run("drawMotion({...data,grip:true,a:2,tool:true})");
+assert.equal(els.drive.class,'spin');assert.equal(els.idler.class,'spin reverse');assert.equal(els.hotLower.class,'spin reverse');
+run("drawMotion({...data,running:true,tool:true})");assert.equal(els.hotLower.class,'spin');
+run("drawMotion({...data,paused:true,tool:true})");assert.equal(els.hotLower.class,'');
+assert(!run("allowed({...data,paused:true,tool:false},'load')"));
+assert(run("allowed({...data,paused:true},'unload')"));
+sample['gcode_macro _AUTOLOADER'].rxfa_controls=1;
+sample['filament_switch_sensor material_0'].filament_detected=false;
+els.promptBox.showModal=()=>{throw Error('Unexpected confirmation')};
+await run('poll()');await els.load.onclick();await new Promise(setImmediate);
+els.quickMM.value='20';await els.quickBack.onclick();await new Promise(setImmediate);
+assert.deepEqual(calls.filter(c=>c[1].method==='POST').slice(-2).map(c=>JSON.parse(c[1].body).script),['RXFA_LOAD_FILAMENT','RXFA_JOG MM=-20']);
 env.fetch=async()=>{throw Error('offline')};await run('polling=false;poll()');assert(els.load.disabled&&els.abort.disabled);console.log('PASS demo, motion gates, stale-state rejection, POST mapping and disconnect')
 })().catch(e=>{console.error(e);process.exitCode=1})

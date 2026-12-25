@@ -6,7 +6,7 @@ Open Settings at the top of the panel. Each field has a unit and a short explana
 
 - **Demo** saves the mode and 21 values to this browser only. Speed, search limit and retry count update on the dashboard. Simulated animation timing stays fixed. Demo values never migrate to the printer.
 - **Open .cfg** in demo mode reads your existing RXFA.cfg locally. Change a value and choose Download .cfg for a revised copy. Check your downloads for a renamed copy if you already have a file with that name. No network transfer is needed. The included example is for testing the editor only.
-- **Connected printer** reads the existing RXFA.cfg directly from the top of Moonraker’s config folder. Save config shows the printer address and old and new values for confirmation. The file must be writable. A verified RXFA-<timestamp>.bak is created next to it before replacement. After successful verification, use your normal printer UI to restart Klipper when safe. Until then, the dashboard shows the running values. No automatic restart, heat or motion commands are issued by the settings editor.
+- **Connected printer** reads the existing RXFA.cfg directly from the top of Moonraker’s config folder. Save config shows the printer address and old and new values for confirmation. The file must be writable. A verified RXFA-<timestamp>.bak is created next to it before replacement. Verified saves request a Klipper restart after a fresh idle check. An active or paused job defers the restart until you do it manually.
 
 ## What to tune
 

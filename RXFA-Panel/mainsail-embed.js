@@ -45,7 +45,7 @@
     const frame=document.createElement('iframe');
     frame.id='rxfa-dock';
     frame.title='Filament Autoloader';
-    frame.src='/rxfa.html?v=064';
+    frame.src='/rxfa.html?v=070';
     const observer=new ResizeObserver(resize);
     state={frame,main,page,drawer,link,observer,scroll:window.scrollY};
     link.setAttribute('data-rxfa-current','');
@@ -61,7 +61,7 @@
   function isPanel(link) {
     const url=new URL(link.href, location.href);
     return url.origin===location.origin && (url.pathname==='/rxfa.html' ||
-      url.searchParams.get('rxfa-panel')==='1' || url.hash==='#/embed/filament-autoloader');
+      url.searchParams.get('rxfa-panel')==='1' || ['#/embed/filament-autoloader','#/embed/autoloader'].includes(url.hash));
   }
   window.addEventListener('click',event=>{
     const link=event.target.closest?.('a[href]');

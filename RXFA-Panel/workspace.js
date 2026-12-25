@@ -1,5 +1,5 @@
 function compatibility(text){
- if(!text)return 'RXFA 0.6.7 · Demo settings';
+ if(!text)return 'RXFA 0.7.0 · Demo settings';
  const version=text.match(/^variable_panel_api:\s*(\d+)\s*$/m);
  if(/^variable_panel_api\b/im.test(text)&&version?.[1]!=='5')throw Error('Unsupported RXFA panel API. Check the configuration version.');
  if(version&&!/^\[gcode_macro RXFA_SERVICE\]/im.test(text))throw Error('Incomplete API 5 configuration. Missing RXFA_SERVICE.');
@@ -80,13 +80,13 @@ const lessons=[
  ['Check both sensors','With maintenance active, operate each switch separately using a short scrap of filament. Confirm both Detected and Clear for each switch, then remove the scrap. In demo, use the toggle buttons.'],
  ['Test the servo','Disconnect the linkage for the first test. Engage, then release the servo. Check for binding and verify the open and closed positions before reconnecting.'],
  ['Check direction','Keep both sensors clear. Engage the servo, feed 1 mm at low speed and check that the gears turn toward the toolhead. Release and exit maintenance. If reversed, correct direction in Pin setup before continuing.'],
- ['Set search distance','Measure the path from the starting filament tip to the toolhead switch. Review the distance and slow section in Settings. Save any changes. For live edits, restart Klipper manually when safe and wait for the running value to match.'],
+ ['Set search distance','Measure the path from the starting filament tip to the toolhead switch. Review the distance and slow section in Settings. Save any changes. Wait for Klipper to restart and check the running value.'],
  ['Test a full cycle','Reconnect the linkage. Heat the nozzle appropriately. Inserting filament outside maintenance can start loading automatically. Use Test load only if idle. Finish a staged load when hot and verify the purge.'],
- ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Restart Klipper manually after live edits.']
+ ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Klipper restarts automatically if idle.']
 ];
 function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase=-1;clearTimeout(timeoutDemo);put('motionNote','');$('measure').value=''}
 function visit(name){view=name;refreshWork()}
-for(const id of ['overview','manual','guide','historyPage'])$(id).onclick=()=>visit(id);
+for(const id of ['overview','guide','historyPage'])$(id).onclick=()=>visit(id);
 $('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
 $('advance').onclick=()=>{if(step===6){resetGuide();visit('overview');return}step++;if(step===5){trialPassed=false;if(!live&&!data.tool){data.entry=true;data.tip=180;render()}}refreshWork()};
 $('applyDistance').onclick=async()=>{
@@ -128,8 +128,8 @@ function refreshWork(){
  $('installGuide').hidden=!['http:','https:'].includes(globalThis.location?.protocol)||connecting||pending||!!(live&&d);
  $('configureRX').disabled=pending||writing;
  put('setupReason',live?'Printer setup · Check configuration and sensors':'First installation? Verify pins and add the RXFA macros.');
- for(const id of ['overview','manual','guide','historyPage'])$(id).setAttribute('aria-pressed',String(id===view));
- $('homeView').hidden=view!=='overview';$('diagnostics').hidden=view!=='historyPage';$('wizard').hidden=view!=='guide';$('work').hidden=!['manual','guide'].includes(view);
+ for(const id of ['overview','guide','historyPage'])$(id).setAttribute('aria-pressed',String(id===view));
+ $('homeView').hidden=view!=='overview';$('diagnostics').hidden=view!=='historyPage';$('wizard').hidden=view!=='guide';$('work').hidden=view!=='guide';
  $('serviceBanner').hidden=!armed;
  $('scenario').disabled=!!armed||pending;$('pinOpen').disabled=$('openSet').disabled=pending||!!armed;
  if(view==='historyPage')showStats();
@@ -137,7 +137,7 @@ function refreshWork(){
  $('jogRate').disabled=$('jogSize').disabled=pending;
  $('mode').disabled=pending||!!armed;
  put('serviceState',!d?'Offline':armed?d.clamped?'Grip commanded':'Maintenance on':states[d.a]);
- put('serviceHint',!d?'Waiting for connection.':d.api!==5?'Install the RXFA 0.5 configuration with your verified pins to enable maintenance.':d.running||d.paused||d.sd?'End the print before maintenance.':d.tool?'Clear the toolhead before jogging.':!armed?'Start with an empty path. Do not start a print during maintenance.':d.entry&&!d.hot?'Heat the nozzle or remove filament for an empty direction test.':'Automatic loading paused. Maintenance exits after 90 seconds without a command.');
+ put('serviceHint',!d?'Waiting for connection.':d.api!==5?'Install the RXFA 0.7 configuration with your verified pins to enable maintenance.':d.running||d.paused||d.sd?'End the print before maintenance.':d.tool?'Clear the toolhead before jogging.':!armed?'Start with an empty path. Do not start a print during maintenance.':d.entry&&!d.hot?'Heat the nozzle or remove filament for an empty direction test.':'Automatic loading paused. Maintenance exits after 90 seconds without a command.');
  for(const [id,k] of [['inState','entry'],['outState','tool'],['gripState','grip']])put(id,d?.[k]==null?(d?'No switch':'—'):k==='grip'?d.grip?'Pressed':'Released':d[k]?'Detected':'Clear');
  put('nozzleState',d?Math.round(d.temp)+' °C':'—');
  $('mock').hidden=live||!armed||pending;
@@ -164,7 +164,7 @@ async function operate(op,sign=1){
  const label=jog?(sign>0?'Feed ':'Retract ')+size+' mm at '+rate+' mm/s':op;
  if(live&&!await confirmAction('Maintenance · '+label+'?',location.host+' · Check the path and keep hands clear. Do not start a print.','Confirm'))return;
  if(s!==session||pending||!permit(data,op))return;
- const before={...data};session++;polling=false;pending=true;moving=jog;stopRequested=false;render();
+ const before={...data};session++;polling=false;pending=true;moving=jog;jogDirection=jog?sign:0;stopRequested=false;render();
  let done=0;
  try{
   while(done<size&&!stopRequested){
@@ -189,7 +189,7 @@ async function operate(op,sign=1){
   }
   if(stopRequested)put('motionNote','Jog stopped · '+done+' mm commanded.')
  }catch(e){put('motionNote',e.message+' Check printer state before retrying.');issue(e.message,'Verify service mode, grip and sensors before retrying.');if(live)data=null}
- finally{moving=false;pending=false;render();if(live)poll()}
+ finally{moving=false;jogDirection=0;pending=false;render();if(live)poll()}
 }
 for(const [id,op] of Object.entries(operations))$(id).onclick=()=>operate(op,id==='backJog'?-1:1);
 $('stopJog').onclick=()=>{stopRequested=true;put('motionNote','Stopping after current step…')};

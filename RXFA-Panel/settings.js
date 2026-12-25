@@ -97,6 +97,7 @@ function describe(){
 }
 function idle(d){return d&&!d.service&&d.ready&&d.a===0&&!d.running&&!d.paused&&!d.sd&&['complete','standby','cancelled'].includes(d.print)}
 $('hotToggle').onclick=()=>{if(!busy&&!lock){draft.hot_load=draft.hot_load?0:1;updateSet()}};
+function savable(d){return idle(d)||!!(d?.ready&&!d.service&&d.a===0&&(d.running||d.paused||d.sd||d.print==='paused'))}
 function updateSet(){
  const on=!!draft.hot_load;
  for(const id of ['factory','restore','backup'])$(id).disabled=busy||lock;
@@ -110,8 +111,8 @@ function updateSet(){
  const n=x=>Number(x.toFixed(3));
  put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Feeder retract '+n(v.unload_distance+v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Handoff'&&!on?'These settings apply when you manually finish a staged load.':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
  put('review',edits||'No unsaved changes');
- put('warning',err||(live&&!idle(data)?'Printer must be idle, connected and unpaused.':''));
- $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!idle(data));
+ put('warning',err||(live&&!savable(data)?'Wait until RXFA is ready.':live&&!idle(data)?'Print in progress or paused. Save only. Restart manually after the job.':''));
+ $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));
  $('resetSet').disabled=busy||lock||!edits;
 }
 function drawSet(){
@@ -127,7 +128,7 @@ function drawSet(){
  }
  $('importSet').hidden=live;$('importSet').disabled=busy;$('closeSet').disabled=busy;$('pinSettings').disabled=busy;
  put('source',live?'Printer / RXFA.cfg':editing==='file'?'Offline file / RXFA.cfg':'Demo / This browser');
- put('explain',live?'Save a verified backup and update RXFA.cfg on this printer. Restart Klipper manually to apply.':editing==='file'?'Download a revised copy. The original file and the printer stay unchanged.':'Save demo values on this device, or open your own RXFA.cfg to edit a copy.');
+ put('explain',live?'Save a verified backup and update RXFA.cfg on this printer. Klipper restarts after verification when idle.':editing==='file'?'Download a revised copy. The original file and the printer stay unchanged.':'Save demo values on this device, or open your own RXFA.cfg to edit a copy.');
  put('saveSet',busy?'Saving…':live?'Save config':editing==='file'?'Download .cfg':'Save demo');updateSet()
 }
 function initSet(mode,text=''){
@@ -151,18 +152,20 @@ async function writeVerified(name,text){
  if(await getFile(name)!==text)throw Error('Read-back mismatch for '+name+'.')
 }
 async function persist(text,next,backup){
+ let safe=true;
  const verify=async()=>{
   if(await getFile(configName)!==text)throw Error('File changed externally. Close and reopen settings.');
   const now=await read();
-  if(!idle(now)||document.hidden)throw Error('Printer no longer idle or panel hidden. Save cancelled.')
+  if(!idle(now))safe=false;
+  if(!savable(now)||document.hidden)throw Error('Printer no longer idle or panel hidden. Save cancelled.')
  };
- await verify();await writeVerified(backup,text);await verify();await writeVerified(configName,next)
+ await verify();await writeVerified(backup,text);await verify();await writeVerified(configName,next);return safe
 }
 $('openSet').onclick=async()=>{
  if(pending||busy)return;
  const s=session;
  try{
- if(live&&!idle(data))throw Error('Open printer settings only while RXFA and the printer are idle.');
+ if(live&&!savable(data))throw Error('Wait for RXFA to finish its current operation.');
  $('openSet').disabled=true;
  const text=live?await getFile(configName):'';
  if(s!==session||pending)return;
@@ -196,15 +199,16 @@ $('saveSet').onclick=async()=>{
  if(editing==='file'&&!live){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([next],{type:'text/plain'}));a.download='RXFA.cfg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);put('warning','Download requested. Keep your original file as a backup.');return
  }
- if(!live||editing!=='printer'||!idle(data)||pending)return;
- if(!await confirmAction('Save RXFA.cfg?',location.host+'\n'+describe()+'\n\nA backup will be saved first. Keep the printer idle. No restart or motion will be sent.','Save config'))return;
- if(!live||!idle(data)||pending){put('warning','Printer state changed. Wait until idle and retry.');return}
+ if(!live||editing!=='printer'||!savable(data)||pending)return;
+ if(!await confirmAction('Save RXFA.cfg?',location.host+'\n'+describe()+'\n\nA backup will be saved first. Klipper will restart if idle. During a job, save only.','Save config'))return;
+ if(!live||!savable(data)||pending){put('warning','Printer state changed. Wait until idle and retry.');return}
+ const restartAllowed=idle(data);
  const backup='RXFA-'+Date.now()+'.bak';
  busy=true;drawSet();
  try{
- await persist(sourceText,next,backup);
- put('saved','Verified RXFA.cfg. Backup: '+backup+'. Restart Klipper manually when safe. Dashboard readings reflect running values until restart.');
- log('Config verified · restart required');$('settings').close()
+ const safe=await persist(sourceText,next,backup);
+ put('saved','Verified RXFA.cfg. Backup: '+backup+'. '+await restartAfterSave(restartAllowed&&safe));
+ log('Config verified');$('settings').close()
  }catch(e){lock=true;put('saved','Save not verified. Check RXFA.cfg and look for '+backup+' before restarting.');put('warning',e.message+' Check the printer files before retrying.')}
  finally{busy=false;$('closeSet').disabled=false;$('pinSettings').disabled=false;put('saveSet','Save config');$('saveSet').disabled=true}
 };

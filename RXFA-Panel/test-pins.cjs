@@ -3,10 +3,11 @@ const html=fs.readFileSync('web/index.html','utf8'),src=fs.readFileSync('example
 const el=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({}),querySelectorAll:()=>[],close(){},showModal(){}});
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],el()]));
 const files={},calls=[],conf={mcu:{},'mcu EBB36':{},respond:{},pause_resume:{},virtual_sdcard:{}};
-let active=false,change=false,bad=false;
+let restarts=0;let active=false,change=false,bad=false;
 const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'file:',host:'test'},
  fetch:async(url,opt)=>{
   const ok=result=>({ok:true,json:async()=>({result})});
+  if(url==='/printer/restart'){restarts++;return ok('ok')}
   if(url==='/printer/info')return ok({state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
   if(url.startsWith('/printer/objects/query?'))return ok({status:{configfile:{config:conf},idle_timeout:{state:'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active?'printing':'standby'}}});
   if(url==='/server/files/list?root=config')return ok(Object.keys(files).map(path=>({path})));
@@ -126,6 +127,14 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert.equal(calls.length,3);
  assert(els.load.disabled);
 
+ assert.equal(restarts,1);
+ active=true;await run('restartAfterSave(true)');active=false;await run('restartAfterSave(false)');assert.equal(restarts,1);
+ assert.equal(run("migrateStock(previousRX)"),src);
+ assert.equal(run("migrateStock(previousRX+'# custom')"),run("previousRX+'# custom'"));
+ assert(run("migrateStock(linkSwitch(rxPins(parseConfig(previousRX,{load_speed:64}).text,p).text,'material_0')).includes('variable_rxfa_controls: 1')"));
+ assert.throws(()=>run("makePlan(samplePrinter,null,p,'material_0',entryKey)"));
+ assert(run("makePlan(samplePrinter,null,p,'material_0','filament_switch_sensor after_gears').out.includes('variable_arrival_check: '+String.fromCharCode(39)+'filament_switch_sensor after_gears')"));
+ conf['gcode_macro LOAD_FILAMENT']={gcode:'MY_LOAD'};
  conf['gcode_macro UNLOAD_FILAMENT']={gcode:'MY_UNLOAD'};
  assert(src.includes('[gcode_macro RXFA_UNLOAD_FILAMENT]'));
  assert(!src.includes('[gcode_macro UNLOAD_FILAMENT]'));
