@@ -18,7 +18,7 @@ I use RXFA on three of my DIY printers. If you’ve built my [RX Toolhead](https
 
 **[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [Hardware lists and CSV files](Hardware/README.md) · [RXFA.cfg · standard Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
 
-### RXFA Control Panel v0.8.1 development build
+### RXFA Control Panel · current development build
 
 [Development ZIP](Downloads/RXFA-Panel-v0.8.1-dev.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
 
@@ -58,9 +58,29 @@ Both builds use two 5 × 45 mm smooth rods. Keep the frame, carriage, crank and 
 2. **Twist the spring into the main frame before installing the carriage.** It should stay in place when you let go.
 3. Check the full stroke by hand with power off. Set up the [Klipper configuration](Klipper/) for your pins, servo travel and tube length before loading filament.
 
-## RXFA Panel for Mainsail, Voyager UI and Fluidd · v0.7.3 beta
+## RXFA Panel for Mainsail, Voyager UI and Fluidd
 
-[![RXFA v0.5 demo preview](Media/RXFA-Panel.png)](#installation)
+### Web interface preview
+
+Screenshots from the current development build in offline demo mode. Click any image to enlarge.
+
+**Overview** — Live filament path, loading and unloading controls, material presets and print-cycle options.
+
+[![RXFA overview](Media/RXFA-UI/overview.png)](Media/RXFA-UI/overview.png)
+
+| Calibration | Diagnostics |
+|---|---|
+| [![Calibration wizard](Media/RXFA-UI/calibration.png)](Media/RXFA-UI/calibration.png) | [![Diagnostics](Media/RXFA-UI/diagnostics.png)](Media/RXFA-UI/diagnostics.png) |
+| Guided setup, servo and sensor checks, motor direction and travel calibration. | Cycle statistics, retry counts, error history and diagnostic report export. |
+
+| Material profiles | Settings |
+|---|---|
+| [![Material profile editor](Media/RXFA-UI/material-profiles.png)](Media/RXFA-UI/material-profiles.png) | [![Autoloader settings](Media/RXFA-UI/settings.png)](Media/RXFA-UI/settings.png) |
+| Save custom materials, filament colors, temperatures, speeds and purge distances. | Tune the autoloader, search parameters, back up or restore configuration. |
+
+**Pin setup** — Board and motor socket presets, MCU selection, sensors and macro configuration.
+
+[![RXFA pin setup](Media/RXFA-UI/pin-setup.png)](Media/RXFA-UI/pin-setup.png)
 
 [Panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip) · **[Install RXFA](#installation)** · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Panel RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg) · [Full RXFA ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)
 
