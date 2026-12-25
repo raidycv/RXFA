@@ -38,7 +38,7 @@ The installer links the RX logo into installed themes and includes the menu in `
 
 Updating the panel alone leaves printer files untouched. In **Pin setup → Read printer**, review the upgrade for a matching stock 0.6.7 configuration. Verify wiring before installing. Custom configurations require a manual comparison with [the template](examples/RXFA.cfg). Update calls to `Long_LOAD_FILAMENT` in your own macros to `RXFA_LOAD_FILAMENT`. Existing `LOAD_FILAMENT` and `UNLOAD_FILAMENT` buttons are independent.
 
-- Click nozzle temperature for a target or Off. The panel reads the configured extruder limit.
+- Click nozzle temperature for a target or Off. The panel reads the configured extruder limit. Extruder moves require both Klipper permission and at least 170 °C. Set the correct temperature for your material.
 - Manual Feed and Retract require an idle printer, extrusion temperature, entry occupied and a clear toolhead. Web distances are 10, 20, 50 and 100 mm. KlipperScreen adds 5 mm. The feeder checks the switches between 1 mm moves and uses the toolhead endstop on forward travel. Sensor latency can allow some extra travel.
 - In Pin setup, select a separate configured filament switch or a macro exposing `variable_confirmed`. After handoff RXFA checks for filament or a numeric `confirmed` value of 1 before purge. Your macro must maintain and reset that value. RXFA reads it without executing the macro. Off uses only the primary switch.
 - The animation illustrates motion using cycle state, grip commands or switch feedback, and print status. It does not measure rotation.

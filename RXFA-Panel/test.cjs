@@ -35,7 +35,11 @@ run("drawMotion({...data,running:true,tool:true})");assert.equal(els.hotLower.cl
 run("drawMotion({...data,paused:true,tool:true})");assert.equal(els.hotLower.class,'');
 assert(!run("allowed({...data,paused:true,tool:false},'load')"));
 assert(run("allowed({...data,paused:true},'unload')"));
+sample.extruder.temperature=25.3;
+assert(!run("decode(sample).hot"));assert(!run("allowed(decode(sample),'unload')"));
 sample['gcode_macro _AUTOLOADER'].rxfa_controls=1;
+assert(!run("allowed(decode(sample),'unload')"));
+sample.extruder.temperature=200;
 sample['filament_switch_sensor material_0'].filament_detected=false;
 els.promptBox.showModal=()=>{throw Error('Unexpected confirmation')};
 await run('poll()');await els.load.onclick();await new Promise(setImmediate);

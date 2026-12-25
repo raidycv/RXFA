@@ -54,7 +54,7 @@ function log(t){
 function allowed(d,k){
  if(!d||d.service)return false;
  if(k==='abort')return d.a!==0;
- if(d.running||!d.enabled||!d.ready)return false;
+ if(d.running||!d.enabled||!d.ready||d.coldOverride)return false;
  if((d.paused||d.print==='paused')&&k!=='unload')return false;
  switch(k){
  case 'load':return !d.paused&&d.print!=='paused'&&d.a===0&&d.entry&&!d.tool;
@@ -68,6 +68,7 @@ function message(d){
  if(d.service)return 'Maintenance active. Exit before starting a cycle.';
  if(d.running)return 'Print active. Can’t load or unload. Pause to unload.';
  if((d.paused||d.print==='paused')&&!d.a)return 'Print paused. Only unloading is available.';
+ if(d.coldOverride)return 'Cold extrusion enabled in Klipper. Upgrade the RXFA macros or heat to the material temperature (minimum 170 °C).';
  if(!d.enabled)return 'Check both filament sensors. At least one is disabled.';
  if(!d.ready)return 'Printer unavailable. Check Klipper status.';
  if(d.a===6)return !d.tool||!d.entry?'Check filament at both sensors. Abort to clear staging.':d.hot?'Staged. Select Finish load to grip, hand off and purge.':'Grip released. Heat the nozzle, then select Finish load before printing.';
@@ -153,7 +154,7 @@ function decode(o){
  ![paused,sd,e.can_extrude,u?.filament_detected,v?.filament_detected,u?.enabled,v?.enabled].every(b=>typeof b==='boolean')||
  ![e.temperature,e.target,m.load_speed,m.max_travel,m.retry_count,m.retry_limit].every(Number.isFinite))throw Error('Incomplete printer status. Check RXFA macro version, sensor names and Klipper prerequisites.');
  return {api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:u.enabled&&v.enabled,
- grip:['PRESSED','RELEASED'].includes(o[gripKey]?.state)?o[gripKey].state==='PRESSED':null,hot:e.can_extrude,temp:e.temperature,target:e.target,
+ grip:['PRESSED','RELEASED'].includes(o[gripKey]?.state)?o[gripKey].state==='PRESSED':null,hot:e.can_extrude&&e.temperature>=170,coldOverride:e.can_extrude&&e.temperature<170&&m.rxfa_controls!==1&&m.hot_load!==0,temp:e.temperature,target:e.target,
  print:p.state,running:(p.state==='printing'||sd)&&!paused&&p.state!=='paused',
  ready:['standby','complete','cancelled','paused','printing'].includes(p.state),
  speed:m.load_speed,limit:m.max_travel,retries:m.retry_count,max:m.retry_limit};
