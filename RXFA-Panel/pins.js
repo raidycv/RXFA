@@ -235,7 +235,14 @@ function migrateKnown(rx){
   }
   return sensor?linkSwitch(out,sensor):out
  }
- const normalize=text=>text.split('\n').map(l=>l.trimEnd()).filter(Boolean).join('\n');
+ // Compare equivalent decimal spellings only for known, editable numeric fields.
+ const normalize=text=>text.split('\n').map(l=>l.trimEnd().replace(
+  /^(variable_([a-z_]+)|initial_angle): (-?\d+)\.(\d+)$/,
+  (line,key,name,whole,fraction)=>{
+   if(key!=='initial_angle'&&!Object.hasOwn(defaults,name))return line;
+   const part=fraction.replace(/0+$/,'');
+   return key+': '+whole+(part?'.'+part:'')
+  })).filter(Boolean).join('\n');
  const comparable=normalize(rx);
  return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
 }

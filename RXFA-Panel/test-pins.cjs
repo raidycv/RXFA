@@ -238,7 +238,15 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
   delete conf['filament_switch_sensor other'];
   delete conf[key];
  }
- const original=run("linkSwitch(rxPins(parseConfig(previousRX,{load_speed:64}).text,p).text,'material_0')");
+ const legacyDecimal=run("linkSwitch(parseConfig(previousRX,{max_travel:650,approach_distance:100,approach_speed:40,handoff:15}).text,'material_0')");
+ env.legacyDecimal=legacyDecimal;
+ const migrated=run('migrateStock(legacyDecimal)');
+ assert(migrated.includes("variable_arrival_check: ''")&&migrated.includes("variable_arrival_invoke: 0"));
+ env.migrated=migrated;
+ for(const k of ['max_travel','approach_distance','approach_speed','handoff'])assert.equal(run('parseConfig(migrated).v.'+k),run('parseConfig(legacyDecimal).v.'+k));
+ assert.equal(run('linkedSwitch(migrated)'),'material_0');
+ assert.deepEqual(run('rxPins(migrated).pins'),run('rxPins(legacyDecimal).pins'));
+ const original=run("linkSwitch(rxPins(parseConfig(previousRX,{load_speed:64,max_travel:650,approach_distance:100,approach_speed:40,handoff:15}).text,p).text,'material_0')");
  conf['filament_switch_sensor material_0']={switch_pin:env.p.tool};
  conf['gcode_macro _AUTOLOADER']={variable_panel_api:'5'};
  mockMacro={active:0};
