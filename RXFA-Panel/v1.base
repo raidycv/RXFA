@@ -191,7 +191,11 @@ function toolObject(status){
  if(!validSwitch(name))throw Error('Invalid RXFA toolhead sensor name.');
  return 'filament_switch_sensor '+name
 }
-let queriedTool=toolKey;
+function arrivalObject(status){
+ const value=status?.[macro]?.arrival_check;
+ return typeof value==='string'&&/^(filament_switch_sensor|gcode_macro) [A-Za-z0-9_-]+$/.test(value)?value:'';
+}
+let queriedTool=toolKey,queriedArrival='';
 const objects=[macro,entryKey,gripKey,'extruder','toolhead','print_stats','pause_resume','virtual_sdcard','webhooks'];
 function decode(o){
  if(!o||o.webhooks?.state!=='ready')throw Error('Klipper is not ready. Check the printer console.');
@@ -202,7 +206,9 @@ function decode(o){
  if(!o||o.webhooks?.state!=='ready'||!m||!e||!p||!Number.isInteger(m.active)||!states[m.active]||
  ![paused,sd,e.can_extrude,u?.filament_detected,v?.filament_detected,u?.enabled,v?.enabled].every(b=>typeof b==='boolean')||
  ![e.temperature,e.target,m.load_speed,m.max_travel,m.retry_count,m.retry_limit].every(Number.isFinite))throw Error('Incomplete printer status. Check RXFA macro version, sensor names and Klipper prerequisites.');
- return {extrusion:o.toolhead?.position?.[3],permitted:e.can_extrude,api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:u.enabled&&v.enabled,
+ const arrivalKey=arrivalObject(o),arrivalStatus=o[arrivalKey];
+ const arrival=arrivalKey.startsWith('filament_switch_sensor ')?arrivalStatus?.enabled===true&&typeof arrivalStatus.filament_detected==='boolean'?arrivalStatus.filament_detected:null:arrivalKey.startsWith('gcode_macro ')&&[0,1].includes(arrivalStatus?.confirmed)?arrivalStatus.confirmed===1:null;
+ return {arrival,extrusion:o.toolhead?.position?.[3],permitted:e.can_extrude,api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:u.enabled&&v.enabled,
  grip:['PRESSED','RELEASED'].includes(o[gripKey]?.state)?o[gripKey].state==='PRESSED':null,hot:e.can_extrude&&e.temperature>=170&&(e.target===0||Math.abs(e.temperature-e.target)<=4),coldOverride:e.can_extrude&&e.temperature<170&&m.rxfa_controls!==1&&m.hot_load!==0,temp:e.temperature,target:e.target,
  print:p.state,running:(p.state==='printing'||sd)&&!paused&&p.state!=='paused',
  ready:['standby','complete','cancelled','paused','printing'].includes(p.state),
@@ -217,11 +223,11 @@ async function request(path,body){
  }finally{clearTimeout(t)}
 }
 async function read(){
- for(let pass=0;pass<2;pass++){
-  const key=queriedTool;
-  const r=await request('/printer/objects/query?'+[...objects,key].map(encodeURIComponent).join('&'));
-  queriedTool=toolObject(r.status);
-  if(queriedTool===key)return decode(r.status)
+ for(let pass=0;pass<3;pass++){
+  const key=queriedTool,arrival=queriedArrival;
+  const r=await request('/printer/objects/query?'+[...new Set([...objects,key,...(arrival?[arrival]:[])])].map(encodeURIComponent).join('&'));
+  queriedTool=toolObject(r.status);queriedArrival=arrivalObject(r.status);
+  if(queriedTool===key&&queriedArrival===arrival)return decode(r.status)
  }
  throw Error('Printer sensor changed. Refresh the panel.')
 }

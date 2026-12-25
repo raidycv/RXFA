@@ -28,7 +28,7 @@
 <label><input type="checkbox" id="coolOn"> Cooldown extruder after load/unload</label>
 <label>Idle delay in seconds <input type="number" min="10" max="3600" id="coolDelay"></label>
 </details>
-<div class="sensorChoice" id="arrivalWrap"  hidden><label>Second arrival check · before purge<select id="arrival"></select></label><p id="arrivalHint"></p></div>
+<div class="sensorChoice" id="arrivalWrap"  hidden><label>Second arrival check · before purge<select id="arrival"></select></label><label id="arrivalPinWrap" hidden>Downstream sensor pin <input id="arrivalPin" placeholder="^EBB:PD1" autocomplete="off"></label><label id="arrivalAdvanceWrap" hidden>Advance after gears (mm) <input id="arrivalAdvance" type="number" min="0" max="50" step="0.1" value="0"></label><label id="arrivalInvokeWrap" hidden><input id="arrivalInvoke" type="checkbox"> Run selected macro (synchronous; must set confirmed to 1 only on actual detection)</label><p id="arrivalHint"></p></div>
 <div class="sensorChoice" id="sensorChoice" hidden>
 <label>Toolhead filament switch<select id="reuseTool"></select></label>
 <p id="sensorNote" role="status"></p>

@@ -19,7 +19,7 @@ def locations(home):
 
 def run_setup(root, config):
     subprocess.run([sys.executable, str(BASE / "setup.py"), "install", "--ui", "voyager-ui",
-                    "--root", str(root), "--config", str(config)], check=True)
+                    "--root", str(root), "--config", str(config), "--no-auto-repair"], check=True)
 
 
 def needs_repair(root):

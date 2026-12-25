@@ -21,6 +21,7 @@ assert(!run("allowed({...data,stats:{ptfe_mm:200}},'unload')"));
 console.log('PASS measured staging, macro selection, migration and active print gates')
 assert.equal(run('migrateStock(previous80)'),run('templateRX'));
 assert.equal(run('migrateStock(previous81)'),run('templateRX'));
+assert.equal(run('migrateStock(previous82)'),run('templateRX'));
 run("data={...data,stats:{destinations:1,prepare_only:1,gripped_tip:0},a:6,permitted:false,paused:false,sd:false}");
 assert(run('routeAllows(data,1)&&routeAllows(data,4)&&routeAllows(data,3)'));
 assert(run('routeAllows({...data,permitted:true},3)'));

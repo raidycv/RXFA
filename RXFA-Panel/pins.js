@@ -139,22 +139,31 @@ function includePlan(src){
 const samplePrinter='[include Eddy_Tap_EBB_Gen2.cfg]\n[include EBB36_GEN2.cfg]\n[include macros.cfg]\n';
 let openedRX=false;
 let pmain=samplePrinter,prx=templateRX,hardware=null,localMain=false,choosing='',writing=false,pinDraft={},finished=false;
-function pinGuard(conf,p,existing,sensor='',output=templateRX){
+function pinGuard(conf,p,existing,sensor='',output=templateRX,previous=null){
  const planned=new Set([...output.matchAll(/^\[([^\]]+)\]/gm)].map(m=>m[1].toLowerCase()));
  const checkKey=output.match(/^variable_arrival_check: '([^']+)'/m)?.[1];
- if(checkKey)ensure(conf[checkKey]&&(checkKey.startsWith(switchPrefix)?conf[checkKey].switch_pin:conf[checkKey].variable_confirmed!=null),'Second arrival check missing. Read printer again.');
+ const arrivalPin=arrivalPinIn(output);
+ if(checkKey&&!(checkKey===arrivalSection&&arrivalPin))ensure(conf[checkKey]&&(checkKey.startsWith(switchPrefix)?conf[checkKey].switch_pin:conf[checkKey].variable_confirmed!=null),'Second arrival check missing. Read printer again.');
  if(sensor)ensure(validSwitch(sensor)&&conf[switchPrefix+sensor]?.switch_pin===p.tool,'Toolhead switch missing or changed. Read printer again.');
  const loaded=Object.keys(conf).some(s=>s.toLowerCase()==='gcode_macro _autoloader');
  ensure(!loaded||existing,'Another RXFA configuration is already active. Resolve its location first.');
  const resolve=resolveBoardPins(conf);
- const used=new Set(Object.values(p).map(resolve));
- ensure(used.size===Object.keys(p).length,'Duplicate pin or alias.');
- for(const v of Object.values(p)){
+ const allPins=[...Object.values(p),...(arrivalPin?[arrivalPin]:[])];
+ const used=new Set(allPins.map(resolve));
+ ensure(used.size===allPins.length,'Duplicate pin or alias.');
+ if(arrivalPin){
+  ensure(validArrivalPin(arrivalPin),'Invalid downstream sensor pin.');
+  const existingArrival=Object.keys(conf).find(k=>k.toLowerCase()===arrivalSection);
+  ensure(!existingArrival||previous&&arrivalPinIn(previous),'Existing rxfa_nozzle switch is not owned by RXFA.');
+ }
+ for(const v of allPins){
   const [mc]=bare(v).split(':');if(bare(v).includes(':')&&mc!=='mcu')ensure(Object.hasOwn(conf,'mcu '+mc),'Unknown MCU '+mc+'. Use its exact configured name.')
  }
  for(const [section,options] of Object.entries(conf)){
   const name=section.toLowerCase();
   if(planned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
+   if(name===arrivalSection&&arrivalPin){ensure(previous&&arrivalPinIn(previous),'Preserving existing downstream switch.');continue}
+   if(['gcode_macro _rxfa_evaluate_second','gcode_macro _rxfa_second_failed'].includes(name))ensure(previous&&previous.toLowerCase().includes('['+name+']'),'Conflicting downstream verification macro.');
    const newCommand=['rxfa_load_filament','rxfa_jog','_rxfa_jog_step','_rxfa_verify_second'].some(k=>name==='gcode_macro '+k);
    const upgrading=Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_controls==null);
    const nextNames=['gcode_macro _rxfa_check_unload','gcode_macro rxfa_apply_profile','gcode_macro rxfa_print_start','gcode_macro rxfa_print_cancel','gcode_macro rxfa_print_options','gcode_macro _rxfa_record','gcode_macro _rxfa_save_prefs','delayed_gcode _rxfa_restore_stats','gcode_macro _rxfa_grip_raise'];
@@ -192,9 +201,9 @@ async function getExisting(){
  return {main,rx}
 }
 // Upgrade only if we can reproduce the whole file from the previous release.
-const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__;
+const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(rx){
- if(!rx||rx.includes('variable_rxfa_profiles:'))return rx;
+ if(!rx||rx.includes('variable_arrival_invoke:'))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -203,20 +212,43 @@ function migrateStock(rx){
   if(start!==old.start)changes.initial_angle=start;
   let out=rxPins(parseConfig(template,changes).text,pins).text;
   out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
-  for(const line of rx.match(/^variable_(?:load_hook|unload_hook|cut_hook|park_hook|cool_seconds|after_job|auto_insert|auto_prepare|insert_delay): .*$/gm)||[]){
+  for(const line of rx.match(/^variable_(?:load_hook|unload_hook|cut_hook|park_hook|cool_seconds|after_job|auto_insert|auto_prepare|insert_delay|stats_store|start_mode|cancel_release): .*$/gm)||[]){
    out=out.replace(new RegExp('^'+line.split(':')[0]+': .*$','m'),()=>line)
   }
   return sensor?linkSwitch(out,sensor):out
  }
- return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
+ return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
 }
-function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null){
+const arrivalSection='filament_switch_sensor rxfa_nozzle';
+function managedArrival(pin){return '\n# RXFA managed downstream sensor\n['+arrivalSection+']\nswitch_pin: '+pin+'\npause_on_runout: False\n'}
+function arrivalPinIn(src){
+ const m=src.match(/\n# RXFA managed downstream sensor\n\[filament_switch_sensor rxfa_nozzle\]\nswitch_pin: ([^\n]+)\npause_on_runout: False\n/);
+ return m?.[1]||''
+}
+function validArrivalPin(v){
+ return typeof v==='string'&&v.length<=72&&/^[~^]?!?(?:[A-Za-z0-9_-]+:)?[A-Za-z0-9_]+$/.test(v)
+}
+function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null,arrivalOpts=null){
  const plan=includePlan(main),src=migrateStock(rx)??templateRX;
  validatePins(p);
  if(rx)ensure(sensor===linkedSwitch(rx),'Existing RXFA sensor definition must be preserved.');
  let out=rxPins(src,p).text;
  if(sensor&&!rx)out=linkSwitch(out,sensor);
  ensure(linkedSwitch(out)===sensor&&rxPins(out).pins.tool===p.tool,'Check toolhead switch mapping.');
+ if(arrivalOpts){
+  ensure(out.includes('variable_arrival_invoke:'),'Upgrade the stock RXFA macros or merge custom macros before adding the downstream sensor.');
+  const oldPin=arrivalPinIn(out),pin=arrivalOpts.pin||'';
+  if(oldPin&&pin!==oldPin)out=out.replace(managedArrival(oldPin),'\n');
+  if(pin){
+   ensure(validArrivalPin(pin)&&!Object.values(p).some(x=>canonical(x)===canonical(pin)),'Check the downstream sensor pin and avoid sharing other RXFA pins.');
+   if(!oldPin||pin!==oldPin){ensure(!out.includes('['+arrivalSection+']'),'Existing downstream switch section is not managed by RXFA.');out=out.trimEnd()+'\n'+managedArrival(pin)}
+   arrival=arrivalSection
+  }
+  const mm=Number(arrivalOpts.advance),invoke=arrivalOpts.invoke?1:0;
+  ensure(Number.isFinite(mm)&&mm>=0&&mm<=50,'Verification advance must be 0–50 mm.');
+  ensure(!invoke||/^gcode_macro [A-Za-z][A-Za-z0-9_]*$/.test(arrival||'')&&!/^(RXFA|_RXFA|AUTOLOADER|_AUTOLOADER|FEEDER_|FINISH_FILAMENT_LOAD|A_RELOAD)/i.test(arrival.slice(12)),'Choose a separate synchronous verification macro.');
+  out=out.replace(/^variable_arrival_advance: .*$/m,'variable_arrival_advance: '+(arrival?mm:0)).replace(/^variable_arrival_invoke: .*$/m,'variable_arrival_invoke: '+(arrival?invoke:0));
+ }
  if(arrival!==null){
   ensure(!arrival||/^(filament_switch_sensor|gcode_macro) [a-zA-Z0-9_-]+$/.test(arrival),'Invalid arrival check.');
   ensure(!arrival||![switchPrefix+(sensor||'material_0'),entryKey].includes(arrival),'Choose a different second sensor.');
@@ -241,7 +273,7 @@ async function deploy(plan,id,report,stage=null){
  async function checkCurrent(expected){
   const files=await getExisting();
   ensure(files.main===plan.main&&files.rx===expected,'Files changed. Read the printer again before installing.');
-  const conf=await beforeInstall(stage);pinGuard(conf,plan.p,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
+  const conf=await beforeInstall(stage);pinGuard(conf,plan.p,plan.rx!==null&&!plan.add,plan.sensor,plan.out,plan.rx);
   ensure(!document.hidden,'Keep the page open.')
  }
  await checkCurrent(plan.rx);
@@ -275,8 +307,8 @@ function previewPins(){
    put('pinPreview',includePlan(pmain).preview);
    put('pinError','Complete all seven pins before saving.');return
   }
-  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions());
-  if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
+  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions());
+  if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor,plan.out,plan.rx);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
   put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
   if(hardware&&!plan.update&&!plan.add)put('pinNote','RXFA.cfg and its include already exist. Verify the active printer, then restart Klipper when idle if the macros are missing.');
@@ -340,7 +372,7 @@ $('localPinFile').onchange=async()=>{
 function downloadConfig(name,text){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions()).out);
+$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions()).out);
 $('getMain').onclick=()=>downloadConfig('printer.cfg',includePlan(pmain).text);
 $('inspect').onclick=async()=>{
  if(writing||pending)return;
@@ -354,7 +386,7 @@ $('inspect').onclick=async()=>{
 };
 $('installPins').onclick=async()=>{
  if(writing||!hardware||finished||!$('ack').checked||pending)return;
- const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions());
+ const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions());
  if(!plan.update&&!plan.add)return;
  if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Klipper restarts when idle. During a print or pause, save only.','Install'))return;
  const id=Date.now();pinLock(true);

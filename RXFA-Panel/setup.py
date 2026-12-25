@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 from storage import data_dir
 
@@ -112,6 +114,7 @@ def run():
     ap.add_argument('--ui',choices=['auto','mainsail','fluidd','voyager-ui'],default='auto')
     ap.add_argument('--root',type=Path)
     ap.add_argument('--config',type=Path,default=Path.home()/'printer_data/config')
+    ap.add_argument('--no-auto-repair',action='store_true',help='Do not enable the optional Voyager user timer.')
     args=ap.parse_args()
     require(not args.root or args.ui!='auto','Specify --ui when using --root.')
     names=['mainsail','fluidd','voyager-ui'] if args.ui=='auto' else [args.ui]
@@ -121,12 +124,14 @@ def run():
                 'RXFA web build is missing or incomplete. Recover the Git checkout before installation.')
     changes={}
     roots=[]
+    voyager_root=None
     for name in names:
         root=args.root or Path.home()/name
         if args.ui=='auto' and not (root/'index.html').is_file():
             continue
         require(root.resolve() not in roots,'Duplicate dashboard root.')
         roots.append(root.resolve())
+        if name=='voyager-ui':voyager_root=root.resolve()
         changes.update(plan_ui(root,name=='mainsail',args.action=='remove',args.config))
     require(roots,'No dashboard found. Specify --ui and --root.')
     if changes:
@@ -174,6 +179,9 @@ def run():
                 settings=json.loads(marker.read_text())
                 if Path(settings['root']).resolve() in roots:
                     marker.unlink()
+                    if sys.platform=='linux':
+                        try: subprocess.run(['systemctl','--user','disable','--now','rxfa-voyager-repair.timer'],check=False,timeout=10)
+                        except (OSError,subprocess.TimeoutExpired): pass
             except (OSError,ValueError,KeyError):
                 print('Review the Voyager repair marker manually:',marker)
     print('RXFA',args.action,'complete:',*roots)
@@ -182,6 +190,13 @@ def run():
             print('Mainsail: hard-refresh the original dashboard, not /rxfa.html.')
         print('Refresh the dashboard. Choose Autoloader in Mainsail or Filament Autoloader in Voyager and select Set up Klipper.')
         print('Verify the pins before installing RXFA.cfg and its printer.cfg include.')
+    if args.action=='install' and voyager_root and not args.no_auto_repair and sys.platform=='linux':
+        try:
+            result=subprocess.run([sys.executable,str(BASE/'voyager-repair.py'),'enable','--root',str(voyager_root),'--config',str(args.config)],timeout=30)
+            if result.returncode:
+                print('Voyager installed. Automatic repair unavailable; rerun setup.py install --ui voyager-ui after future updates.')
+        except (OSError,subprocess.TimeoutExpired):
+            print('Voyager installed. Automatic repair unavailable; rerun setup.py install --ui voyager-ui after future updates.')
     print('No firmware files changed by this command.')
 
 if __name__=='__main__':

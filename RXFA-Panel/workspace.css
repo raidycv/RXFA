@@ -143,31 +143,35 @@ header .rx-brand img{width:72px;height:auto}
 @media(prefers-reduced-motion:reduce){.spin,.moving{animation:none}#roller,#strand{transition:none}}
 #strand,#flow{transition:none}
 .routePanel{background:#191c20;border:1px solid #343941;border-radius:14px;padding:16px;margin:14px 0}
-/* RX control deck: independent action tiles, not a connected progress strip. */
-.routeHeading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+/* Compact RX sequence track with independent dark controls and blue status. */
+.routeHeading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .routeHeading h3{font-size:16px;margin:0;color:#e5edf8}
 #routePosition{display:inline-flex;align-items:center;gap:7px;background:#202833;border:1px solid #3b4c60;border-radius:7px;padding:5px 10px;color:#aab9ca;font-size:12px}
 #routePosition:before{content:"";width:7px;height:7px;border-radius:2px;background:#718095}
 #routePosition.detected{color:#9cdbff;background:#142b42;border-color:#28587c}
 #routePosition.detected:before{background:#53b8ff;box-shadow:0 0 8px #53b8ff60}
-.routeLine{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
-.routeLine button{grid-column:span 2;display:flex;align-items:center;min-width:0;gap:10px;text-align:left;padding:12px 10px;min-height:66px;border:1px solid #354453;border-radius:10px;background:#202831;color:#dbe6f4}
-.routeLine button.routePrimary{grid-column:span 3;min-height:76px;background:#192e45;border-color:#365c80}
-.routeLine #destHot:enabled{background:linear-gradient(115deg,#17477a,#1e5c98);border-color:#3f8cd0;color:#fff}
-.routeLine .routeGlyph{display:grid;place-items:center;flex:none;width:33px;height:33px;border-radius:8px;background:#273b50;color:#82c5fd;font:600 23px/1 system-ui}
-.routeLine #destHot:enabled .routeGlyph{background:#ffffff18;color:#c5e7ff}
-.routeAction{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
-.routeAction strong{font-size:14px;line-height:1.2}
-.routeAction small{color:#a7b7ca;text-transform:none;font:11px/1.25 system-ui;letter-spacing:0}
-.routeLine em{font:600 11px/1.25 system-ui;color:#9ed3ff;background:#13273a;border:1px solid #2d4c65;border-radius:5px;padding:4px 6px;max-width:115px;text-align:center}
-.routeLine button:disabled{opacity:.55;cursor:default}
-.routeLine button:enabled:hover{border-color:#62b6ff;filter:brightness(1.12);cursor:pointer}
-#routeNote{margin-top:10px}
+.routeLine{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.routeLine.sixStages{grid-template-columns:repeat(6,minmax(0,1fr))}
+.routeStage{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;min-width:0}
+.routeStage[hidden]{display:none}
+.routeStage:not(:first-child):before{content:"";position:absolute;top:18px;right:50%;width:calc(100% + 6px);height:3px;border-radius:3px;background:#354353}
+.routeStage.reached:before{background:#459eea}
+.routeNode{z-index:1;display:grid;place-items:center;width:38px;height:38px;border:2px solid #526170;border-radius:10px;background:#202731;color:#8699ac;font:600 21px/1 system-ui}
+.routeStage.reached .routeNode{border-color:#53b8ff;color:#8bd3ff;background:#17364c}
+.routeStage.current .routeNode{box-shadow:0 0 0 4px #53b8ff18}
+.routeStage small{font:650 10px/1.3 system-ui;letter-spacing:.035em;text-transform:uppercase;color:#a2afbf}
+.routeStage button,.routeVerify{min-width:0;width:90%;max-width:150px;min-height:35px;display:grid;place-items:center;padding:6px 4px;border:1px solid #414b59;border-radius:7px;background:#242b35;color:#edf1f7;font:650 13px/1.2 system-ui}
+.routeStage #destHot:enabled{border-color:#5494c7;background:#213449;color:#b8e0ff}
+.routeStage button:disabled{opacity:.5;cursor:default}
+.routeStage button:enabled:hover{border-color:#62b6ff;filter:brightness(1.12);cursor:pointer}
+.routeVerify{border-style:dashed;color:#91a4b9;background:transparent}
+.routeStage em{font:500 11px/1.2 system-ui;color:#9caabb;font-style:normal;min-height:14px}
+#routeNote{margin-top:14px}
 .routeFields,#routeProfiles{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .routeFields{margin:10px 0}.routeFields label{color:#c2c7cd;font-size:13px}.routeFields input[type=number]{width:78px}
 .routeFields input,.routeFields select{margin-left:5px;color:white;background:#111418;border:1px solid #45494e;border-radius:6px;padding:8px}
 #routeProfiles button{border-radius:22px;padding:5px 12px;font-size:12px;min-height:30px}
-@media(max-width:720px){.routePanel{padding:12px}.routeLine{gap:7px}.routeLine button{grid-column:span 3;flex-wrap:wrap;gap:7px}.routeLine em{font-size:10px;max-width:none}.routeLine .routeGlyph{width:26px;height:26px;font-size:19px}.routeAction strong{font-size:13px}}@media(max-width:380px){.routeLine button,.routeLine button.routePrimary{grid-column:span 6}}
+@media(max-width:580px){.routePanel{padding:10px}.routeLine{gap:4px}.routeStage:not(:first-child):before{width:calc(100% + 4px);top:15px}.routeNode{width:32px;height:32px;font-size:18px}.routeStage button,.routeVerify{width:100%;font-size:11px}.routeStage small,.routeStage em{font-size:9px}.routeLine.sixStages{grid-template-columns:repeat(6,minmax(48px,1fr));overflow-x:auto;padding-bottom:4px}}
 #rxSidebar{display:none}
 @media(min-width:900px){
  body.rxStandalone{--rail:clamp(176px,16vw,224px);padding-left:var(--rail)}

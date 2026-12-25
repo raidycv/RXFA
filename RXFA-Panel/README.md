@@ -201,3 +201,17 @@ After-print actions default to Nothing. Add RXFA_PRINT_END as the last command o
 Unload and configured Load work with compatible older RXFA macro sets. Park and Prepare, and separate handoff without purge, require destination macros. Load hot prompts for a material temperature if the selected target is not ready; tap **Set target & load hot** to heat and begin automatically at ±4 °C with Klipper extrusion permission. Current destination macros use the configured feed and handoff distances and selected purge distance; older macros use their configured load and finish behavior. Keep the web page visible until the cycle has been handed off to Klipper. Cancellation stops pending automatic commands, not a move already executing; use Abort for an active cycle.
 
 Voyager update removed the sidebar? See [Voyager sidebar recovery and optional automatic repair](UPDATES.md#voyager-sidebar-after-a-voyager-update).
+
+### Optional downstream filament sensor
+
+In Settings → Macros & pins, select **Second arrival check**. Off hides the
+downstream stage. Choose a configured filament switch, enter the pin for a
+new RXFA-managed `rxfa_nozzle` switch, or select a macro exposing
+`variable_confirmed: 0`. The physical switch is located after the gears;
+it confirms arrival near the hotend, not successful extrusion through the nozzle.
+Configure a calibrated extra hot travel (0–50 mm, default 0) only if needed.
+For a synchronous verification macro, select **Run selected macro** to reset
+its confirmed variable before calling it. The macro must set confirmed to 1
+only after real detection. Never use a macro that falsely reports filament.
+The existing handoff checks and heater limits stay in effect; a failed arrival
+check cancels purge. Existing configurations must be upgraded through Macros & pins.

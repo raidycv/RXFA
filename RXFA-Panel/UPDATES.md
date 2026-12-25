@@ -80,14 +80,13 @@ an SSH shell without restarting Klipper:
 python3 ~/RXFA/RXFA-Panel/setup.py install --ui voyager-ui
 ```
 
-For automatic recovery after future Voyager updates, optionally enable RXFA's
-user-owned repair timer (Linux systemd user manager required):
+New Voyager installations automatically attempt to enable RXFA’s user-owned repair timer (Linux systemd user manager required). Existing installations can enable it explicitly:
 
 ```bash
 python3 ~/RXFA/RXFA-Panel/voyager-repair.py enable
 ```
 
-This repairs immediately, then checks every two minutes, waiting until the
+Use `setup.py install --ui voyager-ui --no-auto-repair` to opt out of enabling the timer. This repairs immediately, then checks every two minutes, waiting until the
 frontend files have settled for at least one minute. It uses the same backed-up
 installer, never contacts Moonraker or sends printer commands. It runs only
 while the user's systemd manager is available. If unavailable, use the manual

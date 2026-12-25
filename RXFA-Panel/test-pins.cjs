@@ -143,6 +143,15 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert(run("migrateStock(linkSwitch(rxPins(parseConfig(previousRX,{load_speed:64}).text,p).text,'material_0')).includes('variable_rxfa_controls: 1')"));
  assert.throws(()=>run("makePlan(samplePrinter,null,p,'material_0',entryKey)"));
  assert(run("makePlan(samplePrinter,null,p,'material_0','filament_switch_sensor after_gears').out.includes('variable_arrival_check: '+String.fromCharCode(39)+'filament_switch_sensor after_gears')"));
+ const downstream=run("makePlan(samplePrinter,null,p,'material_0','',{},{pin:'^EBB36:PA7',advance:12,invoke:false}).out");
+ assert(downstream.includes('[filament_switch_sensor rxfa_nozzle]'));
+ assert(downstream.includes("variable_arrival_check: 'filament_switch_sensor rxfa_nozzle'"));
+ assert(downstream.includes('variable_arrival_advance: 12'));
+ assert.throws(()=>run("makePlan(samplePrinter,null,p,'material_0','',{},{pin:p.tool,advance:12,invoke:false})"),/sharing/);
+ const macroCheck=run("makePlan(samplePrinter,null,p,'material_0','gcode_macro SENSEI_CHECK_LOAD',{},{pin:'',advance:0,invoke:true}).out");
+ assert(macroCheck.includes("variable_arrival_check: 'gcode_macro SENSEI_CHECK_LOAD'"));
+ assert(macroCheck.includes('variable_arrival_invoke: 1'));
+ assert.throws(()=>run("makePlan(samplePrinter,null,p,'material_0','gcode_macro RXFA_LOAD_FILAMENT',{},{pin:'',advance:0,invoke:true})"),/separate synchronous/);
  conf['gcode_macro LOAD_FILAMENT']={gcode:'MY_LOAD'};
  conf['gcode_macro UNLOAD_FILAMENT']={gcode:'MY_UNLOAD'};
  assert(src.includes('[gcode_macro RXFA_UNLOAD_FILAMENT]'));

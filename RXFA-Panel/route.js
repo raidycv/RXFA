@@ -78,15 +78,23 @@ function routeDraw(d){
  const here=!d?-1:s.parked&&d.entry&&!d.tool?1:d.tool?(s.gripped_tip?3:2):d.entry?0:-1;
  const position=!d?'Position unknown':d.a===1||d.a===4?'Feeding':d.a===2?'Retracting':d.a===3?'Waiting for heat':d.a===5?'Load failed':here===3?'At extruder gears':here===2?'Toolhead detected':here===1?'Parked in tube':here===0?'Entry detected':'No filament detected';
  put('routePosition',position);$('routePosition').classList.toggle('detected',here>=0);
+ const arrival=!!s.arrival_check&&!s.ptfe_mm;
+ $('routeArrival').hidden=!arrival;$('routeLine').classList.toggle('sixStages',arrival);
+ const checked=arrival&&d?.arrival===true&&d.tool===true;
+ put('arrivalState',d?.arrival===true?(s.arrival_check.startsWith('gcode_macro ')?'Macro reports 1':'Detected'):d?.arrival===false?'Clear':'Unknown');
+ $('routeArrival').classList.toggle('reached',checked);
+ $('routeArrival').classList.toggle('current',checked);
+ $('routeLine').classList.toggle('arrivalReached',checked);
+
 
  routeIds.forEach((id,i)=>{
   $(id).disabled=pending||!!routeIntent||!routeAllows(d,i);
-  $(id).classList.toggle('here',i===here);$(id).setAttribute('aria-describedby','routeNote')
+  $('routeStage'+i).classList.toggle('reached',i<=here||checked&&i<=3);$('routeStage'+i).classList.toggle('current',i===here&&!checked);$(id).setAttribute('aria-describedby','routeNote')
  });
  put('gripHeat',here===3?'In gears':!supported?'Configured load':d?.hot?'Handoff':'Heat first');
  put('unloadHeat',feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');
  put('heatLabel','Heat · '+$('routeTemp').value+'°');
- put('routeNote',!supported?'Basic load/unload available on compatible configurations. Upgrade RXFA.cfg for separate Park, Prepare and handoff.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At sensor 2. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind sensor 2.':here===0?'Prepare moves to sensor 2 without heating.':'Insert filament at the feeder.');
+ put('routeNote',!supported?'Basic load/unload available on compatible configurations. Upgrade RXFA.cfg for separate Park, Prepare and handoff.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At the toolhead inlet sensor. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind the toolhead inlet sensor.':here===0?'Prepare moves to the toolhead inlet sensor without heating.':'Insert filament at the feeder.');
  $('applyRoute').disabled=pending||!routeReady(d)||d.a!==0;
  if(!supported)return;
  const key=[s.cool_seconds,s.after_job,s.start_mode,s.cancel_release].join('/');

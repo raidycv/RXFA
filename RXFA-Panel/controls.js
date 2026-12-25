@@ -184,22 +184,36 @@ function setupArrival(){
  const select=$('arrival'),saved=prx.match(/^variable_arrival_check: '([^']*)'/m)?.[1];
  $('arrivalWrap').hidden=!hardware||saved===undefined;
  if($('arrivalWrap').hidden)return;
- const choices=[['','Off · primary switch only']];
+ const newer=prx.includes('variable_arrival_invoke:'),owned=arrivalPinIn(prx);
+ const choices=[['','Off · primary switch only'],...(newer?[['new-pin','New downstream sensor · enter pin']]:[])];
  for(const [key,opts] of Object.entries(hardware.conf)){
-  if(key!==entryKey&&key!==switchPrefix+(selectedSwitch||"material_0")&&key.startsWith(switchPrefix)&&validSwitch(key.slice(switchPrefix.length))&&opts.switch_pin)
+  if(key!==entryKey&&key!==switchPrefix+(selectedSwitch||"material_0")&&!(owned&&key===arrivalSection)&&key.startsWith(switchPrefix)&&validSwitch(key.slice(switchPrefix.length))&&opts.switch_pin)
    choices.push([key,'Switch · '+key.slice(switchPrefix.length)]);
   if(/^gcode_macro [\w-]+$/.test(key)&&opts.variable_confirmed!=null)choices.push([key,'Macro · '+key.slice(12)+' / confirmed'])
  }
- if(saved&&!choices.some(([key])=>key===saved))choices.push([saved,'Missing · '+saved]);
- presetOptions(select,choices);select.value=saved;
+ const value=owned&&saved===arrivalSection?'new-pin':saved;
+ if(value&&!choices.some(([key])=>key===value))choices.push([value,'Missing · '+value]);
+ presetOptions(select,choices);select.value=value;
+ $('arrivalPin').value=owned;$('arrivalAdvance').value=prx.match(/^variable_arrival_advance: ([0-9.]+)/m)?.[1]||0;$('arrivalInvoke').checked=prx.includes('variable_arrival_invoke: 1');
  select.onchange=()=>{
   $('ack').checked=false;
-  put('arrivalHint',select.value?'After handoff, require the second switch or live macro confirmed = 1 before purge.':'Optional. A macro can expose variable_confirmed.');
+  $('arrivalPinWrap').hidden=select.value!=='new-pin';
+  $('arrivalAdvanceWrap').hidden=!newer||!select.value;
+  $('arrivalInvokeWrap').hidden=!newer||!select.value.startsWith('gcode_macro ');
+  put('arrivalHint',!select.value?'Optional downstream check after the extruder gears.':select.value.startsWith('gcode_macro ')?'Choose a synchronous macro with variable_confirmed. Confirm it reports 1 only for real filament.': 'Verify physical wiring and polarity. Start with 0 mm advance; set a calibrated hot travel only if necessary.');
   previewPins()
  };
+ for(const id of ['arrivalPin','arrivalAdvance','arrivalInvoke'])$(id).oninput=()=>{$('ack').checked=false;previewPins()};
  select.onchange()
 }
-function arrivalChoice(){return !hardware||$('arrivalWrap').hidden?null:$('arrival').value}
+function arrivalChoice(){return !hardware||$('arrivalWrap').hidden?null:$('arrival').value==='new-pin'?arrivalSection:$('arrival').value}
+function arrivalOptions(){
+ if(!hardware||$('arrivalWrap').hidden||!prx.includes('variable_arrival_invoke:'))return null;
+ const value=$('arrival').value;
+ const pin=value==='new-pin'?$('arrivalPin').value.trim():'';
+ ensure(value!=='new-pin'||validArrivalPin(pin),'Enter a valid downstream sensor pin.');
+ return {pin,advance:value?Number($('arrivalAdvance').value):0,invoke:value.startsWith('gcode_macro ')&&$('arrivalInvoke').checked}
+}
 async function restartAfterSave(allowed){
  const deferred='Saved only. Restart Klipper manually after the job when idle.';
  if(!allowed||document.hidden)return deferred;
