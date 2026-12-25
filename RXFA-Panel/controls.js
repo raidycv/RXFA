@@ -65,6 +65,7 @@ function drawMotion(d){
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
  rotate('hotUpper',head,sign>0);rotate('hotLower',head,sign<0);
  $('roller').classList.toggle('closed',gripping);
+ $('gripBracket').setAttribute('stroke',gripping?'#4cde87':'#566272');
  if(d&&d.grip==null)put('grip',gripping?'Grip commanded':'No switch');
  const movingLine=turning||head;
  const retract=phase===2||motionIntent==='unload';

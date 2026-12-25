@@ -16,4 +16,33 @@ s['pause_resume']['is_paused']=True;s['virtual_sdcard']['is_active']=True
 assert policy(s,macros)[0]=={'load':False,'unload':True,'abort':False,'jog':False}
 s['webhooks']['state']='shutdown';assert not any(policy(s,macros)[0].values())
 assert not any(policy({},macros)[0].values())
-print('PASS KlipperScreen policy, macro compatibility, printing, paused and offline')
+s['webhooks']['state']='ready'
+s['print_stats']['state']='standby';s['pause_resume']['is_paused']=False;s['virtual_sdcard']['is_active']=False
+s[env['STATE']].update(panel_api=5,rxfa_controls=0)
+legacy=(macros-{'RXFA_LOAD_FILAMENT','RXFA_JOG'})|{'LONG_LOAD_FILAMENT'}
+a,n=policy(s,legacy)
+assert a['load'] and a['unload'] and not a['jog'] and 'RXFA_JOG' in n and 'RXFA_LOAD_FILAMENT' not in n
+assert env['load_command'](legacy,s[env['STATE']])=='LONG_LOAD_FILAMENT'
+s['extruder']['temperature']=47;s['extruder']['target']=0
+a,n=policy(s,legacy);assert a['load'] and not a['unload'] and not a['jog']
+assert not any(policy({},legacy)[0].values())
+print('PASS KlipperScreen current and legacy macro policy, print/paused/cold/offline locks')
+
+# Exercise the actual panel query against a fake websocket. Only the selected
+# sensor should be requested, and the callback must receive the full snapshot.
+from types import SimpleNamespace
+panel = next(n for n in module.body if isinstance(n,ast.ClassDef) and n.name=="Panel")
+query = next(n for n in panel.body if isinstance(n,ast.FunctionDef) and n.name=="query")
+exec(compile(ast.Module(body=[query],type_ignores=[]),'query','exec'),env)
+calls=[]
+s[env['STATE']]['tool_sensor']='custom_sensor'
+s['filament_switch_sensor custom_sensor']={'enabled':True,'filament_detected':False}
+def send(method, params, callback):
+    calls.append(params['objects'])
+    callback({'result':{'status':{k:s[k] for k in params['objects'] if k in s}}},method,params)
+    return True
+result=[]
+env['query'](SimpleNamespace(_screen=SimpleNamespace(_ws=SimpleNamespace(send_method=send))),lambda data,*args:result.append(data))
+assert len(calls)==2 and 'filament_switch_sensor custom_sensor' in calls[1] and 'filament_switch_sensor material_0' not in calls[1]
+assert result[0]['result']['status']['extruder']['temperature']==47
+print('PASS direct websocket query and custom sensor selection')

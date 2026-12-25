@@ -13,7 +13,7 @@ await els.load.onclick();flush();assert.equal(els.tool.textContent,'Detected');a
 for(const v of ['cold','fail','print']){els.scenario.value=v;els.scenario.onchange();if(v==='cold'){assert(els.finish.disabled);flush();assert(!els.finish.disabled)}if(v==='fail')assert(!els.retry.disabled);if(v==='print')assert(els.load.disabled&&els.unload.disabled)}
 assert.equal(calls.length,0);
 sample={'gcode_macro _AUTOLOADER':{active:0,load_speed:80,max_travel:620,retry_count:0,retry_limit:4},extruder:{temperature:200,target:204,can_extrude:true},pause_resume:{is_paused:false},print_stats:{state:'standby'},virtual_sdcard:{is_active:false},webhooks:{state:'ready'},'filament_switch_sensor loader_entry':{enabled:true,filament_detected:true},'filament_switch_sensor material_0':{enabled:true,filament_detected:false}};
-env.sample=sample;run("live=true;data=decode(sample);stamp=Date.now();render()");assert.equal(els.grip.textContent,'No switch');
+env.sample=sample;run("live=true;data=decode(sample);stamp=Date.now();render()");assert.equal(els.grip.textContent,'No switch');run('data.clamped=true;render()');assert.equal(els.gripBracket.stroke,'#4cde87');run('data.clamped=false;render()');assert.equal(els.gripBracket.stroke,'#566272');
 for(const k of ['abort','load','unload','finish','retry'])for(const a of [0,1,2,3,4,5]){
  env.k=k;env.a=a;assert.equal(run('allowed({...data,a,running:true},k)'),k==='abort'&&a!==0)
 }

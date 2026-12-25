@@ -20,7 +20,9 @@ def configure(root, config, remove=False):
     macros=config.parent/'RXFA.cfg'
     if not remove:
         content = macros.read_text() if macros.exists() else ''
-        missing = [name for name in ('_AUTOLOADER','RXFA_LOAD_FILAMENT','RXFA_UNLOAD_FILAMENT','AUTOLOADER_ABORT','RXFA_JOG') if '[gcode_macro '+name+']' not in content]
+        missing = [name for name in ('_AUTOLOADER','RXFA_UNLOAD_FILAMENT','AUTOLOADER_ABORT','RXFA_JOG') if '[gcode_macro '+name+']' not in content]
+        if '[gcode_macro RXFA_LOAD_FILAMENT]' not in content and '[gcode_macro Long_LOAD_FILAMENT]' not in content:
+            missing.append('RXFA_LOAD_FILAMENT')
         if missing:
             print('WARNING: Missing '+', '.join(missing)+' in RXFA.cfg. Upgrade using Macros & pins while idle.')
     files = [(config.parent/'rxfa-screen.conf',SOURCE/'rxfa-screen.conf'), (root/'panels/rxfa.py',SOURCE/'rxfa_ks_panel.py')]

@@ -16,7 +16,7 @@ select{border:1px solid #363c44;color:#d8dce4;background:#191c22;border-radius:9
 <use href="#gate" x="112" y="141"/><circle id="inled" cx="112" cy="122" r="5"/>
 <path d="M238 92l26-30h92l26 30v104l-20 32H258l-20-32z" fill="#171c23" stroke="#616b79" stroke-width="2"/>
 <path d="M251 129V90l16-16h15M338 74h15l16 16v39" stroke="#39b3d5" fill="none" stroke-width="5"/>
-<path d="M252 155v44l13 17h15M368 155v44l-13 17h-15" stroke="#566272" fill="none" stroke-width="5"/>
+<path id="gripBracket" d="M252 155v44l13 17h15M368 155v44l-13 17h-15" stroke="#566272" fill="none" stroke-width="5"/>
 <g id="drive"><use href="#gear" x="310" y="106"/></g><g id="roller"><g id="idler"><use href="#gear" x="310" y="191"/></g></g>
 <g transform="translate(613 141)"><path d="M-38-42l13-12h50l13 12v79l-13 10h-50l-13-10z" fill="#353d48" stroke="#788392"/><path d="M-24 47h48v12h-48z" fill="url(#steel)"/><path d="M-15 59h30v10L4 81h-8l-11-12z" fill="#eab26a"/><rect x="-26" y="-36" width="52" height="72" rx="9" fill="#12171e"/>
 <g transform="translate(0 -17) scale(.43)"><g id="hotUpper"><use href="#gear"/></g></g>

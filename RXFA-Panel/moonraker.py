@@ -87,7 +87,8 @@ def main():
         shutil.copy2(conf,backup)
         require(backup.read_bytes()==old,'Backup did not match. No configuration written.')
         print('Backup:',backup)
-        with tempfile.TemporaryDirectory(dir=conf.parent) as tmp:
+        require(conf.parent.stat().st_dev==conf.parent.parent.stat().st_dev,'Cannot atomically stage outside watched config. Check mounts.')
+        with tempfile.TemporaryDirectory(prefix='.rxfa-',dir=conf.parent.parent) as tmp:
             candidate=Path(tmp)/'moonraker.conf'
             candidate.write_bytes(new)
             shutil.copymode(conf,candidate)

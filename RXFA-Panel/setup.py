@@ -146,7 +146,11 @@ def run():
                 continue
             # Stage a file (not a directory) beside the destination. Moonraker
             # otherwise races to watch a temporary directory as it disappears.
-            fd,name=tempfile.mkstemp(prefix='.rxfa-',dir=p.parent)
+            stage_dir=p.parent
+            if p==args.config or args.config in p.parents:
+                stage_dir=args.config.parent
+            require(stage_dir.stat().st_dev==p.parent.stat().st_dev,'Cannot atomically stage '+str(p)+' outside watched config; check mounts.')
+            fd,name=tempfile.mkstemp(prefix='.rxfa-',dir=stage_dir)
             tmp=Path(name)
             try:
                 if isinstance(value,Path):
