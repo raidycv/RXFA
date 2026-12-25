@@ -7,7 +7,7 @@ async function rxSidebar(){
   const shell=new DOMParser().parseFromString(await res.text(),'text/html');
   if(!/mainsail/i.test(shell.title+' '+shell.querySelector('meta[name="application-name"]')?.content))return;
   const nav=document.createElement('nav');nav.id='rxSidebar';nav.setAttribute('aria-label','Printer navigation');
-  const links=[['◈','Mainsail','/'],['▦','Dashboard','/'],['◉','Webcam','/cam'],['❯','Console','/console'],['RX','Autoloader',location.pathname],['▥','Heightmap','/heightmap'],['▤','G-Code Files','/files'],['◷','History','/history'],['⚙','Machine','/machine']];
+  const links=[['◈','Mainsail','/'],['▦','Dashboard','/'],['◉','Webcam','/cam'],['❯','Console','/console'],['RX','Autoloader',location.pathname],['▥','Heightmap','/heightmap'],['▤','G-Code Files','/files'],['◷','History','/history'],['⚙','Machine','/config']];
   for(const [icon,name,href] of links){
    const link=document.createElement('a'),mark=document.createElement('span');
    mark.textContent=icon;mark.setAttribute('aria-hidden','true');link.append(mark,name);

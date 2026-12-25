@@ -14,7 +14,8 @@ LEGACY = dict(title='RXFA', href='/rxfa.html', target='_blank', position=96,
 PREVIOUS = dict(LEGACY, title='Filament Autoloader', target='embed')
 ENTRY_063 = dict(PREVIOUS, href='/?rxfa-panel=1', target='_self')
 OLD_ENTRY = dict(PREVIOUS, href='/rxfa.html?v=064', target='_self')
-ENTRY = dict(OLD_ENTRY, title='Autoloader',href='/rxfa.html?v=070')
+ENTRY_070 = dict(OLD_ENTRY, title='Autoloader',href='/rxfa.html?v=070')
+ENTRY = dict(ENTRY_070,href='/rxfa.html?v=082')
 EMBED = dict(ENTRY, target='embed')
 PREVIOUS_TAG = b'<script defer src="/rxfa-embed.js"></script>'
 TAG_062 = b'<script defer src="/rxfa-embed.js?v=062"></script>'
@@ -29,7 +30,8 @@ def require(ok, msg):
 
 TAG_063 = TAG_062.replace(b'062', b'063')
 TAG_064 = TAG_062.replace(b'062', b'064')
-COMPAT = TAG_062.replace(b'062', b'070')
+TAG_070 = TAG_062.replace(b'062', b'070')
+COMPAT = TAG_062.replace(b'062', b'082')
 
 def supports_embed(root):
     # The router and the lazy-loaded iframe page can be in different chunks.
@@ -51,8 +53,8 @@ def plan_ui(root, native, remove, config):
     require(idx.is_file() and not idx.is_symlink() and root != BASE/'web', 'Check dashboard root '+str(root))
     html = idx.read_bytes()
     require(html.count(b'rxfa-launcher') == html.count(TAG) <= 1, 'Custom RXFA tag in '+str(idx))
-    require(html.count(b'rxfa-embed') == html.count(COMPAT) + html.count(TAG_064) + html.count(TAG_063) + html.count(TAG_062) + html.count(PREVIOUS_TAG) <= 1, 'Custom embed tag in '+str(idx))
-    new = html.replace(TAG, b'').replace(COMPAT, b'').replace(TAG_064, b'').replace(TAG_063, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
+    require(html.count(b'rxfa-embed') == html.count(COMPAT) + html.count(TAG_070) + html.count(TAG_064) + html.count(TAG_063) + html.count(TAG_062) + html.count(PREVIOUS_TAG) <= 1, 'Custom embed tag in '+str(idx))
+    new = html.replace(TAG, b'').replace(COMPAT, b'').replace(TAG_070, b'').replace(TAG_064, b'').replace(TAG_063, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
     embedded = native and not remove and supports_embed(root)
     entry = EMBED if embedded else ENTRY
     use_compat = native and not remove
@@ -67,8 +69,8 @@ def plan_ui(root, native, remove, config):
         raw = nav.read_bytes() if nav.exists() else b'[]'
         entries = json.loads(raw)
         require(isinstance(entries,list) and all(isinstance(i,dict) for i in entries),'Expected a navigation list.')
-        matches = [i for i in entries if i.get('href') in (ENTRY['href'],ENTRY_063['href'],LEGACY['href']) or i.get('title') in (LEGACY['title'],PREVIOUS['title'],ENTRY['title'])]
-        require(not matches or matches in ([ENTRY],[EMBED],[OLD_ENTRY],[dict(OLD_ENTRY,target='embed')],[ENTRY_063],[LEGACY],[PREVIOUS]), 'Custom RXFA navigation detected. Review '+str(nav))
+        matches = [i for i in entries if i.get('href') in (ENTRY['href'],ENTRY_070['href'],ENTRY_063['href'],LEGACY['href']) or i.get('title') in (LEGACY['title'],PREVIOUS['title'],ENTRY['title'])]
+        require(not matches or matches in ([ENTRY],[EMBED],[ENTRY_070],[dict(ENTRY_070,target='embed')],[OLD_ENTRY],[dict(OLD_ENTRY,target='embed')],[ENTRY_063],[LEGACY],[PREVIOUS]), 'Custom RXFA navigation detected. Review '+str(nav))
         if (remove and matches) or (not remove and matches != [entry]):
             if remove:
                 entries.remove(matches[0])
@@ -89,7 +91,7 @@ def plan_ui(root, native, remove, config):
                 continue
         elif dest.exists():
             require(dest.is_file() and (hashlib.sha256(dest.read_bytes()).hexdigest() in OLD.get(filename, set()) or
-                    dest.read_bytes()==src.read_bytes()), 'Preserving modified file '+str(dest))
+                    (not remove and dest.stat().st_size==0) or dest.read_bytes()==src.read_bytes()), 'Preserving modified file '+str(dest))
         elif not want:
             continue
         changes[dest] = src if want else None
@@ -111,6 +113,10 @@ def run():
     args=ap.parse_args()
     require(not args.root or args.ui!='auto','Specify --ui when using --root.')
     names=['mainsail','fluidd','voyager-ui'] if args.ui=='auto' else [args.ui]
+    if args.action=='install':
+        panel=BASE/'web/index.html'
+        require(panel.is_file() and panel.stat().st_size>10000 and b'id="homeView"' in panel.read_bytes(),
+                'RXFA web build is missing or incomplete. Recover the Git checkout before installation.')
     changes={}
     roots=[]
     for name in names:

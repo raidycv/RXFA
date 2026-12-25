@@ -49,3 +49,18 @@ python3 RXFA-Panel/setup.py install
 If Moonraker reports a shallow repository from an earlier install, run `git -C ~/RXFA fetch --unshallow` once. Remove the RXFA update section before deleting the checkout.
 
 [Moonraker reference](https://moonraker.readthedocs.io/en/latest/configuration/#update_manager)
+
+## Recover an interrupted update or blank RXFA page
+
+If Moonraker shows RXFA as dirty after an update and RXFA opens to a blank page, open a printer SSH shell. Wait until the printer is idle before doing maintenance. The following saves local checkout changes in a Git stash, pulls the published source, checks the web file and reinstalls the dashboard integration. It does not edit printer.cfg, RXFA.cfg or restart Klipper.
+
+```bash
+cd ~/RXFA &&
+git stash push --include-untracked -m "RXFA before web recovery" &&
+git pull --ff-only &&
+test -z "$(git status --porcelain)" &&
+test -s RXFA-Panel/web/index.html &&
+python3 RXFA-Panel/setup.py install
+```
+
+The installer refuses an incomplete web build and backs up an empty legacy web file before replacing it. If a command fails, stop and review its output. The saved changes stay available in `git stash list`; do not automatically pop the stash onto the repaired site. After setup, hard-refresh Mainsail and select Autoloader.
