@@ -16,7 +16,7 @@ with TemporaryDirectory() as tmp:
     menu=configparser.ConfigParser()
     menu.read(root/'rxfa-screen.conf')
     actions=[json.loads(v['params'])['script'] for v in menu.values() if 'params' in v]
-    assert len(actions)==13 and all('RXFA_JOG MM='+str(sign*n) in actions for sign in (1,-1) for n in (5,10,20,50,100))
+    assert len(actions)==14 and 'AUTOLOADER_ABORT' in actions and all('RXFA_JOG MM='+str(sign*n) in actions for sign in (1,-1) for n in (5,10,20,50,100))
     configure(root,cfg,True)
     assert cfg.read_text()==original and not list(images.iterdir())
     (images/'rx-autoloader.png').write_text('other')

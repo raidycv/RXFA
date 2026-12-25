@@ -1,6 +1,16 @@
-# RXFA Control Panel · v0.7.3 beta
+# RXFA Control Panel · v0.8.0-dev beta
 
-[Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+**Offline development build.** Do not install during a print. The standard path requires an entry sensor and a toolhead filament switch. In Pin setup, read the printer and open **Load, unload & cooldown settings**. Check the generated configuration, save it and restart only while idle. Updating the panel alone does not register RXFA_JOG.
+
+- Turn Hot load off to stage. Choose Preheat & finish load, verify the suggested material target and select automatic finish. RXFA waits up to five minutes for ±4 °C, at least 170 °C and Klipper permission. Your selected load macro replaces the final purge after handoff. Without one, RXFA uses the built-in purge.
+- Choose only synchronous printer macros you have verified. Avoid recursive, delayed or interactive routines. Idle unload runs the optional cut, then your unload macro, then feeder retract once the toolhead switch clears. The custom macro owns its temperature checks and must fully release the gears. The built-in extruder sequence requires heat. Paused unload uses the heated built-in sequence without cutting.
+- If you cut at print end, select **Already cut · skip cutter** before unloading. Only use feeder-only pre-cut mode if the filament is also free of the gears.
+- Cooldown defaults to 120 seconds after completed cycles. Disable it or change the delay from 10 to 3600 seconds. The timer checks idle status and heater target every second. Run `RXFA_KEEP_HOT` before external preheat commands, particularly when requesting the same target. This cancels any pending automatic finish too.
+- Without a toolhead sensor, use **No toolhead sensor** in Pin setup for a new, separate staging-only configuration. Specify six feeder pins and conservative measured tip travel. Export and review RXFA.cfg, include it once and restart when idle. Verify a clear path every time. Only Load and Abort are supported. Do not install the standard screen menu with this variant.
+- Re-run the Mainsail installer after updating to activate the sidebar script. KlipperScreen uses a single menu with direct distance buttons. Its theme controls button sizes.
+
+
+[Download stable 0.7.3 ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 [Board and socket presets](BOARDS.md) · [Pin setup](PINS.md) · [Reuse an existing filament switch](PINS.md#reuse-a-toolhead-switch)
 
@@ -126,7 +136,7 @@ Open **web/index.html** in a browser to use the offline demo. Select Load filame
 In Settings, turn **Hot load** off, save, then try Load filament in the demo. The feeder releases at the toolhead switch. Select Simulate heat and Finish load to complete the cycle. On a real printer, save while idle and wait for Klipper to restart before inserting filament. Verify the running mode on the panel. Click Nozzle temperature to set a target.
 
 - **ON** is the original default. RXFA holds the grip while waiting for extrusion permission, up to the configured timeout. When permitted it hands off and purges.
-- **OFF** releases even when already hot. State 6 means staged, with no automatic heating, extrusion or purge. After heating, use Finish load with both sensors detecting filament. Select Unload while staged and idle to retract with the feeder alone, without heating, using the 0.7.3 macros. If the primary toolhead sensor is clear and entry occupied, idle unloading also uses the feeder alone. The feeder stops when the entry clears or the configured unload distance is reached. Fully loaded or uncertain filament still requires heat. Abort clears the pending state without retracting. Complete loading before printing. Include _AUTOLOADER_CHECK_RESUME at the start of your RESUME macro. Staging state is lost on restart.
+- **OFF** releases even when already hot. State 6 means staged, with no automatic heating, extrusion or purge. After heating, use Finish load with both sensors detecting filament. Select Unload while staged and idle to retract with the feeder alone, without heating, using the 0.8.0-dev macros. If the primary toolhead sensor is clear and entry occupied, idle unloading also uses the feeder alone. The feeder stops when the entry clears or the configured unload distance is reached. Fully loaded or uncertain filament still requires heat. Abort clears the pending state without retracting. Complete loading before printing. Include _AUTOLOADER_CHECK_RESUME at the start of your RESUME macro. Staging state is lost on restart.
 - Verify that the sensor trips before the filament hits the gears. Test at low feed speed first. Cold staging requires a working toolhead endstop.
 
 ## Controls

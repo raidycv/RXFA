@@ -190,9 +190,9 @@ async function getExisting(){
  return {main,rx}
 }
 // Upgrade only if we can reproduce the whole file from the previous release.
-const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__;
+const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__;
 function migrateStock(rx){
- if(!rx||rx.includes('variable_rxfa_precut:'))return rx;
+ if(!rx||rx.includes('variable_load_hook:'))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -203,9 +203,9 @@ function migrateStock(rx){
   out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
   return sensor?linkSwitch(out,sensor):out
  }
- return [previousRX,previous70,previous71,previous72].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
+ return [previousRX,previous70,previous71,previous72,previous73].some(t=>reproduce(t)===rx)?reproduce(templateRX):rx
 }
-function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null){
+function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null){
  const plan=includePlan(main),src=migrateStock(rx)??templateRX;
  validatePins(p);
  if(rx)ensure(sensor===linkedSwitch(rx),'Existing RXFA sensor definition must be preserved.');
@@ -219,7 +219,14 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null){
  }
  const pinChanges=rxPins(src).pins;
  const changes=Object.keys(p).filter(k=>p[k]!==pinChanges[k]).map(k=>wiringMap[k][0]+'  '+pinChanges[k]+' → '+p[k]);
- if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.7.3 · pre-cut feeder unload and ±4 °C tolerance');
+ if(options)for(const [key,value] of Object.entries(options)){
+  const pattern=new RegExp('^variable_'+key+': .*$', 'm');
+  const line='variable_'+key+': '+(key==='cool_seconds'?value:"'"+value+"'");
+  ensure(pattern.test(out),'Upgrade the RXFA macros before changing cycle settings.');
+  if(out.match(pattern)[0]!==line)changes.push(line);
+  out=out.replace(pattern,line)
+ }
+ if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros to 0.8.0-dev · macro hooks, staged heating and cooldown');
  if(arrival)changes.unshift('Before purge · '+arrival);
  if(sensor)changes.unshift('Reuse '+sensor+' · '+p.tool+' · keep existing runout settings');
  return {...plan,main,rx,out,sensor,p:{...p},changes,update:out!==rx}
@@ -249,7 +256,7 @@ async function deploy(plan,id,report,stage=null){
  return backups
 }
 function pinLock(v){
- $('arrivalWrap').inert=v;$('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
+ $('cycleSettings').inert=v;$('arrivalWrap').inert=v;$('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
  writing=v;
  for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
  for(const input of $('pinFields').querySelectorAll('input'))input.disabled=v
@@ -263,7 +270,7 @@ function previewPins(){
    put('pinPreview',includePlan(pmain).preview);
    put('pinError','Complete all seven pins before saving.');return
   }
-  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice());
+  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions());
   if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor,plan.out);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
   put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
@@ -325,7 +332,7 @@ $('localPinFile').onchange=async()=>{
 function downloadConfig(name,text){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice()).out);
+$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions()).out);
 $('getMain').onclick=()=>downloadConfig('printer.cfg',includePlan(pmain).text);
 $('inspect').onclick=async()=>{
  if(writing||pending)return;
@@ -339,7 +346,7 @@ $('inspect').onclick=async()=>{
 };
 $('installPins').onclick=async()=>{
  if(writing||!hardware||finished||!$('ack').checked||pending)return;
- const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice());
+ const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions());
  if(!plan.update&&!plan.add)return;
  if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Klipper restarts when idle. During a print or pause, save only.','Install'))return;
  const id=Date.now();pinLock(true);
@@ -356,4 +363,25 @@ $('configureRX').onclick=async()=>{
  if(pending||busy||writing||data?.service)return;
  startPins();
  await $('inspect').onclick()
+};
+
+function distanceFile(p,mm){
+ ensure(Number.isInteger(mm)&&mm>0&&mm<=620,'Use a measured length of 1–620 mm.');
+ const src=rxPins(templateRX,{...p,tool:'RXFA_UNUSED'}).text;
+ const section=(a,b)=>src.slice(src.indexOf('\n['+a+']')+1,src.indexOf('\n['+b+']')+1);
+ return '# RXFA distance staging only. Check the path before every load.\n'+
+ section('gcode_macro _AUTOLOADER','duplicate_pin_override')
+ .replace('variable_hot_load: 1','variable_hot_load: 0\nvariable_ptfe_mm: '+mm)
+ .replace(/^variable_(?:rxfa_.*|heat_goal): .*$/gm,'')+
+ section('manual_stepper filament_feeder','gcode_button loader_print_insert').replace(/^endstop_pin: .*$/m,'')+
+ section('gcode_macro FEEDER_SERVO_GRIP','gcode_macro RXFA_LOAD_FILAMENT')+
+ section('gcode_macro _AUTOLOADER_VERIFY_GRIP','gcode_macro _AUTOLOADER_CHECK_RESUME')+__DISTANCE__
+}
+$('ptfeDownload').onclick=()=>{
+ try{
+  ensure(!hardware?.rx&&!openedRX,'Use a new installation. Preserve the existing configuration.');
+  const out=distanceFile(pinDraft,Number($('ptfeLength').value));
+  if(hardware){const {tool,...pins}=pinDraft;pinGuard(hardware.conf,pins,false,'',out)}
+  downloadConfig(configName,out)
+ }catch(e){put('pinError',e.message)}
 };

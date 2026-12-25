@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync('web/index.html','utf8'),ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+const element=()=>({innerText:'Load',style:{},classList:{toggle(){}},children:[],append(){},prepend(){},replaceChildren(){},setAttribute(k,v){this[k]=v},showModal(){this.returnValue='ok';this.onclose()}});
+const els=Object.fromEntries(ids.map(i=>[i,element()]));
+let queue=[],calls=[],sample;
+const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'file:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
+vm.createContext(env);const run=s=>vm.runInContext(s,env);
+run(html.split('<script>')[1].split('</script>')[0]);
+assert.equal(run('migrateStock(previous73)'),run('templateRX'));
+const cfg=run('distanceFile(rxPins(templateRX).pins,420)');
+assert(cfg.includes('\n[gcode_macro _AUTOLOADER]\n'));
+assert(cfg.includes('\nvariable_ptfe_mm: 420\n'));
+assert(!/^(endstop_pin:|\[filament_switch_sensor material_0\]|\s*G1 E|\[duplicate_pin_override\])|RXFA_UNUSED/m.test(cfg));
+assert.throws(()=>run('distanceFile(rxPins(templateRX).pins,621)'));
+assert(run("makePlan('[printer]\\n',null,rxPins(templateRX).pins,'',null,{load_hook:'LOAD_FILAMENT',cool_seconds:0}).out.includes(\"variable_load_hook: 'LOAD_FILAMENT'\")"));
+run("live=true;data={...data,stats:{unload_hook:'UNLOAD_FILAMENT'},ready:true,print:'complete',enabled:true,a:0,entry:true,tool:true,hot:false,hotLoad:false}");
+assert(run("allowed(data,'unload')&&!promptForHeat(data)"));
+assert(!run("allowed({...data,running:true},'unload')"));
+assert(!run("allowed({...data,paused:true},'unload')"));
+assert(!run("allowed({...data,stats:{ptfe_mm:200}},'unload')"));
+console.log('PASS measured staging, macro selection, migration and active print gates')

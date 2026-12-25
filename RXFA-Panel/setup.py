@@ -55,7 +55,7 @@ def plan_ui(root, native, remove, config):
     new = html.replace(TAG, b'').replace(COMPAT, b'').replace(TAG_064, b'').replace(TAG_063, b'').replace(TAG_062, b'').replace(PREVIOUS_TAG, b'')
     embedded = native and not remove and supports_embed(root)
     entry = EMBED if embedded else ENTRY
-    use_compat = native and not remove and not embedded
+    use_compat = native and not remove
     if not remove and (not native or use_compat):
         pos = new.lower().rfind(b'</body>')
         require(pos >= 0, 'Missing closing body in '+str(idx))

@@ -17,6 +17,9 @@ def configure(root, config, remove=False):
     clean = old.replace(BLOCK, '')
     if old.count(BLOCK)>1 or 'rxfa-screen.conf' in clean or ' rxfa]' in clean.lower():
         raise SystemExit('Review existing RXFA menu entries first.')
+    macros=config.parent/'RXFA.cfg'
+    if not remove and (not macros.exists() or '[gcode_macro RXFA_JOG]' not in macros.read_text()):
+        print('WARNING: Upgrade RXFA.cfg using Pin setup and restart Klipper while idle before using Feed or Retract.')
     files = [(config.parent/'rxfa-screen.conf',SOURCE/'rxfa-screen.conf')]
     images = sorted(p for p in (root/'styles').glob('*/images') if p.is_dir())
     if not images and not remove:

@@ -39,9 +39,9 @@
   }
   function open(link,drawer) {
     if (state) return;
-    const main=document.querySelector('#content') || document.querySelector('main.v-main');
-    const page=main?.querySelector('#page-container') || main?.querySelector('.v-main__wrap > .container');
-    if (!page) { console.warn('RXFA: Mainsail page container unavailable'); return; }
+    const main=document.querySelector('main.v-main') || document.querySelector('#content') || document.querySelector('main');
+    const page=main?.querySelector('#page-container') || main?.querySelector('.v-main__wrap > .container') || main?.querySelector('.v-main__wrap') || main?.querySelector(':scope > .container');
+    if (!page) { window.open('/rxfa.html','_blank','noopener'); return; }
     const frame=document.createElement('iframe');
     frame.id='rxfa-dock';
     frame.title='Filament Autoloader';

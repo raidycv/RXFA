@@ -66,12 +66,12 @@ $('quickFeed').onclick=()=>quickMove(1);
 $('quickBack').onclick=()=>quickMove(-1);
 function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
- $('heatTarget').value=Math.round(data.target);put('heatError','');
+ $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
 $('nozzle').onclick=e=>{if(e.target!==$('demoHeat'))openHeat()};
 $('heatCancel').onclick=()=>$('heatBox').close();
-async function setTarget(value){
+async function setTarget(value,finish=false){
  if(pending||!data||$('setHeat').disabled)return;
  const target=Number(value);
  if(!String(value).trim()||!Number.isInteger(target)||target<0)return put('heatError','Enter a whole number of degrees.');
@@ -82,10 +82,11 @@ async function setTarget(value){
    const cfg=await request('/printer/objects/query?configfile=settings');
    max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
    const d=await read();
+   if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<170))throw Error('Stage filament and select a valid hot target.');
    if(document.hidden||!$('heatBox').open||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
   }
   if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
-  if(live)await request('/printer/gcode/script',{script:'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
+  if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target:(data.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
   else data.target=target;
   $('heatBox').close()
  }catch(e){put('heatError',e.message)}
@@ -95,6 +96,7 @@ $('heatSet').onclick=()=>setTarget($('heatTarget').value);
 $('heatOff').onclick=()=>setTarget(0);
 
 function setupArrival(){
+ setupCycles();
  const select=$('arrival'),saved=prx.match(/^variable_arrival_check: '([^']*)'/m)?.[1];
  $('arrivalWrap').hidden=!hardware||saved===undefined;
  if($('arrivalWrap').hidden)return;
@@ -124,3 +126,44 @@ async function restartAfterSave(allowed){
   return 'Klipper restart requested.'
  }catch{return 'Saved. Restart not confirmed. Check Klipper status before retrying.'}
 }
+
+const cycleKeys=['load_hook','unload_hook','cut_hook'];
+function setupCycles(){
+ const box=$('cycleSettings');
+ box.hidden=!hardware||!prx.includes('variable_load_hook:');
+ if(box.hidden)return;
+ const names=Object.keys(hardware.conf).filter(k=>/^gcode_macro [a-z][a-z0-9_]*$/i.test(k)).map(k=>k.slice(12).toUpperCase()).filter(n=>!/^(RXFA|AUTOLOADER|FEEDER_|FINISH_FILAMENT_LOAD|A_RELOAD)/.test(n)).sort();
+ for(const key of cycleKeys){
+  const saved=prx.match(new RegExp("^variable_"+key+": '([^']*)'","m"))?.[1]||'';
+  presetOptions($(key),[['',key==='cut_hook'?'Off':'Built-in'],...names.map(n=>[n,n]),...(saved&&!names.includes(saved)?[[saved,'Missing · '+saved]]:[])]);
+  $(key).value=saved
+ }
+ const delay=Number(prx.match(/^variable_cool_seconds: (\d+)/m)?.[1]??120);
+ $('coolOn').checked=delay>0;$('coolDelay').value=delay||120;
+ box.onchange=()=>{$('ack').checked=false;previewPins()}
+}
+function cycleOptions(){
+ if(!hardware||$('cycleSettings').hidden)return null;
+ const opts={cool_seconds:$('coolOn').checked?Number($('coolDelay').value):0};
+ if($('coolOn').checked)ensure(Number.isInteger(opts.cool_seconds)&&opts.cool_seconds>=10&&opts.cool_seconds<=3600,'Use 10–3600 seconds.');
+ for(const key of cycleKeys){
+  const n=$(key).value;
+  ensure(!n||(/^[A-Z][A-Z0-9_]*$/.test(n)&&Object.keys(hardware.conf).some(k=>k.toUpperCase()==='GCODE_MACRO '+n)),'Check macro '+n);
+  opts[key]=n
+ }
+ return opts
+}
+for(const [name,temp] of Object.entries({TPU:220,PLA:210,PETG:240,ABS:250,ASA:255})){
+ const b=document.createElement('button');b.textContent=name+' '+temp+'°';b.onclick=()=>{$('heatTarget').value=temp};$('profiles').append(b)
+}
+$('stageHeat').onclick=()=>openHeat('Choose a profile and verify the target for your filament.');
+$('heatFinish').onclick=()=>setTarget($('heatTarget').value,true);
+$('cutNow').onclick=async()=>{
+ if(pending||!hookIdle(data)||!data.stats?.cut_hook||precut(data))return;
+ const name=data.stats.cut_hook;pending=true;session++;polling=false;render();
+ try{
+  const d=await read();
+  if(document.hidden||!hookIdle(d)||d.stats?.cut_hook!==name||precut(d))throw Error('Cut cancelled. Check printer state.');
+  await request('/printer/gcode/script',{script:'RXFA_CUT'});log('Cut macro returned. Verify the cut and select skip cutter before unloading.')
+ }catch(e){log(e.message)}finally{pending=false;data=null;render();poll()}
+};

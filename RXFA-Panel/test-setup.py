@@ -45,8 +45,8 @@ with tempfile.TemporaryDirectory() as d:
     (main/'assets/app.js').write_text('"/embed/"')
     (main/'assets/page.js').write_text('"embed-frame"')
     run('install')
-    assert not (main/'rxfa-embed.js').is_symlink()
-    assert (main/'index.html').read_text()==sample
+    assert (main/'rxfa-embed.js').is_symlink()
+    assert 'rxfa-embed.js' in (main/'index.html').read_text()
     assert json.loads(nav.read_text())[1]==runpy.run_path('setup.py')['EMBED']
     run('install')
     (main/'assets/page.js').unlink()
