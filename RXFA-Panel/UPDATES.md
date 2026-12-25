@@ -68,3 +68,30 @@ The installer refuses an incomplete web build and backs up an empty legacy web f
 After a manual Git repair, refresh **Update Manager** to clear its previous dirty status. Check `git -C ~/RXFA status --short` if the warning persists.
 
 Recent installers stage temporary files instead of temporary directories in `.theme` to avoid transient Moonraker inotify watch warnings.
+
+
+## Voyager sidebar after a Voyager update
+
+Voyager updates replace its static web files, including the RXFA launcher tag.
+The printer macros are not installed inside Voyager. Restore the sidebar from
+an SSH shell without restarting Klipper:
+
+```bash
+python3 ~/RXFA/RXFA-Panel/setup.py install --ui voyager-ui
+```
+
+For automatic recovery after future Voyager updates, optionally enable RXFA's
+user-owned repair timer (Linux systemd user manager required):
+
+```bash
+python3 ~/RXFA/RXFA-Panel/voyager-repair.py enable
+```
+
+This repairs immediately, then checks every two minutes, waiting until the
+frontend files have settled for at least one minute. It uses the same backed-up
+installer, never contacts Moonraker or sends printer commands. It runs only
+while the user's systemd manager is available. If unavailable, use the manual
+command above. Use `--root /path/to/voyager` and `--config /path/to/config`
+for a nonstandard installation. Disable with `voyager-repair.py disable`;
+removing Voyager integration through setup.py also removes the repair marker.
+Refresh Voyager after restoration.

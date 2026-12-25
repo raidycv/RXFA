@@ -1,10 +1,11 @@
 <section class="routePanel" id="routePanel">
+<div class="routeHeading"><h3>Filament actions</h3><span id="routePosition" role="status">Position unknown</span></div>
 <div class="routeLine" id="routeLine">
-<button id="destUnload"><small>Loader</small>Unload<em id="unloadHeat">Check</em></button>
-<button id="destPark"><small>Tube</small>Park<em>Cold</em></button>
-<button id="destPrepare"><small>Sensor 2</small>Prepare<em>Cold</em></button>
-<button id="destGrip"><small>Extruder</small>Load<em id="gripHeat">Handoff</em></button>
-<button id="destHot"><small>Nozzle</small>Load hot<em id="heatLabel">Heat</em></button>
+<button id="destHot" class="routePrimary"><span class="routeGlyph" aria-hidden="true">↑</span><span class="routeAction"><strong>Load hot</strong><small>Load and purge</small></span><em id="heatLabel">Heat</em></button>
+<button id="destUnload" class="routePrimary"><span class="routeGlyph" aria-hidden="true">↓</span><span class="routeAction"><strong>Unload</strong><small>Retract to feeder</small></span><em id="unloadHeat">Check</em></button>
+<button id="destPrepare"><span class="routeGlyph" aria-hidden="true">→</span><span class="routeAction"><strong>Prepare</strong><small>Toolhead sensor</small></span><em>Cold</em></button>
+<button id="destGrip"><span class="routeGlyph" aria-hidden="true">⇥</span><span class="routeAction"><strong>Load</strong><small>Extruder handoff</small></span><em id="gripHeat">Handoff</em></button>
+<button id="destPark"><span class="routeGlyph" aria-hidden="true">←</span><span class="routeAction"><strong>Park</strong><small>Retract into tube</small></span><em>Cold</em></button>
 </div>
 <p id="routeNote" role="status"></p>
 <div class="routeFields"><label>Nozzle °C<input id="routeTemp" type="number" min="170" step="1" value="220"></label>

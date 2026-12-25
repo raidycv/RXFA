@@ -167,6 +167,15 @@ def run():
                 os.replace(tmp,p)
             finally:
                 tmp.unlink(missing_ok=True)
+    if args.action=='remove' and 'voyager-ui' in names:
+        marker=Path.home()/'.config/rxfa/voyager-repair.json'
+        if marker.is_file() and not marker.is_symlink():
+            try:
+                settings=json.loads(marker.read_text())
+                if Path(settings['root']).resolve() in roots:
+                    marker.unlink()
+            except (OSError,ValueError,KeyError):
+                print('Review the Voyager repair marker manually:',marker)
     print('RXFA',args.action,'complete:',*roots)
     if args.action=='install':
         if args.ui in ('auto','mainsail'):

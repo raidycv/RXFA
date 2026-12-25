@@ -76,9 +76,12 @@ function routeDraw(d){
  const s=d?.stats||{},supported=s.destinations===1&&!s.ptfe_mm;
  $('routePanel').hidden=!!s.ptfe_mm;
  const here=!d?-1:s.parked&&d.entry&&!d.tool?1:d.tool?(s.gripped_tip?3:2):d.entry?0:-1;
+ const position=!d?'Position unknown':d.a===1||d.a===4?'Feeding':d.a===2?'Retracting':d.a===3?'Waiting for heat':d.a===5?'Load failed':here===3?'At extruder gears':here===2?'Toolhead detected':here===1?'Parked in tube':here===0?'Entry detected':'No filament detected';
+ put('routePosition',position);$('routePosition').classList.toggle('detected',here>=0);
+
  routeIds.forEach((id,i)=>{
   $(id).disabled=pending||!!routeIntent||!routeAllows(d,i);
-  $(id).classList.toggle('passed',i<=here);$(id).classList.toggle('here',i===here)
+  $(id).classList.toggle('here',i===here);$(id).setAttribute('aria-describedby','routeNote')
  });
  put('gripHeat',here===3?'In gears':!supported?'Configured load':d?.hot?'Handoff':'Heat first');
  put('unloadHeat',feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');

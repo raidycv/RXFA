@@ -199,3 +199,5 @@ After-print actions default to Nothing. Add RXFA_PRINT_END as the last command o
 ### Filament path controls
 
 Unload and configured Load work with compatible older RXFA macro sets. Park and Prepare, and separate handoff without purge, require destination macros. Load hot prompts for a material temperature if the selected target is not ready; tap **Set target & load hot** to heat and begin automatically at ±4 °C with Klipper extrusion permission. Current destination macros use the configured feed and handoff distances and selected purge distance; older macros use their configured load and finish behavior. Keep the web page visible until the cycle has been handed off to Klipper. Cancellation stops pending automatic commands, not a move already executing; use Abort for an active cycle.
+
+Voyager update removed the sidebar? See [Voyager sidebar recovery and optional automatic repair](UPDATES.md#voyager-sidebar-after-a-voyager-update).

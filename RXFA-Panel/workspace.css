@@ -143,21 +143,31 @@ header .rx-brand img{width:72px;height:auto}
 @media(prefers-reduced-motion:reduce){.spin,.moving{animation:none}#roller,#strand{transition:none}}
 #strand,#flow{transition:none}
 .routePanel{background:#191c20;border:1px solid #343941;border-radius:14px;padding:16px;margin:14px 0}
-.routeLine{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;background:linear-gradient(#555a60,#555a60) center 16px/80% 2px no-repeat}
-.routeLine button{height:auto;min-width:0;padding:0 2px 9px;background:transparent;border:none;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px}
-.routeLine button:disabled{opacity:.66}
-.routeLine small{display:block;text-transform:uppercase;font:11px monospace;color:#afb6c0}
-.routeLine small:before{content:"";display:block;width:22px;height:22px;margin:3px auto 8px;border:3px solid #62666b;border-radius:50%;background:#282e34}
-.routeLine .passed small:before{background:#fc883a;border-color:#fc883a}
-.routeLine .here small:before{box-shadow:0 0 0 4px #fd903a40}
-.routeLine .here small{color:#ff994b}
-.routeLine em{font:600 11px system-ui;background:#253440;color:#9fd9ff;border-radius:20px;padding:3px 8px}
-.routeLine .here em,#destHot em{background:#4d3225;color:#ffad72}
+/* RX control deck: independent action tiles, not a connected progress strip. */
+.routeHeading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.routeHeading h3{font-size:16px;margin:0;color:#e5edf8}
+#routePosition{display:inline-flex;align-items:center;gap:7px;background:#202833;border:1px solid #3b4c60;border-radius:7px;padding:5px 10px;color:#aab9ca;font-size:12px}
+#routePosition:before{content:"";width:7px;height:7px;border-radius:2px;background:#718095}
+#routePosition.detected{color:#9cdbff;background:#142b42;border-color:#28587c}
+#routePosition.detected:before{background:#53b8ff;box-shadow:0 0 8px #53b8ff60}
+.routeLine{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.routeLine button{grid-column:span 2;display:flex;align-items:center;min-width:0;gap:10px;text-align:left;padding:12px 10px;min-height:66px;border:1px solid #354453;border-radius:10px;background:#202831;color:#dbe6f4}
+.routeLine button.routePrimary{grid-column:span 3;min-height:76px;background:#192e45;border-color:#365c80}
+.routeLine #destHot:enabled{background:linear-gradient(115deg,#17477a,#1e5c98);border-color:#3f8cd0;color:#fff}
+.routeLine .routeGlyph{display:grid;place-items:center;flex:none;width:33px;height:33px;border-radius:8px;background:#273b50;color:#82c5fd;font:600 23px/1 system-ui}
+.routeLine #destHot:enabled .routeGlyph{background:#ffffff18;color:#c5e7ff}
+.routeAction{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.routeAction strong{font-size:14px;line-height:1.2}
+.routeAction small{color:#a7b7ca;text-transform:none;font:11px/1.25 system-ui;letter-spacing:0}
+.routeLine em{font:600 11px/1.25 system-ui;color:#9ed3ff;background:#13273a;border:1px solid #2d4c65;border-radius:5px;padding:4px 6px;max-width:115px;text-align:center}
+.routeLine button:disabled{opacity:.55;cursor:default}
+.routeLine button:enabled:hover{border-color:#62b6ff;filter:brightness(1.12);cursor:pointer}
+#routeNote{margin-top:10px}
 .routeFields,#routeProfiles{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .routeFields{margin:10px 0}.routeFields label{color:#c2c7cd;font-size:13px}.routeFields input[type=number]{width:78px}
 .routeFields input,.routeFields select{margin-left:5px;color:white;background:#111418;border:1px solid #45494e;border-radius:6px;padding:8px}
 #routeProfiles button{border-radius:22px;padding:5px 12px;font-size:12px;min-height:30px}
-@media(max-width:620px){.routePanel{padding:8px}.routeLine{gap:1px}.routeLine button{font-size:11px}.routeLine small,.routeLine em{font-size:9px;padding:2px}}
+@media(max-width:720px){.routePanel{padding:12px}.routeLine{gap:7px}.routeLine button{grid-column:span 3;flex-wrap:wrap;gap:7px}.routeLine em{font-size:10px;max-width:none}.routeLine .routeGlyph{width:26px;height:26px;font-size:19px}.routeAction strong{font-size:13px}}@media(max-width:380px){.routeLine button,.routeLine button.routePrimary{grid-column:span 6}}
 #rxSidebar{display:none}
 @media(min-width:900px){
  body.rxStandalone{--rail:clamp(176px,16vw,224px);padding-left:var(--rail)}
@@ -184,4 +194,4 @@ header .rx-brand img{width:72px;height:auto}
 
 #heatBox .row{flex-wrap:wrap;gap:8px}#heatBox .row button{flex:1 1 auto}#heatUnload{flex-basis:100%!important;background:#227c45;border-color:#358b58}#heatUnloadStatus:not(:empty){display:block;margin-top:8px;letter-spacing:0;text-transform:none}#cancelHeatUnload:not([hidden]){margin-top:8px;width:100%}
 
-#heatRoute:not([hidden]){flex-basis:100%;background:#227c45;border-color:#358b58}.routeLine button:not(:disabled){cursor:pointer;border:1px solid #46505c;border-radius:9px;background:#222832}.routeLine button:not(:disabled):hover{border-color:#ff9653;background:#2c333e}#cancelRouteWait:not([hidden]){margin-top:8px} .routeLine button:disabled{cursor:default}
+#heatRoute:not([hidden]){flex-basis:100%;background:#215e97;border-color:#428cd0}#cancelRouteWait:not([hidden]){margin-top:8px} .routeLine button:disabled{cursor:default}
