@@ -88,7 +88,7 @@ const lessons=[
  ['Check both sensors','With maintenance active, operate each switch separately using a short scrap of filament. Confirm both Detected and Clear for each switch, then remove the scrap. In demo, use the toggle buttons.'],
  ['Test the servo','Disconnect the linkage for the first test. Engage, then release the servo. Check for binding and verify the open and closed positions before reconnecting.'],
  ['Check direction','Keep both sensors clear. Engage the servo, feed 1 mm at low speed and check that the gears turn toward the toolhead. Release and exit maintenance. If reversed, correct direction in Pin setup before continuing.'],
- ['Set search distance','Measure the path from the starting filament tip to the toolhead switch. Review the distance and slow section in Settings. Save any changes. Wait for Klipper to restart and check the running value.'],
+ ['Set search distance','Measure automatically or enter feeder travel below. The search ends at Sensor 1. Sensor 2 is a separate measurement.'],
  ['Test a full cycle','Reconnect the linkage. Heat the nozzle appropriately. Inserting filament outside maintenance can start loading automatically. Use Test load only if idle. Finish a staged load when hot and verify the purge.'],
  ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Klipper restarts automatically if idle.']
 ];
@@ -97,6 +97,7 @@ function visit(name){view=name;refreshWork()}
 for(const id of ['overview','guide','historyPage'])$(id).onclick=()=>visit(id);
 $('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
 $('skipCheck').onclick=()=>{
+ if(moving)stopRequested=true;
  if(step===6){
   step=0;seen.clear();trialPassed=false;$('measure').value='';
   visit('overview');return
@@ -122,6 +123,7 @@ function wizard(){
  $('heatTrial').hidden=live||d?.a!==6||d.hot;
  for(const [id,k] of Object.entries({startTrial:'load',endTrial:'finish',cancelTrial:'abort'}))$(id).disabled=pending||!allowed(d,k)||!!(live&&(d?.paused||d?.sd));
  if(step===1&&armed){seen.add('in'+d.entry);seen.add('out'+d.tool)}
+ if(step===4){traceControls(d);$('applyDistance').disabled=!!armed||pending}
  if(step===4&&!$('measure').value&&d&&document.activeElement!==$('measure'))$('measure').value=d.limit;
  const sensorPass=['intrue','infalse','outtrue','outfalse'].every(x=>seen.has(x));
  const gates=[armed,armed&&sensorPass&&!d.entry&&!d.tool,armed&&seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped,seen.has('direction')&&!armed,d&&!armed&&d.limit===Number($('measure').value),trialPassed&&d?.tool&&d.a===0,!armed];
@@ -226,3 +228,73 @@ $('stopJog').onclick=()=>{stopRequested=true;put('motionNote','Stopping after cu
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRequested=true});
 
 $('diagnosticExport').onclick=()=>downloadConfig('RXFA-diagnostics-'+Date.now()+'.json',JSON.stringify({version:1,host:location.host,at:new Date().toISOString(),stats:statsFor(),firmware:data?.stats?Object.fromEntries(Object.entries(data.stats).filter(([k])=>['loads','unloads','failures','attempts','feed_mm','servo_cycles','load_seconds','timed_loads','last_duration','last_error','history','stats_store'].includes(k))):null},null,2));
+
+function physicalSecond(d){
+ return /^filament_switch_sensor [A-Za-z0-9_-]+$/.test(d?.stats?.arrival_check)
+}
+function traceBlock(d,arrived=false){
+ if(!live||d?.stats?.trace_api!==1)return 'Requires a connected printer with the updated RXFA.cfg.';
+ if(!d.ready||!d.enabled||d.running||d.paused||d.sd||d.a!==0||!['standby','complete','cancelled'].includes(d.print)||d.stats.ptfe_mm)return 'Requires idle printer and enabled entry and inlet switches.';
+ if(!d.hot||!(d.target>=170))return 'Preheat to your material temperature and wait for extrusion permission.';
+ if(!d.service||!d.entry||!d.clamped||d.grip===false)return 'Enter maintenance, insert filament and engage the servo.';
+ if(physicalSecond(d)&&d.arrival!==arrived)return 'Sensor 2 must be enabled and clear.';
+ return ''
+}
+function traceControls(d){
+ $('traceExtra').hidden=!physicalSecond(d);
+ if(!$('traceLimit').value&&document.activeElement!==$('traceLimit')&&d)$('traceLimit').value=Math.floor(d.limit);
+ const reason=traceBlock(d)||(d.tool?'Sensor 1 must start clear.':'');
+ $('traceStart').disabled=pending||!!reason;
+ put('traceHint',reason||'Estimates commanded travel in 5 mm steps. Only physical switches support Sensor 2 measurement.')
+}
+$('traceStop').onclick=()=>{stopRequested=true};
+$('traceStart').onclick=async()=>{
+ const offset=Number($('traceOffset').value),limit=Number($('traceLimit').value),extra=physicalSecond(data)?Number($('traceSecond').value):0;
+ const report=t=>put('traceResult',t);
+ if(pending||traceBlock(data)||data.tool)return;
+ if(!Number.isFinite(data.limit)||!Number.isInteger(limit)||limit<1||limit>Math.min(5000,data.limit)||!Number.isInteger(extra)||extra<0||extra>50||!Number.isFinite(offset)||offset<0||offset>500)return report('Check limits. Maximum feed cannot exceed the current search distance.');
+ const token=session,key=data.stats.arrival_check,target=data.target;
+ if(!await confirmAction('Measure filament travel?',location.host+' · Up to '+limit+' mm to Sensor 1'+(extra?', then up to '+extra+' mm with the hot extruder':'')+'. Watch the path. Stop cancels the next move.','Measure'))return;
+ if(token!==session||pending||step!==4||view!=='guide')return;
+ const id=++session;
+ polling=false;pending=moving=true;jogDirection=1;stopRequested=false;
+ $('traceStop').hidden=false;render();
+ let first='',total=0;
+ function guard(d,arrived=false){
+  if(stopRequested||document.hidden||session!==id||step!==4||view!=='guide')throw Error('Measurement stopped.');
+  if(traceBlock(d,arrived)||d.target!==target||d.stats.arrival_check!==key||limit>d.limit)throw Error('Printer or sensor state changed.')
+ }
+ try{
+  for(const second of [false,true]){
+   if(second&&!extra)break;
+   const cap=second?extra:limit;
+   let mm=0;
+   while(mm<cap){
+    const d=await read();guard(d);
+    if(d.tool!==second)throw Error('Unexpected inlet state. Check the path.');
+    const n=second?1:Math.min(5,cap-mm);
+    await request('/printer/gcode/script',{script:'RXFA_SERVICE OP='+(second?'TRACE2':'TRACE')+' MM='+n});
+    mm+=n;
+    data=await read();stamp=Date.now();
+    const hit=second?data.arrival:data.tool;
+    guard(data,second&&hit===true);
+    if(second&&!data.tool)throw Error('Sensor 1 lost filament.');
+    render();
+    report(first+'Measuring to sensor '+(second?2:1)+' · '+mm+' / '+cap+' mm');
+    if(hit){
+     if(!second){
+      total=offset+mm;
+      first='Entry → Sensor 1 ≈ '+total+' mm ('+offset+' mm inserted + '+mm+' mm commanded).\n';
+      $('measure').value=mm
+     }else first+='Sensor 1 → 2 ≈ '+mm+' mm · Entry → Sensor 2 ≈ '+(total+mm)+' mm.\n';
+     break
+    }
+    if(mm===cap)throw Error('Sensor '+(second?2:1)+' did not trigger within '+cap+' mm. Stop and inspect the path.')
+   }
+  }
+  report(first+'Release & exit, then review the feeder travel in Settings. No changes saved.')
+ }catch(e){report(first+e.message+' Check the grip and filament before continuing.')}
+ finally{
+  $('traceStop').hidden=true;pending=moving=false;jogDirection=0;render();if(live)poll()
+ }
+};

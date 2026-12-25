@@ -5,7 +5,14 @@
 <section id="wizard">
 <div class="row"><small id="stepNo"></small><progress id="stepMeter" max="7"></progress></div>
 <h2 id="stepTitle"></h2><p id="stepCopy"></p>
-<div id="distanceForm" hidden><label>Measured search distance (mm) <input id="measure" type="number" min="1" max="5000" step="0.001"></label><button id="applyDistance">Review in Settings</button></div>
+<div id="distanceForm" hidden>
+<p>Preheat for your material. Enter maintenance, insert filament just into the feeder gears, then engage the servo. Keep the toolhead clear.</p>
+<label>Tip past entry switch (mm) <input id="traceOffset" type="number" min="0" max="500" value="0"></label>
+<label>Maximum feed (mm) <input id="traceLimit" type="number" min="1" max="5000"></label>
+<label id="traceExtra">Sensor 2 limit (mm, 0 skips) <input id="traceSecond" type="number" min="0" max="50" value="0"></label>
+<p id="traceHint"></p>
+<button id="traceStart">Measure travel</button> <button id="traceStop" hidden>Stop measurement</button>
+<p id="traceResult" role="status"></p><label>Measured search distance (mm) <input id="measure" type="number" min="1" max="5000" step="0.001"></label><button id="applyDistance">Review in Settings</button></div>
 <div id="trial" hidden><button id="startTrial">Test load</button><button id="heatTrial">Simulate heat</button><button id="endTrial">Finish load</button><button id="cancelTrial">Abort cycle</button></div>
 <button id="reviewFinal" hidden>Review & back up settings</button>
 <p id="guideHint" role="status"></p>

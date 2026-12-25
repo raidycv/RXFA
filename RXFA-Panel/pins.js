@@ -211,18 +211,19 @@ async function getExisting(){
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(raw){
- if(!raw||raw.includes('variable_unload_min:'))return raw;
+ if(!raw||raw.includes('variable_trace_api:'))return raw;
  const rx=raw.replaceAll('\r\n','\n');
  const migrated=migrateKnown(rx);
  return migrated===rx?raw:migrated
 }
 function migrateKnown(rx){
- if(!rx||rx.includes('variable_unload_min:'))return rx;
+ if(!rx||rx.includes('variable_trace_api:'))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
   const old=parseConfig(template);
   const changes=Object.fromEntries(Object.entries(v).filter(([k,x])=>old.v[k]!==x));
+  if(!template.includes('variable_unload_min:'))delete changes.unload_min;
   if(start!==old.start)changes.initial_angle=start;
   let out=rxPins(parseConfig(template,changes).text,pins).text;
   out=out.replace(/^variable_arrival_check: '[^']*'/m,"variable_arrival_check: '"+arrival+"'");
@@ -245,7 +246,7 @@ function migrateKnown(rx){
    return key+': '+whole+(part?'.'+part:'')
   })).filter(Boolean).join('\n');
  const comparable=normalize(rx);
- return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82,previousSensor82,__STAGE82__].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
+ return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82,previousSensor82,__STAGE82__,__MIN82__].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
 }
 const arrivalSection='filament_switch_sensor rxfa_nozzle';
 function managedArrival(pin){return '\n# RXFA managed downstream sensor\n['+arrivalSection+']\nswitch_pin: '+pin+'\npause_on_runout: False\n'}
@@ -500,7 +501,7 @@ function migrationIdle(d){
 }
 async function autoUpgrade(d,hosted=installed){
  if(migrationDone||Date.now()<migrationAfter||!hosted||d.api!==5||d.stats?.ptfe_mm)return;
- if(d.stats?.unload_min!==undefined){migrationDone=true;return}
+ if(d.stats?.trace_api!==undefined){migrationDone=true;return}
  if(!migrationIdle(d))return;
  migrationAfter=Date.now()+15000;
  let backup='',saving=false;
@@ -511,7 +512,7 @@ async function autoUpgrade(d,hosted=installed){
   const out=migrateStock(rx);
   if(out===rx){
    migrationDone=true;
-   put('saved',rx.includes('variable_unload_min:')?'RXFA.cfg is current on disk. Restart Klipper when idle to activate it.':'RXFA.cfg needs review. Custom or unsupported macros were preserved. Open Macros & pins.');
+   put('saved',rx.includes('variable_trace_api:')?'RXFA.cfg is current on disk. Restart Klipper when idle to activate it.':'RXFA.cfg needs review. Custom or unsupported macros were preserved. Open Macros & pins.');
    return
   }
   const p=rxPins(out).pins,sensor=linkedSwitch(out);
@@ -532,7 +533,7 @@ async function autoUpgrade(d,hosted=installed){
   migrationDone=true;
   await verify(out);
   const current=await read();
-  const result=migrationIdle(current)&&current.target===0&&current.stats?.unload_min===undefined?await restartAfterSave(true):'Restart Klipper when idle to activate.';
+  const result=migrationIdle(current)&&current.target===0&&current.stats?.trace_api===undefined?await restartAfterSave(true):'Restart Klipper when idle to activate.';
   put('saved','RXFA.cfg upgraded. Backup '+backup+'. '+result)
  }catch(e){
   migrationDone=saving||!/idle|busy|keep this page open/i.test(e.message);

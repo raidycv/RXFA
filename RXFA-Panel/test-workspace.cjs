@@ -41,5 +41,18 @@ const tick=()=>new Promise(setImmediate);
  calls=[];env.stopNow=()=>els.stopJog.onclick();run("request=async(path,body)=>{stopNow();sentOps.push(body.script)};var sentOps=[]");
  await click('backJog');assert.equal(run('sentOps.length'),1);
  run("read=async()=>({...data,paused:true})");await click('forwardJog');assert.equal(run('sentOps.length'),1);
+ run(`demo();live=true;step=4;view='guide';data={...data,service:true,clamped:true,grip:null,print:'standby',api:5,entry:true,tool:false,arrival:false,target:210,stats:{trace_api:1,arrival_check:'filament_switch_sensor after'}};
+ read=async()=>({...data,tool:sentOps.length>=2,arrival:sentOps.length>=4});
+ sentOps=[];request=async(_,b)=>sentOps.push(b.script);poll=()=>{};render()`);
+ els.traceOffset.value='8';els.traceLimit.value='20';els.traceSecond.value='5';
+ await click('traceStart');assert.equal(run('sentOps.length'),4);
+ assert.equal(els.measure.value,10);assert.match(els.traceResult.textContent,/Sensor 2 ≈ 20 mm/);
+ run("sentOps=[];data.tool=false;data.arrival=false;read=async()=>({...data,paused:true});render()");
+ await click('traceStart');assert.equal(run('sentOps.length'),0);
+ run("read=async()=>({...data});request=async(_,b)=>{sentOps.push(b.script);stopNow()};render()");
+ await click('traceStart');assert.equal(run('sentOps.length'),1);
+ const prior=fs.readFileSync('v082min.cfg','utf8').replace('variable_unload_min: 170','variable_unload_min: 150');
+ assert(run('migrateStock('+JSON.stringify(prior)+').includes("variable_trace_api: 1")'));
+ assert(run('migrateStock('+JSON.stringify(prior)+').includes("variable_unload_min: 150")'));
  console.log('PASS seven steps, simulation isolation, backup validation, state gates, 50 mm segmentation, stop and stale-state cancellation')
 })().catch(e=>{console.error(e);process.exitCode=1})
