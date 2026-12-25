@@ -1,28 +1,28 @@
-# RXFA · RX Filament Autoloader
+# RXFA V3 · RX Filament Autoloader
 
-**[▶ Watch it work on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Print on MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
+**[▶ Original RXFA on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Previous MakerWorld print profile](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
 **[Install RXFA](#installation)** · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager) · [Download plugin ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip)
 
 [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
-[<img src="Media/Feeder.png" alt="The blue RXFA mounted beside the printer, with the filament inlet on the left" width="310">](https://www.youtube.com/shorts/GogxG9mgiCw)
+[![RXFA V3: spring-free filament autoloader](Media/RXFA-V3-Hero.jpg)](Media/RXFA-V3-Hero.jpg)
 
 I built RXFA because I got tired of pushing filament through two meters of PTFE tubing every time I changed a spool. 😂
 
 Slide the filament into the inlet and the sensor triggers the servo. The carriage closes, the BMG gears feed the filament to the toolhead, and the carriage opens again. During printing, the toolhead extruder pulls the filament freely.
 
-I use RXFA on three of my DIY printers. If you’ve built my [RX Toolhead](https://makerworld.com/en/models/2816460-rx-toolhead-v5-5-using-bambu-h2s-a1-gear-hotend#profileId-3135684), you’ll recognize the blue and black!
+I use RXFA on three of my DIY printers. V3 replaces the original compression-spring linkage with the redesigned servo-driven mechanism. If you’ve built my [RX Toolhead](https://makerworld.com/en/models/2816460-rx-toolhead-v5-5-using-bambu-h2s-a1-gear-hotend#profileId-3135684), you’ll recognize the blue and black!
 
 ## Downloads
 
-**[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [Hardware lists and CSV files](Hardware/README.md) · [RXFA.cfg · standard Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
+**[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [V3 hardware list and CSV](Hardware/README.md) · [RXFA.cfg · example Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
 
 ### RXFA Control Panel · current development build
 
 [Development ZIP](Downloads/RXFA-Panel-v0.8.1-dev.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
 
-Standard setup requires a toolhead filament sensor. Without one, export the [measured PTFE staging configuration](RXFA-Panel/README.md) from Pin setup. The ZIP links below are the stable 0.7.3 release.
+The example setup requires a toolhead filament sensor. Without one, export the [measured PTFE staging configuration](RXFA-Panel/README.md) from Pin setup. The ZIP links below are the stable 0.7.3 release.
 
 [Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip) · **[Install RXFA](#installation)** · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Download panel-compatible RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
@@ -32,31 +32,31 @@ Standard setup requires a toolhead filament sensor. Without one, export the [mea
 
 Open `web/index.html` from the extracted panel ZIP to try calibration and diagnostics in demo mode. Live maintenance and counters require the included API 5 configuration. Review your wiring and servo limits before installation. Use only one RXFA configuration. Hardware testing is pending.
 
-## Explore RXFA
+## V3 · one design
 
-[Feed cycle animation](Media/Feed-cycle.mp4) · [Interactive 3D model](Media/Interactive.html) · [Offline checklist](docs/index.html)  
-Download the HTML files and open them in your browser.
+V3 is the current hardware design. The older Standard and Simplified printed sets are no longer distributed in the main branch; they remain available in repository history. The redesigned linkage eliminates the compression spring, adds one M3 heat-set insert and uses a serviceable **Ø3 × 30 mm dowel** at the BMG idler.
 
-## Choose your build
+| V3 downloads | Details |
+|---|---|
+| [Complete CAD ZIP](CAD/RXFA-V3-CAD.zip) | Organized STEP assembly and eight individual editable STEP bodies |
+| [Printable STL ZIP](STL/RXFA-V3-STL.zip) · [Individual STLs](STL/) | One file per printed part |
+| [Hardware checklist](Hardware/README.md) · [Interactive BOM](https://raidycv.github.io/RXFA/) | Single V3 hardware inventory |
+| [Illustrated assembly guide](Assembly/README.md) | Six steps and printable parts overview |
+| [8-second 3D mechanism animation](Media/RXFA-V3-Mechanism.mp4) | Orbit and illustrative cutaway of grip, drive and release |
 
-![Standard and Simplified assemblies](Media/Versions.png)
+[![RXFA V3 mechanism](Media/RXFA-V3-Mechanism.jpg)](Media/RXFA-V3-Mechanism.jpg)
 
-| | Standard | Simplified |
-|---|---|---|
-| Servo | 17 g digital | MG90S metal gear |
-| Carriage | Two self-lubricating SF-1 bushings, 5 × 7 × 10 mm | Printed bores slide directly on the rods |
-| Servo mounting | Two M3 × 10 mm countersunk screws | Two M2 screws sized to fit |
-| Parts | [Standard BOM](https://raidycv.github.io/RXFA/#standard) | [Simplified BOM](https://raidycv.github.io/RXFA/#simplified) |
-| Files | [STL](STL/Standard/) · [CAD](CAD/Standard/) | [STL](STL/Simplified/) · [CAD](CAD/Simplified/) |
-| Assembly | [Standard guide](Assembly/Standard/) | [Simplified guide](Assembly/Simplified/) |
+[![RXFA V3 product detail](Media/RXFA-V3-Detail.jpg)](Media/RXFA-V3-Detail.jpg)
 
-Both builds use two 5 × 45 mm smooth rods. Keep the frame, carriage, crank and link from the same version together.
+[![V3 printable parts](Assembly/Parts.jpg)](Assembly/README.md)
 
 ## Before you start
 
-1. Check the fit of the 6 mm crank bearing against the slotted link. Read the clearance notes in your guide before choosing between the regular link and the optional trial part.
-2. **Twist the spring into the main frame before installing the carriage.** It should stay in place when you let go.
-3. Check the full stroke by hand with power off. Set up the [Klipper configuration](Klipper/) for your pins, servo travel and tube length before loading filament.
+1. Use the V3 printable files together. Fit the two SF-1 bushings and the single M3 heat-set insert in the new slotted link. No compression spring is required.
+2. Install the 30 mm dowel so the chamfered end remains accessible above the idler carriage. Fit the sensor and verify the filament path.
+3. Check the complete servo stroke by hand with power off; set safe limits in [Klipper](Klipper/) for the V3 linkage before running a load cycle. Do not reuse old servo angles without calibration.
+
+The original YouTube and MakerWorld links are retained for reference; the V3 files on this repository are the current hardware. The 3D clip illustrates movement rather than calibrated servo kinematics.
 
 ## RXFA Panel for Mainsail, Voyager UI and Fluidd
 
@@ -149,3 +149,4 @@ When idle, restart **Moonraker**. In Mainsail, refresh **Machine → Update Mana
 Show me how you mounted yours! Post a make on [MakerWorld](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) or open an issue with your build version, photos and feedback.
 
 **RAIDY · RX Projects** · [License](LICENSE) · [Changelog](CHANGELOG.md)
+
