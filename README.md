@@ -93,6 +93,8 @@ The original YouTube and MakerWorld links are retained for reference; the V3 fil
 
 ## RXFA Panel for Mainsail, Voyager UI and Fluidd
 
+**🌐 Multilingual web panel** — Choose English, Português, Español or 简体中文 (Simplified Chinese) using the globe beside **Pin setup** or inside **Settings**. Your browser remembers your choice. The main controls and settings are translated. Some help text and diagnostic messages remain in English.
+
 ### Web interface preview
 
 Screenshots from the current development build in offline demo mode. Click any image to enlarge.
