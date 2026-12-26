@@ -44,6 +44,39 @@ V3 is the current hardware design. The older Standard and Simplified printed set
 | [Illustrated assembly guide](Assembly/README.md) | Six steps and printable parts overview |
 | [8-second 3D mechanism animation](Media/RXFA-V3-Mechanism.mp4) | Orbit and illustrative cutaway of grip, drive and release |
 
+### V3 exploded view
+
+[![RXFA V3 exploded view with 17 numbered part labels](Media/RXFA-V3-Parts-Key.png)](Media/RXFA-V3-Parts-Key.png)
+
+[Full-size labeled view](Media/RXFA-V3-Parts-Key.png) · [View without labels](Media/RXFA-V3-Exploded-Light-Blue.png) · [Assembly guide](Assembly/README.md) · [Hardware list](Hardware/README.md)
+
+<details>
+<summary>Parts key and mounting hardware</summary>
+
+P codes identify printed parts. H codes identify hardware in the CAD assembly. Small components are shown with their assemblies.
+
+| No. | Part | CAD reference and hardware |
+|---|---|---|
+| 01 | Idler dowel pin | H05 · Ø3 × 30 mm |
+| 02 | BMG idler gear | H04 · H06 needle bearings |
+| 03 | Outlet fitting | H08 · ECAS04 connector, collet and insert |
+| 04 | Outlet guide | P05 · H13 mounting screws |
+| 05 | BMG drive gear | H04 · motor side |
+| 06 | Guide rods | H07 · two Ø5 × 45 mm rods |
+| 07 | Main frame | P02 · H11 motor screws |
+| 08 | Stepper motor | H03 · NEMA 17 and shaft |
+| 09 | Enclosure | P01 · outer housing |
+| 10 | Slotted link | P08 · H01 M3 heat-set insert and H18 link screw |
+| 11 | Servo crank | P07 · H16 follower bearing, H17 follower screw, H19 servo screw and H20 washer |
+| 12 | Idler carriage | P06 · two H15 SF-1 bushings |
+| 13 | Rail support | P03 · H11 support screws |
+| 14 | Servo | H02 · 17 g servo, mounts and output with H11 screws |
+| 15 | Inlet guide | P04 · H12 mounting screws |
+| 16 | Inlet fitting | H08 · ECAS04 connector, collet and insert |
+| 17 | Filament switch | H09 · microswitch, H10 Ø3.5 mm ball and H14 screws |
+
+</details>
+
 [![RXFA V3 mechanism](Media/RXFA-V3-Mechanism.jpg)](Media/RXFA-V3-Mechanism.jpg)
 
 [![RXFA V3 product detail](Media/RXFA-V3-Detail.jpg)](Media/RXFA-V3-Detail.jpg)
