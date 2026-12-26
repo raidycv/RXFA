@@ -167,6 +167,10 @@ for(const name of ['Start','End','Cancel']){
    selectHook();
    try{copied=document.execCommand('copy')}catch{}
   }
-  put('hookFeedback',copied?'Copied '+command:command+' selected. Press Ctrl+C, ⌘C or tap Copy in the selection menu.')
+  const btn=$('copy'+name);
+  clearTimeout(btn.resetCopy);
+  btn.classList.toggle('copied',copied);
+  if(copied)btn.resetCopy=setTimeout(()=>btn.classList.remove('copied'),1600);
+  put('hookFeedback',copied?'':command+' selected. Press Ctrl+C, ⌘C or tap Copy in the selection menu.')
  }
 }

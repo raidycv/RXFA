@@ -244,9 +244,13 @@ header .rx-brand img{width:72px;height:auto}
 #homeView .path .schematic{flex:1;display:grid;align-items:center}
 #homeView .path .schematic svg{max-height:390px}
 
-.hookCopies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin:14px 0 6px}
-.hookCopies>div{display:flex;align-items:stretch;min-width:0}
-.hookCopies input{min-width:0;flex:1;border-radius:8px 0 0 8px;font:14px monospace;padding:9px;color:#bde5ff;-webkit-user-select:text;user-select:text;cursor:text}
-.hookCopies button{padding:8px 12px;border-radius:0 8px 8px 0;background:#163650;color:#ade1ff;border-color:#346488}
+#homeView .hookCopies{display:flex;flex-wrap:wrap;align-items:center;gap:3px 18px;margin:8px 0 2px}
+.hookCopies>div{display:inline-flex;align-items:center;gap:3px}
+#homeView .hookCopies input[readonly]{appearance:none;min-width:0;min-height:0;height:auto;background:transparent;border:0;box-shadow:none;padding:0;margin:0;font:13px/1.4 monospace;letter-spacing:0;color:#bec7d0;-webkit-user-select:text;user-select:text;cursor:text}
+#homeView .hookCopies button{display:grid;place-items:center;width:26px;height:26px;min-height:0;min-width:0;margin:0;padding:0;border:0;border-radius:5px;background:transparent;box-shadow:none;color:#87c9ef}
+#homeView .hookCopies button:is(:hover,:focus-visible){background:#ffffff12;color:#c1eaff}
+#homeView .hookCopies button.copied{color:#80dfcb}
+.hookCopies button.copied svg{display:none}
+.hookCopies button.copied:after{content:"✓"}
 #hookHelp,#hookFeedback,#routeResult{-webkit-user-select:text;user-select:text;text-transform:none}
 #hookFeedback:not(:empty){display:block;color:#80dfcb;margin:6px 0}
