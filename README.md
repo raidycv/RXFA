@@ -90,6 +90,14 @@ P codes identify printed parts. H codes identify hardware in the CAD assembly. S
 
 [![V3 printable parts](Assembly/Parts.jpg)](Assembly/README.md)
 
+## V3 assembly overview
+
+**[View the complete 15-step assembly guide](Assembly/README.md)** — from the heat-set insert and idler carriage to cable routing and final enclosure installation.
+
+[![RXFA V3 assembly overview — all 15 illustrated steps](Assembly/V3/RXFA-V3-Assembly-Overview.webp)](Assembly/README.md)
+
+[Open full-size assembly overview](Assembly/V3/RXFA-V3-Assembly-Overview.webp)
+
 ## Before you start
 
 1. Use the V3 printable files together. Fit the two SF-1 bushings and the single M3 heat-set insert in the new slotted link. No compression spring is required.

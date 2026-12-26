@@ -19,6 +19,8 @@ Use one V3 set only. The new slotted link replaces the compression-spring mechan
 
 ## Illustrated assembly guide
 
+[View the complete 15-step assembly overview](V3/RXFA-V3-Assembly-Overview.webp)
+
 15 V3-specific steps rendered from the actual V3 CAD, with lighter charcoal shading and clean blue assembly indicators for improved visibility. Click each image for its full 1920 × 1200 resolution. The exploded parts key is available [here](../Media/RXFA-V3-Parts-Key.png).
 
 **Important assembly order:** Install the heat-set insert from the inside of the link, press in both bushings, and fasten the link to the carriage from inside the empty gear fork before fitting the idler gear and Ø3 × 30 mm axle. Seat the Ø5 mm rails in the main frame before sliding on the carriage and securing the rail support. Fit the crank and bearing before testing the loose servo in its calibrated closed-grip position. Connect the cables, then pass all three harnesses through the large semicircular cable exit before seating the mechanism in the enclosure. The cable paths are illustrative; keep excess cable away from moving parts.
