@@ -243,3 +243,10 @@ header .rx-brand img{width:72px;height:auto}
 #homeView .path{display:flex;flex-direction:column}
 #homeView .path .schematic{flex:1;display:grid;align-items:center}
 #homeView .path .schematic svg{max-height:390px}
+
+.hookCopies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin:14px 0 6px}
+.hookCopies>div{display:flex;align-items:stretch;min-width:0}
+.hookCopies input{min-width:0;flex:1;border-radius:8px 0 0 8px;font:14px monospace;padding:9px;color:#bde5ff;-webkit-user-select:text;user-select:text;cursor:text}
+.hookCopies button{padding:8px 12px;border-radius:0 8px 8px 0;background:#163650;color:#ade1ff;border-color:#346488}
+#hookHelp,#hookFeedback,#routeResult{-webkit-user-select:text;user-select:text;text-transform:none}
+#hookFeedback:not(:empty){display:block;color:#80dfcb;margin:6px 0}

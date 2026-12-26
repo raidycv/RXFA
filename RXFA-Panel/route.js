@@ -75,7 +75,7 @@ $('heatRoute').onclick=()=>routeBegin(routeHeatChoice,$('heatTarget').value,true
 function showHookHelp(){
  const mode=$('routeStart').value;
  const start=mode==='3'?'Place RXFA_PRINT_START after M109 and before priming. This mode enables AFTER_HEAT=1. With secondary verification, finish loading before printing.':mode==='1'?'Run RXFA_PRINT_START while idle. Finish loading before starting the print.':'Use RXFA_PRINT_START for preflight.';
- put('hookHelp',start+' End: RXFA_PRINT_END · Cancel: RXFA_PRINT_CANCEL.'+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
+ put('hookHelp',start+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
 }
 $('routeStart').onchange=showHookHelp;
 function routeDraw(d){
@@ -154,3 +154,19 @@ async function routeRun(i){
 routeIds.forEach((id,i)=>$(id).onclick=()=>routeRun(i));
 $('applyRoute').onclick=()=>routeRun(5);
 $('routeTemp').oninput=()=>put('heatLabel','Heat · '+$('routeTemp').value+'°');
+
+for(const name of ['Start','End','Cancel']){
+ const field=$('hook'+name);
+ function selectHook(){field.focus();field.select();field.setSelectionRange(0,field.value.length)}
+ field.onclick=field.onfocus=()=>field.select();
+ $('copy'+name).onclick=async()=>{
+  const command=field.value;
+  let copied=false;
+  try{await navigator.clipboard.writeText(command);copied=true}
+  catch{
+   selectHook();
+   try{copied=document.execCommand('copy')}catch{}
+  }
+  put('hookFeedback',copied?'Copied '+command:command+' selected. Press Ctrl+C, ⌘C or tap Copy in the selection menu.')
+ }
+}
