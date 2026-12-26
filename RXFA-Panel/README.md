@@ -1,4 +1,6 @@
-# RXFA Control Panel · v0.9.3-dev beta
+# RXFA Control Panel · v0.9.4-dev beta
+
+**v0.9.4-dev** enlarges the square nozzle camera preview to a maximum width of 420 px and keeps the full camera frame visible.
 
 **v0.9.3-dev** persists all print integration preferences, preserves unsaved selections during live updates, allows Apply while safely staged, and places the complete filament timeline beside the optional camera preview.
 

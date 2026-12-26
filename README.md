@@ -24,9 +24,9 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 
 **[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [V3 hardware list and CSV](Hardware/README.md) · [RXFA.cfg · example Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
 
-### RXFA Control Panel · v0.9.3-dev
+### RXFA Control Panel · v0.9.4-dev
 
-[Development ZIP · v0.9.3-dev](Downloads/RXFA-Panel-v0.9.3-dev.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
+[Development ZIP · v0.9.4-dev](Downloads/RXFA-Panel-v0.9.4-dev.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
 
 The example setup requires a toolhead filament sensor. Without one, export the [measured PTFE staging configuration](RXFA-Panel/README.md) from Pin setup. The ZIP links below are the stable 0.7.3 release.
 
