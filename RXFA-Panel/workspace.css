@@ -197,7 +197,7 @@ header .rx-brand img{width:72px;height:auto}
 
 #coolNow{color:#8ad7f9;background:#1a303d;border-color:#355168;padding:7px 11px;font-size:12px;white-space:nowrap}#coolStatus{display:block;color:#a2a9b4;letter-spacing:0;text-transform:none;margin-top:6px}#coolStatus:empty{display:none}#profiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 
-#heatBox .row{flex-wrap:wrap;gap:8px}#heatBox .row button{flex:1 1 auto}#heatUnload{flex-basis:100%!important;background:#227c45;border-color:#358b58}#heatUnloadStatus:not(:empty){display:block;margin-top:8px;letter-spacing:0;text-transform:none}#cancelHeatUnload:not([hidden]){margin-top:8px;width:100%}
+#heatBox .row{flex-wrap:wrap;gap:8px}#heatBox .row button{flex:1 1 auto}.cutUnloadRow{display:flex;gap:8px;width:100%;flex-wrap:wrap}.cutUnloadRow button{padding:10px 6px;font-size:13px}#homeCutUnload{background:#16476b;border-color:#3886bc}#heatUnload{background:#227c45;border-color:#358b58}#heatUnloadStatus:not(:empty){display:block;margin-top:8px;letter-spacing:0;text-transform:none}#cancelHeatUnload:not([hidden]){margin-top:8px;width:100%}
 
 #heatRoute:not([hidden]){flex-basis:100%;background:#215e97;border-color:#428cd0}#cancelRouteWait:not([hidden]){margin-top:8px} .routeLine button:disabled{cursor:default}
 

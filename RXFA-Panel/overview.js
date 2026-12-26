@@ -138,7 +138,7 @@ function homeAllowed(d){
  return !!(live&&d?.stats?.rxfa_home===1&&idle(d)&&!d.stats.heat_goal&&!routeIntent&&!heatUnloadIntent)
 }
 function drawOverviewExtras(d){
- drawPrintColor(d);drawCamera(d);
+ drawPrintColor(d);drawCamera(d);drawCutUnload(d);
  const home=homeAllowed(d);
  $('homeXY').disabled=$('homeAll').disabled=pending||!home;
  $('editCut').disabled=pending||!live||!idle(d)||busy||writing;
@@ -216,3 +216,25 @@ $('saveCutEditor').onclick=async()=>{
 };
 
 function cameraStatus(mode){put('cameraStatus',mode);$('cameraStatus').setAttribute('data-mode',mode)}
+
+function cutUnloadReady(d){
+ return homeAllowed(d)&&hookIdle(d)&&d.stats.rxfa_cut_unload===1&&!!d.stats.cut_hook&&!d.stats.ptfe_mm&&!d.stats.rxfa_inlet_off&&!d.stats.gripped_tip
+}
+function drawCutUnload(d){
+ const b=$('homeCutUnload');
+ b.hidden=!live||!d?.stats?.cut_hook||$('heatUnload').hidden;
+ b.disabled=pending||!cutUnloadReady(d);
+ b.title=d?.stats?.rxfa_cut_unload!==1?'Update RXFA.cfg when idle':d.stats.gripped_tip?'Extruder still grips filament':'Home XY, cut and retract without heating. Cutter must free filament from the gears.'
+}
+$('homeCutUnload').onclick=async()=>{
+ if(pending||!cutUnloadReady(data)||!$('heatBox').open)return;
+ const hook=data.stats.cut_hook;
+ pending=true;session++;polling=false;render();
+ try{
+  const fresh=await read();
+  if(document.hidden||!$('heatBox').open||!cutUnloadReady(fresh)||fresh.stats.cut_hook!==hook)throw Error('Printer or cutter changed. Check the setup.');
+  $('heatBox').close();log('Homing XY, cutting and unloading without preheat');
+  await request('/printer/gcode/script',{script:'RXFA_HOME_CUT_UNLOAD'})
+ }catch(e){log(e.message);put('heatError',e.message);put('heatUnloadStatus',e.message)}
+ finally{pending=false;render();poll()}
+};

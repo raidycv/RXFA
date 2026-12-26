@@ -44,3 +44,7 @@ Open Settings → Camera feed & print color. Select an enabled Moonraker webcam,
 With G-code color enabled, RXFA reads the active print's Moonraker file metadata. If the slicer omitted its color, a supported single material uses its profile color as a labeled default. Ambiguous multi-material jobs retain the manually selected color. No heater or tuning changes are applied.
 
 In Overview → Controls, Edit cutter macro selects an existing printer macro and safely backs up RXFA.cfg before saving. Cut filament, Home XY, and Home all (G28) require the printer to be idle. The homing buttons use RXFA_HOME; compatible configurations upgrade through the panel when idle. The nozzle temperature card is at the top of Controls. It retains the protected preheat dialog and Cooldown action.
+
+### G28 XY ✂️⏬
+
+Select a cutter in Controls → Edit macro. With the updated RXFA.cfg loaded, the nozzle dialog and KlipperScreen offer RXFA_HOME_CUT_UNLOAD. It homes X and Y, runs the configured cutter, waits for queued motion and retracts with the feeder only. RXFA requests no heat. Only select a synchronous cutter that works cold, frees the filament from the extruder gears and raises an error on failure. RXFA cannot detect a missed cut. A custom cutter or homing override can issue its own commands. Keep the motion path clear. Both filament switches must detect filament and the printer must be idle with no recorded extruder grip. For filament already cut and free, use the existing pre-cut option instead.

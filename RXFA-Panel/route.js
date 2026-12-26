@@ -116,7 +116,7 @@ async function routeRun(i){
   const target=Number($('routeTemp').value);
   if(routeHotReady(data,target))return routeBegin(i,target);
   openHeat(i===4?'Select the material temperature. Loading starts automatically at ±4 °C.':'Select the material temperature for safe extruder handoff.');
-  if($('heatBox').open){routeHeatChoice=i;$('heatTarget').value=target;$('heatRoute').hidden=false;put('heatRoute',i===4?'Set target & load hot':'Set target & load');$('heatUnload').hidden=true;$('heatFinish').hidden=true}
+  if($('heatBox').open){routeHeatChoice=i;$('heatTarget').value=target;$('heatRoute').hidden=false;put('heatRoute',i===4?'Set target & load hot':'Set target & load');$('heatUnload').hidden=true;$('homeCutUnload').hidden=true;$('heatFinish').hidden=true}
   return
  }
  const before=data;

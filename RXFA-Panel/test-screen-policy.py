@@ -119,3 +119,15 @@ for job in ('printing','paused'):
     state['print_stats']['state']=job
     assert not extra(state,cm,'cut') and not extra(state,cm,'precut')
 print('PASS touchscreen cut and one-tap cold unload with Hot load on')
+state['print_stats']['state']='standby'
+state[STATE if 'STATE' in globals() else env['STATE']]['rxfa_cut_unload']=1
+cm.add('RXFA_HOME_CUT_UNLOAD')
+assert extra(state,cm,'homecut')=='RXFA_HOME_CUT_UNLOAD'
+assert not extra(state,cm-{'MY_CUT'},'homecut')
+for k,v in [('gripped_tip',1),('service',1),('cut_hook',''),('active',2)]:
+    check=deepcopy(state)
+    check[env['STATE']][k]=v
+    assert not extra(check,cm,'homecut')
+for job in ('printing','paused'):
+    state['print_stats']['state']=job
+    assert not extra(state,cm,'homecut')

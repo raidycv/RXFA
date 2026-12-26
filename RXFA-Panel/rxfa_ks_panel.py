@@ -86,6 +86,14 @@ def cold_actions(status, macros, cut=False):
 
 def extra_action(status, macros, key):
     m = status.get(STATE, {})
+    if key == "homecut":
+        entry = status.get(ENTRY, {})
+        if (m.get("rxfa_cut_unload") == 1 and "RXFA_HOME_CUT_UNLOAD" in macros
+                and not m.get("gripped_tip") and not m.get("ptfe_mm")
+                and entry.get("enabled") is True and entry.get("filament_detected") is True
+                and extra_action(status, macros, "cut")):
+            return "RXFA_HOME_CUT_UNLOAD"
+        return None
     if key == "precut":
         cmd = cold_actions(status, macros, True)[0].get("unload", "")
         return cmd if "PRECUT=1" in cmd else None
@@ -185,7 +193,7 @@ class Panel(ScreenPanel):
             grid.attach(b, left, 0, width, 3)
         extrude = self._gtk.Button("extrude", "Extrude / Retract")
         extrude.connect("clicked", lambda *_: self._screen.show_panel("extrude", "Extrude"))
-        grid.attach(extrude, 0, 5, 20, 1)
+        grid.attach(extrude, 0, 5, 10, 1)
         self.profile = Gtk.Button(label="PLA 210°C")
         self.profile.connect("clicked", lambda *_: self.pages.set_visible_child_name("profiles"))
         self.profile_temps = []
@@ -201,6 +209,11 @@ class Panel(ScreenPanel):
             button = Gtk.Button(label=label)
             self.add_button(button, key, "", "#70462a")
             grid.attach(button, left, 3, width, 1)
+        self.homecut = Gtk.Button(label="G28 XY ✂️⏬")
+        self.homecut.set_no_show_all(True)
+        self.homecut.set_tooltip_text("Home XY, cut and unload without preheating")
+        self.add_button(self.homecut, "homecut", "", "#16476b")
+        grid.attach(self.homecut, 10, 5, 10, 1)
         self.cold.connect("toggled", self.change_mode)
         grid.attach(self.profile, 0, 4, 12, 1)
         grid.attach(self.preheat, 12, 4, 4, 1)
@@ -319,7 +332,8 @@ class Panel(ScreenPanel):
         cold = self.cold.get_active()
         self.cold.set_sensitive(not self.sending)
         allowed, note = policy(status, self.macros(), cold)
-        for key in ("cut", "precut"):
+        self.homecut.set_visible(bool(status.get(STATE, {}).get("cut_hook")))
+        for key in ("cut", "precut", "homecut"):
             allowed[key] = bool(extra_action(status, self.macros(), key))
         if cold and not status.get(STATE, {}).get("destinations"):
             note = "Update RXFA.cfg for feeder-only controls"

@@ -187,7 +187,7 @@ function checkHeatUnload(d){
 $('cancelHeatUnload').onclick=e=>{e?.stopPropagation();cancelHeatUnload()};
 function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
- routeHeatChoice=null;$('heatRoute').hidden=true;$('heatUnload').hidden=false;
+ routeHeatChoice=null;$('heatRoute').hidden=true;$('heatUnload').hidden=false;drawCutUnload(data);
  $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
