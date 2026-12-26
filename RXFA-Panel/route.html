@@ -19,8 +19,8 @@
 
 <div class="routeFields"><label><input id="routeCool" type="checkbox"> Cooldown after load/unload</label><label>Delay (s)<input type="number" id="routeDelay" value="120" min="10" max="3600"></label>
 <label>After print<select id="routeEnd"><option value="0">Nothing</option><option value="1">Park</option><option value="2">Unload</option></select></label>
-<label>Before print<select id="routeStart"><option value="0">Require filament</option><option value="1">Auto load before print (idle preflight)</option><option value="2">Warn only</option></select></label>
+<label>Before print<select id="routeStart"><option value="0">Require filament</option><option value="1">Auto load before print (idle preflight)</option><option value="2">Warn only</option><option id="afterHeatOption" value="3" disabled>Finish handoff after heating</option></select></label>
 <label>On cancel<select id="routeCancel"><option value="0">Leave in place</option><option value="1">Release after cancellation</option></select></label><button id="applyRoute">Apply</button></div>
-<button id="cancelRouteWait" hidden>Cancel automatic load</button><small id="routeResult">Integration hooks: RXFA_PRINT_START, RXFA_PRINT_END, RXFA_PRINT_CANCEL. Auto load must finish before starting the print.</small>
+<button id="cancelRouteWait" hidden>Cancel automatic load</button><small id="hookHelp">Integration hooks: RXFA_PRINT_START, RXFA_PRINT_END, RXFA_PRINT_CANCEL.</small><small id="routeResult"></small>
 </div><section id="overviewCamera" class="overviewCamera" hidden><div class="row"><h4 id="cameraTitle">Camera feed</h4><span id="cameraStatus" role="status">Connecting…</span></div><div class="cameraViewport"><img id="cameraImage" alt="Configured printer camera" referrerpolicy="no-referrer" hidden><span id="cameraPlaceholder">Camera unavailable</span></div></section></div>
 </section>
