@@ -1,4 +1,6 @@
-# RXFA Control Panel · v0.9-dev beta
+# RXFA Control Panel · v0.9.1-dev beta
+
+**v0.9.1-dev** adds the RX browser tab icon. This is a web-only change.
 
 **Offline development build.** Do not install during a print. The standard path requires an entry sensor and a toolhead filament switch. In Pin setup, read the printer and open **Load, unload & cooldown settings**. Check the generated configuration, save it and restart only while idle. Updating the panel alone does not register new firmware macros.
 

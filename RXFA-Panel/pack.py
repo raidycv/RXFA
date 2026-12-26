@@ -1,5 +1,5 @@
 from pathlib import Path as P
-import re,json,difflib,tempfile,os
+import re,json,difflib,tempfile,os,base64
 # Represent older config templates as edits against the current one.
 def delta(path):
  old=P(path).read_text()
@@ -29,6 +29,9 @@ s=s.replace('<button id="mode">Connect printer</button>', '<button id="mode" hid
 s=s.replace('</style>',P('workspace.css').read_text()+'</style>').replace('<article>',P('workspace.html').read_text()+'<div id="homeView"><article>',1).replace('<div class="row" id="foot">','</div><div class="row" id="foot">')
 s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\n'+P('profiles.js').read_text()+'\n'+P('overview.js').read_text()+'\n'+P('sidebar.js').read_text()+'\n'+P('language.js').read_text()+'\nstartPanel();\n</script>')
 s=s.replace('<article class="lower">',P('route.html').read_text()+'<article class="lower">')
+# Keep the favicon self-contained for all frontends and offline copies.
+icon=base64.b64encode(P('favicon.png').read_bytes()).decode('ascii')
+s=s.replace('</title>', '</title><link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,'+icon+'">', 1)
 assert '<title>RXFA' in s and 'startPanel();' in s and s.count('<script>')==1
 with tempfile.NamedTemporaryFile(dir='web',mode='w',encoding='utf8',delete=False) as tmp:
  tmp.write(s)
