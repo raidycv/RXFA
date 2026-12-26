@@ -24,7 +24,7 @@ const groups={
  'Unload':[
  ['unload_pre_distance','Initial retract','mm',0.1,50,'Extruder-only pull before the feeder engages.'],
  ['unload_shared','Shared retract','mm',0.1,50,'Distance the two motors pull together.'],
- ['unload_distance','Final retract','mm',1,5000,'Feeder-only pull after the shared move.'],
+ ['unload_distance','Final retract','mm',1,5000,'Maximum feeder-only pull. Stops here even if the entry sensor stays triggered.'],
  ['unload_min','Minimum target','°C',150,350,'Minimum nozzle target for heated unload. Klipper must also permit extrusion.'],
  ['unload_speed','Unload speed','mm/s',1,200,'Speed of the final retract.']]
 };
@@ -114,7 +114,7 @@ function updateSet(){
  put('modeHelp',on?'Hand off and purge when hot. Heat the nozzle separately.':'Stop at the toolhead sensor and release, even when hot. With 0.7.1 macros, Unload can retract staged filament without heating. Heat and select Finish load to extrude.');
  const v=draft,err=check(v,cap),edits=describe();
  const n=x=>Number(x.toFixed(3));
- put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Feeder retract '+n(v.unload_distance+v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Handoff'&&!on?'These settings apply when you manually finish a staged load.':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
+ put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Final retract '+n(v.unload_distance)+' mm   ·   Shared move '+n(v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Handoff'&&!on?'These settings apply when you manually finish a staged load.':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
  put('review',edits||'No unsaved changes');
  put('warning',err||(live&&!savable(data)?'Wait until RXFA is ready.':live&&!idle(data)?'Print in progress or paused. Save only. Restart manually after the job.':''));
  $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));

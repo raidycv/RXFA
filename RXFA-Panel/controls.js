@@ -162,6 +162,7 @@ function cooldownAllowed(d){
 }
 let heatUnloadIntent=null;
 function autoUnloadEligible(d,target){
+ if(d?.stats?.remove_tip&&d.entry&&!d.tool)return false;
  return !!(d?.ready&&d.enabled&&!d.running&&!d.paused&&!d.sd&&!d.service&&!d.stats?.ptfe_mm&&(!live||['standby','complete','cancelled'].includes(d.print)&&d.paused===false&&d.sd===false)&&[0,5,6].includes(d.a)&&(d.entry||d.tool)&&target>0&&(target>=unloadMin(d)||externalUnload(d)||feederOnlyUnload(d))&&(!live||d.stats?.rxfa_unload===1||d.a!==6))
 }
 function unloadSnapshot(d,target){

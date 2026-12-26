@@ -97,7 +97,7 @@ function allowed(d,k){
  case 'load':return !d.paused&&d.print!=='paused'&&d.a===0&&d.entry&&!d.tool;
  case 'retry':return d.a===5&&d.entry;
  case 'finish':return (d.a===3||(d.a===6&&d.entry))&&d.tool&&d.hot;
- case 'unload':return (d.a===6&&!!d.stats?.gripped_tip&&d.tool&&d.entry&&(unloadHot(d)||!!d.stats.unload_hook&&!d.paused))||externalUnload(d)||feederOnlyUnload(d)||[0,5].includes(d.a)&&unloadHot(d)&&(d.tool||d.entry);
+ case 'unload':if(d.stats?.remove_tip&&d.entry&&!d.tool)return false;return (d.a===6&&!!d.stats?.gripped_tip&&d.tool&&d.entry&&(unloadHot(d)||!!d.stats.unload_hook&&!d.paused))||externalUnload(d)||feederOnlyUnload(d)||[0,5].includes(d.a)&&unloadHot(d)&&(d.tool||d.entry);
  default:return false}
 }
 function message(d){
@@ -122,6 +122,7 @@ function message(d){
  if(d.a===3)return d.hot?'Waiting for the automatic handoff.':'Heat the nozzle in your printer UI. RXFA will check again.';
  if(d.a)return 'Cycle in progress. Keep hands clear of the gears.';
  if(d.tool)return d.hot?'Toolhead sensor detected. Unload before loading again.':'Toolhead sensor detected. Select Unload to set the nozzle temperature. If no filament is present, check the sensor.';
+ if(d.stats?.remove_tip&&d.entry)return 'Final retract complete. Remove filament from the feeder entry.';
  if(feederOnlyUnload(d))return 'Toolhead clear. Load or retract with the feeder. '+(d.hotLoad?'Hot handoff waits for heat.':'Hot load OFF stops at the toolhead sensor.');
  if(!d.entry)return 'Insert filament to start automatic loading.';
  return live?'Entry detected. Load only if automatic loading has not started.':'Filament is at the inlet. Select Load filament to simulate a cycle.';

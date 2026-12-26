@@ -42,5 +42,11 @@ env.setTimeout=fn=>{fn();return 0};
  assert(!/\bG[01]\s+E|SET_HEATER_TEMPERATURE|M10[49]|GCODE_AXIS/.test(retract));
  assert(retract.includes('not entry.filament_detected')&&retract.includes('s.travel >=')&&retract.includes('MOVE={-n}')&&retract.includes('not s.clamped'));
  assert(src.split('[gcode_macro AUTOLOADER_ABORT]')[1].split('\n[')[0].includes('_RXFA_RETRACT_TICK DURATION=0'));
+ assert(!retract.includes('s.unload_shared'));
+ assert(retract.includes('[5.0, s.unload_distance|float - s.travel|float]|min'));
+ assert(/s.travel \+ n >= s.unload_distance\|float and not s.park_only %}\s+AUTOLOADER_ABORT\s+_RXFA_CHECK_UNLOAD/.test(retract));
+ env.previousLimit=fs.readFileSync('v09beforelimit.cfg','utf8');assert.equal(run('migrateStock(previousLimit)'),src);
+ run("demo();Object.assign(data,{entry:true,tool:false,a:0,stats:{remove_tip:1}})");
+ assert(run("!allowed(data,'unload')&&!autoUnloadEligible(data,220)&&message(data).includes('Final retract')"));
  console.log('PASS hot load switch, staging, heated retry, explicit finish gates, macro branch and legacy migration');
 })().catch(e=>{console.error(e);process.exitCode=1})
