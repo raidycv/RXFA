@@ -3,13 +3,13 @@ const html=fs.readFileSync('web/index.html','utf8'),src=fs.readFileSync('example
 const el=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({}),querySelectorAll:()=>[],close(){},showModal(){}});
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],el()]));
 const files={},calls=[],conf={mcu:{},'mcu EBB36':{},respond:{},pause_resume:{},virtual_sdcard:{}};
-let printAfterBackup=false;let mockMacro=null;let busyRead=false;let restarts=0;let active=false,change=false,bad=false;
+let lastMoment=false;let printAfterBackup=false;let mockMacro=null;let busyRead=false;let restarts=0;let active=false,change=false,bad=false;
 const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'file:',host:'test'},
  fetch:async(url,opt)=>{
   const ok=result=>({ok:true,json:async()=>({result})});
   if(url==='/printer/restart'){restarts++;return ok('ok')}
   if(url==='/printer/info')return ok({state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
-  if(url.startsWith('/printer/objects/query?'))return ok({status:{'gcode_macro _AUTOLOADER':mockMacro,configfile:{config:conf},idle_timeout:{state:busyRead?'Printing':'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active?'printing':'standby'}}});
+  if(url.startsWith('/printer/objects/query?'))return ok({status:{extruder:{target:0},'gcode_macro _AUTOLOADER':mockMacro,configfile:{config:conf},idle_timeout:{state:busyRead?'Printing':'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active||(lastMoment&&url.includes('heater_bed'))?'printing':'standby'}}});
   if(url==='/server/files/list?root=config')return ok(Object.keys(files).map(path=>({path})));
   if(url.startsWith('/server/files/config/'))return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(files[decodeURIComponent(url.slice('/server/files/config/'.length))]).buffer};
   if(url==='/server/files/upload'){
@@ -267,13 +267,31 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert.equal(files['printer.cfg'],after);
  assert.equal(restarts,beforeRestart+1);
  await run('autoUpgrade(d,true)');assert.equal(calls.length,2);
+ const upgraded=files['RXFA.cfg'];
+ files['RXFA.cfg']=upgraded+'# custom';
+ await run('migrationDone=false;migrationAfter=0;autoUpgrade(d,true)');
+ assert.equal(restarts,beforeRestart+1);
+ files['RXFA.cfg']=upgraded;
+ await run('migrationDone=false;migrationAfter=0;autoUpgrade({...d,paused:true},true)');
+ assert.equal(restarts,beforeRestart+1);
+ lastMoment=true;
+ await run('autoUpgrade(d,true)');
+ assert.equal(restarts,beforeRestart+1);
+ lastMoment=false;
+ env.d.target=210;
+ await run('migrationAfter=0;autoUpgrade(d,true)');
+ assert.equal(restarts,beforeRestart+1);
+ env.d.target=0;
+ await run('migrationAfter=0;autoUpgrade(d,true)');
+ assert.equal(restarts,beforeRestart+2,els.saved.textContent);
+ assert.equal(calls.length,2);
  files['RXFA.cfg']=original+'# custom';
  await run('migrationDone=false;migrationAfter=0;autoUpgrade(d,true)');
  assert.equal(calls.length,2);assert.match(els.saved.textContent,/review/);
  files['RXFA.cfg']=original;printAfterBackup=true;
  await run('migrationDone=false;migrationAfter=0;autoUpgrade(d,true)');
  assert.equal(files['RXFA.cfg'],original);assert.equal(calls.length,3);
- assert.equal(restarts,beforeRestart+1);
+ assert.equal(restarts,beforeRestart+2);
  assert.equal(run('migrationDone'),false);
  console.log('PASS idle migration, verified backup, tuning, restart, paused/printing and custom file guards');
  console.log('PASS existing material_0 and named switch, runout preservation, stale wiring and collisions');
