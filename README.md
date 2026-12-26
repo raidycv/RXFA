@@ -8,7 +8,11 @@
 
 [![RXFA V3: spring-free filament autoloader](Media/RXFA-V3-Hero.jpg)](Media/RXFA-V3-Hero.jpg)
 
-**[▶ How it works · 3D cutaway](https://raidycv.github.io/RXFA/videos/#mechanism) &nbsp; · &nbsp; [▶ Watch the web UI in action](https://raidycv.github.io/RXFA/videos/#ui)**
+| [▶ How it works · 3D cutaway](https://raidycv.github.io/RXFA/videos/#mechanism) | [▶ Web UI · Loading cycle](https://raidycv.github.io/RXFA/videos/#ui) |
+| :---: | :---: |
+| [![Servo closes the carriage, gears feed filament and the grip releases](Media/RXFA-V3-Feed-Cycle-Cutaway.gif)](https://raidycv.github.io/RXFA/videos/#mechanism) | [![Web panel tracking filament from entry to toolhead](Media/RXFA-UI/overview-demo.gif)](https://raidycv.github.io/RXFA/videos/#ui) |
+
+Select either animation to play, pause or download the full 15-second video.
 
 I built RXFA because I got tired of pushing filament through two meters of PTFE tubing every time I changed a spool. 😂
 
