@@ -41,12 +41,12 @@ run("reverseEvent('Shared unload FINISHED: coordinated move completed.')");
 assert.equal(els.hotUpper.class,'');assert(els.drive.class.includes('spin'));
 let disk='variable_cool_seconds: 120 # delay\r\n',writes=[];
 env.file=()=>disk;env.save=(name,value)=>{writes.push(name);if(name==='RXFA.cfg')disk=value};
-run('fileRequest=async()=>file();writeVerified=save;read=async()=>data;data.a=0');
+run('fileRequest=async()=>file();writeVerified=save;read=async()=>data;data.a=0;data.clamped=false;data.stats.destinations=1');
 (async()=>{
- await run('saveCoolDelay(45)');
+ await run('savePrintPrefs({cool_seconds:45})');
  assert.equal(disk,'variable_cool_seconds: 45 # delay\r\n');
  assert.equal(writes.length,2);assert(writes[0].startsWith('RXFA/backups/'));
- await run('saveCoolDelay(45)');assert.equal(writes.length,2);
- run('data.running=true');await assert.rejects(run('saveCoolDelay(50)'));assert.equal(writes.length,2);
+ await run('savePrintPrefs({cool_seconds:45})');assert.equal(writes.length,2);
+ run('data.running=true');await assert.rejects(run('savePrintPrefs({cool_seconds:50})'));assert.equal(writes.length,2);
  console.log('PASS cooldown persistence and reverse gear timing');
 })().catch(e=>{console.error(e);process.exitCode=1})

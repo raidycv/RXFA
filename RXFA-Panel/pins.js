@@ -211,13 +211,13 @@ async function getExisting(){
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(raw){
- if(!raw||raw.includes('variable_rxfa_print_hook: 1'))return raw;
+ if(!raw||raw.includes('variable_rxfa_print_prefs: 1'))return raw;
  const rx=raw.replaceAll('\r\n','\n');
  const migrated=migrateKnown(rx);
  return migrated===rx?raw:migrated
 }
 function migrateKnown(rx,checkCurrent=false){
- if(!rx||(!checkCurrent&&rx.includes('variable_rxfa_print_hook: 1')))return rx;
+ if(!rx||(!checkCurrent&&rx.includes('variable_rxfa_print_prefs: 1')))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -247,7 +247,7 @@ function migrateKnown(rx,checkCurrent=false){
   })).filter(Boolean).join('\n');
  const comparable=normalize(rx);
  if(checkCurrent)return normalize(reproduce(templateRX))===comparable;
- return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82,previousSensor82,__STAGE82__,__MIN82__,__TRACE82__,__HOME82__,__HOME09__,__CUT09__,__REV09__,__PRELOAD09__,__BEFORELIMIT__,__SLOW09__,__V091__].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
+ return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82,previousSensor82,__STAGE82__,__MIN82__,__TRACE82__,__HOME82__,__HOME09__,__CUT09__,__REV09__,__PRELOAD09__,__BEFORELIMIT__,__SLOW09__,__V091__,__V092__].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
 }
 const arrivalSection='filament_switch_sensor rxfa_nozzle';
 function managedArrival(pin){return '\n# RXFA managed downstream sensor\n['+arrivalSection+']\nswitch_pin: '+pin+'\npause_on_runout: False\n'}
@@ -494,14 +494,14 @@ $('ptfeDownload').onclick=()=>{
 
 // Run only from the installed live panel, never from an offline preview.
 let migrationDone=false,migrationAfter=0;
-const restartKey='rxfa-auto-print-hook1-'+globalThis.location?.host;
+const restartKey='rxfa-auto-print-prefs1-'+globalThis.location?.host;
 const waitingJob='Print in progress or paused. RXFA will retry activation when idle.';
 function waitingForJob(d){return d.running||d.paused||d.sd||['printing','paused'].includes(d.print)}
 async function activateUpgrade(main,out){
  const files=await getExisting();
  ensure(files.main===main&&files.rx===out,'Configuration changed before restart.');
  const current=await read();
- if(current.stats?.rxfa_print_hook===1){migrationDone=true;return 'RXFA.cfg is active.'}
+ if(current.stats?.rxfa_print_prefs===1){migrationDone=true;return 'RXFA.cfg is active.'}
  if(waitingForJob(current))return waitingJob;
  if(!migrationIdle(current)||current.target!==0||current.clamped)return 'Activation pending until the printer and heaters are idle.';
  const conf=await beforeInstall();
@@ -510,7 +510,7 @@ async function activateUpgrade(main,out){
  const m=o?.[macro];
  if(o?.print_stats?.state==='printing'||o?.print_stats?.state==='paused'||o?.pause_resume?.is_paused||o?.virtual_sdcard?.is_active)return waitingJob;
  if(!migrationIdle(current)||!['standby','complete','cancelled'].includes(o?.print_stats?.state)||o.pause_resume?.is_paused!==false||o.virtual_sdcard?.is_active!==false||!['Ready','Idle'].includes(o.idle_timeout?.state)||o.extruder?.target!==0||(conf.heater_bed&&o.heater_bed?.target!==0)||m?.active!==0||m.service||m.heat_goal||m.clamped)return 'Activation pending until the printer and heaters are idle.';
- if(m.rxfa_print_hook===1){migrationDone=true;return 'RXFA.cfg is active.'}
+ if(m.rxfa_print_prefs===1){migrationDone=true;return 'RXFA.cfg is active.'}
  migrationDone=true;
  if(globalThis.localStorage?.getItem(restartKey))return 'Restart already requested. Check Klipper status if RXFA stays out of date.';
  globalThis.localStorage?.setItem(restartKey,'requested');
@@ -525,7 +525,7 @@ function migrationIdle(d){
 }
 async function autoUpgrade(d,hosted=installed){
  if(!hosted||!live)return;
- if(d.stats?.rxfa_print_hook===1){
+ if(d.stats?.rxfa_print_prefs===1){
   try{if(globalThis.localStorage?.getItem(restartKey))globalThis.localStorage.removeItem(restartKey)}catch{}
   migrationDone=true;
   if($('saved').textContent===waitingJob)put('saved','RXFA.cfg is active.');
@@ -542,7 +542,7 @@ async function autoUpgrade(d,hosted=installed){
   ensure(rx&&/^\s*\[include RXFA\.cfg\]\s*(?:[#;].*)?$/m.test(main),'Check the RXFA.cfg include in printer.cfg.');
   const out=migrateStock(rx);
   if(out===rx){
-   if(rx.includes('variable_rxfa_print_hook: 1')&&migrateKnown(rx.replaceAll('\r\n','\n'),true)){
+   if(rx.includes('variable_rxfa_print_prefs: 1')&&migrateKnown(rx.replaceAll('\r\n','\n'),true)){
     put('saved',await activateUpgrade(main,out))
    }else{
     migrationDone=true;

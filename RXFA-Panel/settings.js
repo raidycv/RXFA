@@ -168,16 +168,20 @@ async function writeVerified(name,text){
  await fileRequest('/server/files/upload',form);
  if(await getFile(name)!==text)throw Error('Read-back mismatch for '+name+'.')
 }
-async function persist(text,next,backup,idleOnly=false){
+async function persist(text,next,backup,idleOnly=false,preferenceGate=null){
  let safe=true;
  const verify=async()=>{
   if(await getFile(configName)!==text)throw Error('File changed externally. Close and reopen settings.');
   const now=await read();
-  if(!idle(now)){
-   if(idleOnly)throw Error('Printer no longer idle. Save cancelled.');
-   safe=false
+  if(preferenceGate){
+   if(!preferenceGate(now)||document.hidden)throw Error('Printer no longer idle or safely staged. Save cancelled.')
+  }else{
+   if(!idle(now)){
+    if(idleOnly)throw Error('Printer no longer idle. Save cancelled.');
+    safe=false
+   }
+   if(!savable(now)||document.hidden)throw Error('Printer no longer idle or panel hidden. Save cancelled.')
   }
-  if(!savable(now)||document.hidden)throw Error('Printer no longer idle or panel hidden. Save cancelled.')
  };
  await verify();await writeVerified(backup,text);await verify();await writeVerified(configName,next);return safe
 }

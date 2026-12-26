@@ -1,6 +1,6 @@
 <section class="routePanel" id="routePanel">
 <div class="routeHeading"><h3>Filament actions</h3><span id="routePosition" role="status">Position unknown</span></div>
-<div class="routeLine" id="routeLine">
+<div class="routeBody"><div class="routeTuning"><div class="routeLine" id="routeLine">
 <div class="routeStage" id="routeStage0"><span class="routeNode" aria-hidden="true">↤</span><small>Feeder</small><button id="destUnload">Unload</button><em id="unloadHeat">Check</em></div>
 <div class="routeStage" id="routeStage1"><span class="routeNode" aria-hidden="true">Ⅱ</span><small>PTFE tube</small><button id="destPark">Park</button><em>Cold</em></div>
 <div class="routeStage" id="routeStage2"><span class="routeNode" aria-hidden="true">◆</span><small>Sensor 1</small><button id="destPrepare">Prepare</button><em>Cold</em></div>
@@ -8,7 +8,7 @@
 <div class="routeStage" id="routeArrival" hidden><span class="routeNode" aria-hidden="true">◇</span><small>Sensor 2</small><strong class="routeVerify">Verify</strong><em id="arrivalState" role="status">Unknown</em></div>
 <div class="routeStage" id="routeStage4"><span class="routeNode" aria-hidden="true">♨</span><small>Nozzle</small><button id="destHot">Load hot</button><em id="heatLabel">Heat</em></div>
 </div>
-<div class="routeBody"><div class="routeTuning"><p id="routeNote" role="status"></p>
+<p id="routeNote" role="status"></p>
 <div class="routeFields"><label>Nozzle °C<input id="routeTemp" type="number" min="170" step="1" value="220"></label>
 <label>Purge mm<input id="routePurge" type="number" min="0" max="50" step="1" value="20"></label>
 <div id="routeProfiles"></div></div>
