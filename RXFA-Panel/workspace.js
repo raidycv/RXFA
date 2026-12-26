@@ -93,7 +93,7 @@ const lessons=[
  ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Klipper restarts automatically if idle.']
 ];
 function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase=-1;clearTimeout(timeoutDemo);put('motionNote','');$('measure').value=''}
-function visit(name){view=name;refreshWork()}
+function visit(name){view=name;refreshWork();drawCamera(data)}
 for(const id of ['overview','guide','historyPage'])$(id).onclick=()=>visit(id);
 $('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
 $('skipCheck').onclick=()=>{

@@ -183,7 +183,7 @@ $('openSet').onclick=async()=>{
  $('openSet').disabled=true;
  const text=live?await getFile(configName):'';
  if(s!==session||pending)return;
- initSet(live?'printer':'demo',text);$('settings').showModal();$('settingsBody').scrollTop=0;return true
+ initSet(live?'printer':'demo',text);$('settings').showModal();$('settingsBody').scrollTop=0;loadViewPrefs();return true
  }catch(e){put('msg',e.message)}finally{$('openSet').disabled=false}
 };
 $('settings').oncancel=e=>{if(busy)e.preventDefault()};

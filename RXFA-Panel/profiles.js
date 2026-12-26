@@ -18,7 +18,7 @@ function chooseProfile(p){
  if(!validProfile(p))return;
  selectedProfile={...p};profileColor=p.color;
  $('strand').style.stroke=p.color;$('flow').style.stroke='#ffffff';
- $('routeTemp').value=p.temp;$('routePurge').value=p.purge;$('routeTemp').oninput();
+ drawPrintColor(data);$('routeTemp').value=p.temp;$('routePurge').value=p.purge;$('routeTemp').oninput();
  put('profileStatus',p.name+' · color & temperature selected. Apply tuning separately.');
 }
 function profileList(){
@@ -62,7 +62,7 @@ $('editProfiles').onclick=async()=>{
  try{await loadProfileDB();fillProfile(selectedProfile||{...presetProfile('PLA'),name:'My PLA'});put('profileMessage',profileScope||'Demo browser');$('profilesDialog').showModal()}finally{profileBusy=false}
 };
 $('closeProfiles').onclick=()=>$('profilesDialog').close();
-$('profileColor').oninput=()=>{if(/^#[0-9a-f]{6}$/i.test($('profileColor').value)){profileColor=$('profileColor').value;$('strand').style.stroke=profileColor}};
+$('profileColor').oninput=()=>{if(/^#[0-9a-f]{6}$/i.test($('profileColor').value)){profileColor=$('profileColor').value;$('strand').style.stroke=profileColor;drawPrintColor(data)}};
 $('saveProfile').onclick=async()=>{
  if(profileBusy)return;profileBusy=true;
  try{const p=readProfile(),i=savedProfiles.findIndex(x=>x.name.toLowerCase()===p.name.toLowerCase()),list=[...savedProfiles];if(i>=0)list[i]=p;else list.push(p);await writeProfiles(list);chooseProfile(p);put('profileMessage','Saved · '+profileScope)}catch(e){put('profileMessage',e.message)}finally{profileBusy=false}
@@ -89,6 +89,6 @@ $('spoolColor').onclick=async()=>{
  try{const s=await request('/server/spoolman/status');if(!Number.isInteger(s.spool_id)||s.spool_id<=0)throw Error('Select a spool in Spoolman first.');
  const r=await request('/server/spoolman/proxy',{request_method:'GET',path:'/v1/spool/'+s.spool_id,use_v2_response:true});
  const raw=(r.response||r)?.filament?.color_hex; if(!/^[0-9a-f]{6}$/i.test(raw||''))throw Error('No single filament color available.');
- profileColor='#'+raw;$('strand').style.stroke=profileColor;$('flow').style.stroke='#ffffff';put('profileStatus','Color from active Spoolman spool');
+ profileColor='#'+raw;$('strand').style.stroke=profileColor;$('flow').style.stroke='#ffffff';drawPrintColor(data);put('profileStatus','Color from active Spoolman spool');
  }catch(e){put('profileStatus',e.message)}
 };

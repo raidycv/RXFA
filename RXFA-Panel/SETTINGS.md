@@ -4,7 +4,7 @@ Open Settings at the top of the panel. Each field has a unit and a short explana
 
 ## Three ways to save
 
-- **Demo** saves the mode and 21 values to this browser only. Speed, search limit and retry count update on the dashboard. Simulated animation timing stays fixed. Demo values never migrate to the printer.
+- **Demo** saves the mode and 22 values to this browser only. Speed, search limit and retry count update on the dashboard. Simulated animation timing stays fixed. Demo values never migrate to the printer.
 - **Open .cfg** in demo mode reads your existing RXFA.cfg locally. Change a value and choose Download .cfg for a revised copy. Check your downloads for a renamed copy if you already have a file with that name. No network transfer is needed. The included example is for testing the editor only.
 - **Connected printer** reads the existing RXFA.cfg directly from the top of Moonraker’s config folder. Save config shows the printer address and old and new values for confirmation. The file must be writable. A verified RXFA-<timestamp>.bak is created next to it before replacement. Verified saves request a Klipper restart after a fresh idle check. An active or paused job defers the restart until you do it manually.
 
@@ -16,7 +16,7 @@ Open Settings at the top of the panel. Each field has a unit and a short explana
 | Servo | Grip and release positions, signal reset and settling times |
 | Retries | Attempt count, retract distance, forward distance, speed and sensor delay |
 | Handoff | Heat timeout, joint feed distance and speed, purge distance |
-| Unload | Initial extruder pull, shared pull, feeder-only distance and speed |
+| Unload | Initial extruder pull, shared pull, feeder-only distance, speed and minimum target |
 
 The slow section is part of the initial search distance. Retries can add extra travel. The servo release edit also updates initial_angle. Verify the real linkage limits and your extruder's max_extrude_only_distance. Input limits are editing guardrails and cannot guarantee mechanical fit.
 
@@ -35,3 +35,12 @@ Follow README.md. The supplied installer refuses to overwrite files. For an upgr
 ## Validation
 
 Run node test-cold.cjs for the mode switch. From the extracted folder run node test.cjs and node test-settings.cjs examples/RXFA.cfg with Node 20 or newer. Tests simulate Moonraker and never contact your printer. Hardware and actual permissions remain untested.
+
+
+## Overview display and commands
+
+Open Settings → Camera feed & print color. Select an enabled Moonraker webcam, or Off, and save display settings. RXFA shows MJPEG streams live and uses periodically refreshed snapshots when the configured camera has a supported snapshot URL. The square camera viewport preserves the image aspect ratio. The selection and color preference are stored in the browser per printer address.
+
+With G-code color enabled, RXFA reads the active print's Moonraker file metadata. If the slicer omitted its color, a supported single material uses its profile color as a labeled default. Ambiguous multi-material jobs retain the manually selected color. No heater or tuning changes are applied.
+
+In Overview → Controls, Edit cutter macro selects an existing printer macro and safely backs up RXFA.cfg before saving. Cut filament, Home XY, and Home all (G28) require the printer to be idle. The homing buttons use RXFA_HOME; compatible configurations upgrade through the panel when idle. The nozzle temperature card is at the top of Controls. It retains the protected preheat dialog and Cooldown action.

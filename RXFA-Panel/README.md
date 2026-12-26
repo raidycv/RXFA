@@ -129,6 +129,12 @@ Do not start a print from another interface while servicing. The firmware suspen
 
 Stop jog prevents subsequent commands. Each command is at most 5 mm. For immediate shutdown use your printer emergency stop. Verify servo movement visually if there is no grip switch. The wizard uses your physical distance measurement. Live changes must be saved and Klipper restarted before the test cycle. The calibration test may purge hot filament.
 
+### Overview: camera, filament color and quick actions
+
+The nozzle temperature and cooldown controls are now in the main Controls card. Configure a compatible Moonraker webcam under Settings → Overview display. The optional square preview appears on the filament actions card; MJPEG streams are live and supported snapshots refresh periodically. During a job, the path uses G-code filament color/material where available, otherwise it retains the chosen profile. Edit the cutter macro from the cutter tile. Home XY and Home all require idle Klipper and the updated RXFA.cfg.
+
+[15-second loading demo](../Media/RXFA-UI/overview-demo.mp4) (offline simulation).
+
 ### Settings and diagnostics
 
 Back up values downloads the 21 tunables and Hot load as JSON. Original .cfg downloads the unmodified source if available. Restore values accepts the JSON or a compatible RXFA.cfg or .bak and transfers only tunables. Review highlighted changes before saving. Pins and executable macros stay in the destination file. Factory defaults also stages values for review. A live save first makes a verified full-file backup. Restore a complete hardware configuration separately from a trusted original using your printer file manager.

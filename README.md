@@ -20,7 +20,7 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 
 ### RXFA Control Panel · current development build
 
-[Development ZIP](Downloads/RXFA-Panel-v0.8.1-dev.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
+[Development ZIP](Downloads/RXFA-Panel-v0.9-dev.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
 
 The example setup requires a toolhead filament sensor. Without one, export the [measured PTFE staging configuration](RXFA-Panel/README.md) from Pin setup. The ZIP links below are the stable 0.7.3 release.
 
@@ -64,9 +64,11 @@ The original YouTube and MakerWorld links are retained for reference; the V3 fil
 
 Screenshots from the current development build in offline demo mode. Click any image to enlarge.
 
-**Overview** — Live filament path, loading and unloading controls, material presets and print-cycle options.
+**Overview** — Animated filament path and servo grip, nozzle temperature and cooldown in Controls, cutter and homing shortcuts, material presets, print-cycle options and an optional square camera preview. The filament color can follow supported G-code metadata.
 
-[![RXFA overview](Media/RXFA-UI/overview.png)](Media/RXFA-UI/overview.png)
+**[Watch the 15-second loading and grip-release demo](Media/RXFA-UI/overview-demo.mp4)** · Offline simulation; the camera preview uses a sample image.
+
+[![RXFA overview](Media/RXFA-UI/overview-new.jpg)](Media/RXFA-UI/overview-new.jpg)
 
 | Calibration | Diagnostics |
 |---|---|

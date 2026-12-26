@@ -47,7 +47,7 @@ html,body,main,article,section,.controls,.path,.row,.lower>*{min-width:0}
 header>div>.row{min-width:0}
 #badge{white-space:nowrap}
 #homeView article:not(.lower){grid-template-columns:minmax(0,1.95fr) minmax(260px,1fr)}
-#homeView .lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr)}
+#homeView .lower{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
 #homeView .schematic svg{height:auto}
 @media(max-width:960px){
  #homeView article{gap:12px}
@@ -61,7 +61,7 @@ header>div>.row{min-width:0}
 @media(max-width:735px){
  #homeView article:not(.lower){grid-template-columns:minmax(0,1fr)}
  #homeView .lower{grid-template-columns:repeat(2,minmax(0,1fr))}
- #homeView .lower section:last-child{grid-column:1/-1}
+ #homeView .lower section:last-child{grid-column:auto}
 }
 @media(max-width:420px){
  #homeView .lower{grid-template-columns:1fr}
@@ -200,3 +200,46 @@ header .rx-brand img{width:72px;height:auto}
 #heatBox .row{flex-wrap:wrap;gap:8px}#heatBox .row button{flex:1 1 auto}#heatUnload{flex-basis:100%!important;background:#227c45;border-color:#358b58}#heatUnloadStatus:not(:empty){display:block;margin-top:8px;letter-spacing:0;text-transform:none}#cancelHeatUnload:not([hidden]){margin-top:8px;width:100%}
 
 #heatRoute:not([hidden]){flex-basis:100%;background:#215e97;border-color:#428cd0}#cancelRouteWait:not([hidden]){margin-top:8px} .routeLine button:disabled{cursor:default}
+
+.pathStatus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#jobMaterial{display:inline-flex;align-items:center;gap:6px;color:#c4cbd4;font-size:12px}
+#jobColor{width:12px;height:12px;border:1px solid #718090;border-radius:4px;flex:none}
+.quickTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.quickTools button{padding:9px 4px;font-size:12px;white-space:normal;min-width:0;align-items:center;justify-content:center;line-height:1.25}
+.cutterTile{display:flex;flex-direction:column;justify-content:center;min-width:0;background:#242b35;border:1px solid #393f49;border-radius:10px;padding:3px}
+.controls .cutterTile button{background:transparent;border:0;padding:4px 2px}
+.controls .cutterTile .cutEdit{font-size:11px;color:#afbdce;font-weight:500}
+.controls .cutterTile button:focus-visible{outline-offset:-2px}
+#toolNote:not(:empty){color:#aab5c4;font-size:12px}
+.routeBody{display:flex;align-items:flex-start;gap:16px;margin-top:10px}
+.routeTuning{flex:1 1 auto;min-width:0}.routeTuning #routeNote{margin-top:0}
+.overviewCamera{flex:0 0 clamp(180px,23%,285px);min-width:0;border:1px solid #3a414a;border-radius:10px;padding:9px;background:#171a1e}
+.overviewCamera h4{font-size:13px;margin:0}.overviewCamera .row{gap:5px;margin-bottom:7px}
+#cameraStatus{font-size:11px;color:#9faebc}#cameraStatus[data-mode="Live"]{color:var(--mint);background:#16342f;padding:2px 7px;border-radius:12px;font-weight:600}#cameraStatus[data-mode="Live"]:before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:5px}
+.cameraViewport{aspect-ratio:1;position:relative;overflow:hidden;border-radius:7px;background:#0c0e12;display:grid;place-items:center}
+#cameraImage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#cameraPlaceholder{font-size:12px;color:#a2a9b4;text-align:center;padding:8px}
+.cameraSettingsFields{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+@media(max-width:690px){.routeBody{flex-direction:column}.overviewCamera{width:min(100%,315px);flex:auto;align-self:center}.routeTuning{width:100%}}
+
+#cutEditor{width:min(440px,94vw)}#cutEditor select{display:block;width:100%;margin-top:6px}
+#cutEditor p{color:#aeb6c1;font-size:13px}#cutEditorTitle{margin:0}
+#cutEditor .row:last-child{margin-top:14px}
+
+.controls #nozzle{border:1px solid #303843;background:#11161d;border-radius:11px;padding:12px;margin:0}
+.controls #nozzle .row{justify-content:space-between;align-items:center;flex-wrap:wrap}
+.controls #nozzle button{width:auto}
+.controls #nozzle #setHeat{font-size:12px;white-space:nowrap;padding:0;letter-spacing:.035em;justify-content:flex-start}
+.controls #nozzle #coolNow{padding:5px 9px;font-size:12px}
+.controls #nozzle .big{margin:3px 0;font-size:24px;line-height:1.2}
+.controls #nozzle meter{margin:4px 0;height:9px;accent-color:#36b95b}
+.controls #nozzle p{min-height:0;margin:3px 0 0;font-size:12px}
+.controls #nozzle #loadMode{display:block;font-size:12px}
+.controls #hint{min-height:0;margin:0}
+.controls #toolNote:empty{display:none}
+#homeView .lower{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:420px){#homeView .lower{grid-template-columns:1fr}}
+/* Keep the filament path centered in the card beside the expanded controls. */
+#homeView .path{display:flex;flex-direction:column}
+#homeView .path .schematic{flex:1;display:grid;align-items:center}
+#homeView .path .schematic svg{max-height:390px}
