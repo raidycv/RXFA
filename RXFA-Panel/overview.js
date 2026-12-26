@@ -218,13 +218,13 @@ $('saveCutEditor').onclick=async()=>{
 function cameraStatus(mode){put('cameraStatus',mode);$('cameraStatus').setAttribute('data-mode',mode)}
 
 function cutUnloadReady(d){
- return homeAllowed(d)&&hookIdle(d)&&d.stats.rxfa_cut_unload===1&&!!d.stats.cut_hook&&!d.stats.ptfe_mm&&!d.stats.rxfa_inlet_off&&!d.stats.gripped_tip
+ return homeAllowed(d)&&hookIdle(d)&&d.stats.rxfa_cut_unload===2&&!!d.stats.cut_hook&&!d.stats.ptfe_mm&&!d.stats.rxfa_inlet_off&&d.permitted===true
 }
 function drawCutUnload(d){
  const b=$('homeCutUnload');
  b.hidden=!live||!d?.stats?.cut_hook||$('heatUnload').hidden;
  b.disabled=pending||!cutUnloadReady(d);
- b.title=d?.stats?.rxfa_cut_unload!==1?'Update RXFA.cfg when idle':d.stats.gripped_tip?'Extruder still grips filament':'Home XY, cut and retract without heating. Cutter must free filament from the gears.'
+ b.title=d?.stats?.rxfa_cut_unload!==2?'Update RXFA.cfg when idle':!d.permitted?'Preheat for reverse handoff':'Home XY, cut, reverse both drives and unload'
 }
 $('homeCutUnload').onclick=async()=>{
  if(pending||!cutUnloadReady(data)||!$('heatBox').open)return;

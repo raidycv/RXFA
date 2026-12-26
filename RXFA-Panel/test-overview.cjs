@@ -55,10 +55,10 @@ run(html.split('<script>')[1].split('</script>')[0]);
 
  env.oldHome=fs.readFileSync('v09home.cfg','utf8');
  assert.equal(run("migrateStock(oldHome)"),run("templateRX"));
- run("Object.assign(data,{entry:true,tool:true,hot:false,temp:25,target:0});data.stats.rxfa_cut_unload=1;var dispatched=[];request=async(_,q)=>dispatched.push(q.script);openHeat()");
+ run("Object.assign(data,{entry:true,tool:true,hot:false,temp:25,target:0});data.stats.rxfa_cut_unload=2;data.permitted=false;var dispatched=[];request=async(_,q)=>dispatched.push(q.script);openHeat()");
  assert(els.homeCutUnload.hidden);
  run("data.stats.cut_hook='MY_CUT';render()");
- assert(!els.homeCutUnload.disabled&&!els.homeCutUnload.hidden);
+ assert(els.homeCutUnload.disabled);run("data.permitted=true;render()");assert(!els.homeCutUnload.disabled&&!els.homeCutUnload.hidden);
  run("read=async()=>({...data,running:true})");await els.homeCutUnload.onclick();assert.equal(run('dispatched.length'),0);
  run("read=async()=>({...data})");await els.homeCutUnload.onclick();assert.equal(run('dispatched.join()'),'RXFA_HOME_CUT_UNLOAD');
  console.log('PASS active G-code colors, camera selection and hide, home command and print-state guards, config migration')

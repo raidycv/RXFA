@@ -88,8 +88,8 @@ def extra_action(status, macros, key):
     m = status.get(STATE, {})
     if key == "homecut":
         entry = status.get(ENTRY, {})
-        if (m.get("rxfa_cut_unload") == 1 and "RXFA_HOME_CUT_UNLOAD" in macros
-                and not m.get("gripped_tip") and not m.get("ptfe_mm")
+        if (m.get("rxfa_cut_unload") == 2 and "RXFA_HOME_CUT_UNLOAD" in macros
+                and status.get("extruder", {}).get("can_extrude") is True and not m.get("ptfe_mm")
                 and entry.get("enabled") is True and entry.get("filament_detected") is True
                 and extra_action(status, macros, "cut")):
             return "RXFA_HOME_CUT_UNLOAD"
@@ -211,7 +211,7 @@ class Panel(ScreenPanel):
             grid.attach(button, left, 3, width, 1)
         self.homecut = Gtk.Button(label="G28 XY ✂️⏬")
         self.homecut.set_no_show_all(True)
-        self.homecut.set_tooltip_text("Home XY, cut and unload without preheating")
+        self.homecut.set_tooltip_text("Home XY, cut, reverse both drives and unload. Preheat if required.")
         self.add_button(self.homecut, "homecut", "", "#16476b")
         grid.attach(self.homecut, 10, 5, 10, 1)
         self.cold.connect("toggled", self.change_mode)
