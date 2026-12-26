@@ -19,47 +19,65 @@ Use one V3 set only. The new slotted link replaces the compression-spring mechan
 
 ## Illustrated assembly guide
 
-Ten V3-specific steps rendered from the actual V3 CAD. Click each image for its full 1920 × 1200 resolution. The exploded parts key is also available [here](../Media/RXFA-V3-Parts-Key.png).
+14 V3-specific steps rendered from the actual V3 CAD, with lighter charcoal shading and clean blue assembly indicators for improved visibility. Click each image for its full 1920 × 1200 resolution. The exploded parts key is available [here](../Media/RXFA-V3-Parts-Key.png).
 
-### 1. Mount the stepper and drive gear
+**Important assembly order:** Install the heat-set insert from the inside of the link, press in both bushings, and fasten the link to the carriage from inside the empty gear fork before fitting the idler gear and Ø3 × 30 mm axle. Seat the Ø5 mm rails in the main frame before sliding on the carriage and securing the rail support. Fit the crank and bearing before testing the loose servo in its calibrated closed-grip position. Install and route the cables before fitting the enclosure.
 
-[![Mount the stepper and drive gear](V3/RXFA-V3-01-mount-the-stepper-and-drive-gear.png)](V3/RXFA-V3-01-mount-the-stepper-and-drive-gear.png)
+### 1. Heat-set the insert from inside
+
+[![Heat-set the insert from inside](V3/RXFA-V3-01-heat-set-the-insert-from-inside.png)](V3/RXFA-V3-01-heat-set-the-insert-from-inside.png)
 
 ### 2. Press in the two bushings
 
 [![Press in the two bushings](V3/RXFA-V3-02-press-in-the-two-bushings.png)](V3/RXFA-V3-02-press-in-the-two-bushings.png)
 
-### 3. Build the idler carriage
+### 3. Attach the link before the idler
 
-[![Build the idler carriage](V3/RXFA-V3-03-build-the-idler-carriage.png)](V3/RXFA-V3-03-build-the-idler-carriage.png)
+[![Attach the link before the idler](V3/RXFA-V3-03-attach-the-link-before-the-idler.png)](V3/RXFA-V3-03-attach-the-link-before-the-idler.png)
 
-### 4. Install the carriage and rails
+### 4. Install the BMG idler and axle
 
-[![Install the carriage and rails](V3/RXFA-V3-04-install-the-carriage-and-rails.png)](V3/RXFA-V3-04-install-the-carriage-and-rails.png)
+[![Install the BMG idler and axle](V3/RXFA-V3-04-install-the-bmg-idler-and-axle.png)](V3/RXFA-V3-04-install-the-bmg-idler-and-axle.png)
 
-### 5. Assemble the inlet sensor
+### 5. Mount the stepper and drive gear
 
-[![Assemble the inlet sensor](V3/RXFA-V3-05-assemble-the-inlet-sensor.png)](V3/RXFA-V3-05-assemble-the-inlet-sensor.png)
+[![Mount the stepper and drive gear](V3/RXFA-V3-05-mount-the-stepper-and-drive-gear.png)](V3/RXFA-V3-05-mount-the-stepper-and-drive-gear.png)
 
-### 6. Mount the filament guides
+### 6. Seat the 5 mm guide rails
 
-[![Mount the filament guides](V3/RXFA-V3-06-mount-the-filament-guides.png)](V3/RXFA-V3-06-mount-the-filament-guides.png)
+[![Seat the 5 mm guide rails](V3/RXFA-V3-06-seat-the-5-mm-guide-rails.png)](V3/RXFA-V3-06-seat-the-5-mm-guide-rails.png)
 
-### 7. Mount the servo
+### 7. Slide the carriage onto the rails
 
-[![Mount the servo](V3/RXFA-V3-07-mount-the-servo.png)](V3/RXFA-V3-07-mount-the-servo.png)
+[![Slide the carriage onto the rails](V3/RXFA-V3-07-slide-the-carriage-onto-the-rails.png)](V3/RXFA-V3-07-slide-the-carriage-onto-the-rails.png)
 
-### 8. Prepare the new slotted link
+### 8. Secure the rail support
 
-[![Prepare the new slotted link](V3/RXFA-V3-08-prepare-the-new-slotted-link.png)](V3/RXFA-V3-08-prepare-the-new-slotted-link.png)
+[![Secure the rail support](V3/RXFA-V3-08-secure-the-rail-support.png)](V3/RXFA-V3-08-secure-the-rail-support.png)
 
-### 9. Fit the crank and link
+### 9. Assemble the inlet sensor
 
-[![Fit the crank and link](V3/RXFA-V3-09-fit-the-crank-and-link.png)](V3/RXFA-V3-09-fit-the-crank-and-link.png)
+[![Assemble the inlet sensor](V3/RXFA-V3-09-assemble-the-inlet-sensor.png)](V3/RXFA-V3-09-assemble-the-inlet-sensor.png)
 
-### 10. Check travel and fit the enclosure
+### 10. Mount the filament guides
 
-[![Check travel and fit the enclosure](V3/RXFA-V3-10-check-travel-and-fit-the-enclosure.png)](V3/RXFA-V3-10-check-travel-and-fit-the-enclosure.png)
+[![Mount the filament guides](V3/RXFA-V3-10-mount-the-filament-guides.png)](V3/RXFA-V3-10-mount-the-filament-guides.png)
+
+### 11. Fit the crank and follower bearing
+
+[![Fit the crank and follower bearing](V3/RXFA-V3-11-fit-the-crank-and-follower-bearing.png)](V3/RXFA-V3-11-fit-the-crank-and-follower-bearing.png)
+
+### 12. Test closed grip then mount the servo
+
+[![Test closed grip then mount the servo](V3/RXFA-V3-12-test-closed-grip-then-mount-the-servo.png)](V3/RXFA-V3-12-test-closed-grip-then-mount-the-servo.png)
+
+### 13. Connect and route the cables
+
+[![Connect and route the cables](V3/RXFA-V3-13-connect-and-route-the-cables.png)](V3/RXFA-V3-13-connect-and-route-the-cables.png)
+
+### 14. Verify movement and fit the enclosure
+
+[![Verify movement and fit the enclosure](V3/RXFA-V3-14-verify-movement-and-fit-the-enclosure.png)](V3/RXFA-V3-14-verify-movement-and-fit-the-enclosure.png)
 
 ## Final checks
 
