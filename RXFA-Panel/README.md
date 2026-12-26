@@ -1,10 +1,10 @@
-# RXFA Control Panel · v0.9.4-dev beta
+# RXFA Control Panel · v1.0.0 stable
 
-**v0.9.4-dev** enlarges the square nozzle camera preview to a maximum width of 420 px and keeps the full camera frame visible.
+**v1.0.0** enlarges the square nozzle camera preview to a maximum width of 420 px and keeps the full camera frame visible.
 
-**v0.9.3-dev** persists all print integration preferences, preserves unsaved selections during live updates, allows Apply while safely staged, and places the complete filament timeline beside the optional camera preview.
+The panel persists all print integration preferences, preserves unsaved selections during live updates, allows Apply while safely staged, and places the complete filament timeline beside the optional camera preview.
 
-**Offline development build.** Do not install during a print. The standard path requires an entry sensor and a toolhead filament switch. In Pin setup, read the printer and open **Load, unload & cooldown settings**. Check the generated configuration, save it and restart only while idle. Updating the panel alone does not register new firmware macros.
+**Installation** Do not install during a print. The standard path requires an entry sensor and a toolhead filament switch. In Pin setup, read the printer and open **Load, unload & cooldown settings**. Check the generated configuration, save it and restart only while idle. Updating the panel alone does not register new firmware macros.
 
 - Turn Hot load off to stage. Choose Preheat & finish load, verify the suggested material target and select automatic finish. RXFA waits up to five minutes for ±4 °C, at least 170 °C and Klipper permission. Your selected load macro replaces the final purge after handoff. Without one, RXFA uses the built-in purge.
 - Choose only synchronous printer macros you have verified. Avoid recursive, delayed or interactive routines. Idle unload runs the optional cut, then your unload macro, then feeder retract once the toolhead switch clears. The custom macro owns its temperature checks and must fully release the gears. The built-in extruder sequence requires heat. Paused unload uses the heated built-in sequence without cutting.
@@ -14,7 +14,7 @@
 - Re-run the Mainsail installer after updating to activate the sidebar script. KlipperScreen has a dedicated touch panel with green Load, orange Unload, red Abort, and a link to the built-in KlipperScreen Extrude panel. Controls check live printer state and installed macros.
 
 
-[Download stable 0.7.3 ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v0.7.3.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
+[Download stable 1.0.0 ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v1.0.0.zip) · [Uninstall the panel](UNINSTALL.md) · [Download RXFA](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip) · [Download API 5 configuration](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
 [Board and socket presets](BOARDS.md) · [Pin setup](PINS.md) · [Reuse an existing filament switch](PINS.md#reuse-a-toolhead-switch)
 
