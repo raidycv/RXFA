@@ -8,6 +8,8 @@
 
 [![RXFA V3: spring-free filament autoloader](Media/RXFA-V3-Hero.jpg)](Media/RXFA-V3-Hero.jpg)
 
+**[▶ How it works · 3D cutaway](https://raidycv.github.io/RXFA/videos/#mechanism) &nbsp; · &nbsp; [▶ Watch the web UI in action](https://raidycv.github.io/RXFA/videos/#ui)**
+
 I built RXFA because I got tired of pushing filament through two meters of PTFE tubing every time I changed a spool. 😂
 
 Slide the filament into the inlet and the sensor triggers the servo. The carriage closes, the BMG gears feed the filament to the toolhead, and the carriage opens again. During printing, the toolhead extruder pulls the filament freely.
@@ -42,7 +44,8 @@ V3 is the current hardware design. The older Standard and Simplified printed set
 | [Printable STL ZIP](STL/RXFA-V3-STL.zip) · [Individual STLs](STL/) | One file per printed part |
 | [Hardware checklist](Hardware/README.md) · [Interactive BOM](https://raidycv.github.io/RXFA/) | Single V3 hardware inventory |
 | [Illustrated assembly guide](Assembly/README.md) | Six steps and printable parts overview |
-| [8-second 3D mechanism animation](Media/RXFA-V3-Mechanism.mp4) | Orbit and illustrative cutaway of grip, drive and release |
+| [▶ How RXFA V3 works](https://raidycv.github.io/RXFA/videos/#mechanism) | 15-second 3D cutaway showing how the gears grip, feed and release the filament |
+| [▶ RXFA web UI](https://raidycv.github.io/RXFA/videos/#ui) | 15-second loading demo from filament insertion to grip release |
 
 ### V3 exploded view
 
@@ -101,7 +104,7 @@ Screenshots from the current development build in offline demo mode. Click any i
 
 **Overview** — Animated filament path and servo grip, nozzle temperature and cooldown in Controls, cutter and homing shortcuts, material presets, print-cycle options and an optional square camera preview. The filament color can follow supported G-code metadata.
 
-**[Watch the 15-second loading and grip-release demo](Media/RXFA-UI/overview-demo.mp4)** · Offline simulation; the camera preview uses a sample image.
+**[Watch the 15-second loading and grip-release demo](https://raidycv.github.io/RXFA/videos/#ui)** · Offline simulation; the camera preview uses a sample image.
 
 [![RXFA overview](Media/RXFA-UI/overview-new.jpg)](Media/RXFA-UI/overview-new.jpg)
 
