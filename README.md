@@ -2,7 +2,7 @@
 
 **[▶ Original RXFA on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Previous MakerWorld print profile](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
-**[Install RXFA](#installation)** · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager) · [Download plugin ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v1.0.0.zip)
+**[Install RXFA with SSH](#installation)** · [Update RXFA](#update-rxfa) · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager)
 
 [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
@@ -26,7 +26,7 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 
 ### RXFA Control Panel · v1.0.0 stable
 
-[Download stable v1.0.0](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v1.0.0.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
+**[Install stable v1.0.0 with SSH](#installation)** (recommended) · [Manual ZIP download](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v1.0.0.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
 
 The example setup requires a toolhead filament sensor. Without one, export the [measured PTFE staging configuration](RXFA-Panel/README.md) from Pin setup.
 
@@ -47,7 +47,7 @@ V3 is the current hardware design. The older Standard and Simplified printed set
 | [Complete CAD ZIP](CAD/RXFA-V3-CAD.zip) | Organized STEP assembly and eight individual editable STEP bodies |
 | [Printable STL ZIP](STL/RXFA-V3-STL.zip) · [Individual STLs](STL/) | One file per printed part |
 | [Hardware checklist](Hardware/README.md) · [Interactive BOM](https://raidycv.github.io/RXFA/) | Single V3 hardware inventory |
-| [Illustrated assembly guide](Assembly/README.md) | Six steps and printable parts overview |
+| [Illustrated assembly guide](Assembly/README.md) | 10 illustrated steps and printable parts overview |
 | [▶ How RXFA V3 works](https://raidycv.github.io/RXFA/videos/#mechanism) | 15-second 3D cutaway showing how the gears grip, feed and release the filament |
 | [▶ RXFA web UI](https://raidycv.github.io/RXFA/videos/#ui) | 15-second loading demo from filament insertion to grip release |
 
@@ -104,7 +104,7 @@ The original YouTube and MakerWorld links are retained for reference; the V3 fil
 
 ### Web interface preview
 
-Screenshots from the current development build in offline demo mode. Click any image to enlarge.
+Screenshots from offline demo mode. Click any image to enlarge.
 
 **Overview** — Animated filament path and servo grip, nozzle temperature and cooldown in Controls, cutter and homing shortcuts, material presets, print-cycle options and an optional square camera preview. The filament color can follow supported G-code metadata.
 
@@ -132,9 +132,24 @@ Screenshots from the current development build in offline demo mode. Click any i
 
 ## Installation
 
-### Mainsail · Voyager UI · Fluidd
+**No ZIP download or manual extraction needed.** Install directly on your Klipper host using SSH. The same installer supports Mainsail, Voyager UI and Fluidd.
 
-SSH into the printer host. For a new install, run
+> [!IMPORTANT]
+> Finish any print first. Verify your wiring, driver current, filament sensors and servo limits for your own printer. Do not copy another printer's pins or bypass Klipper's extrusion safety checks.
+
+### Connect by SSH
+
+Open a terminal (or an SSH client such as PuTTY) and connect using your printer's actual user name and IP address or hostname:
+
+```bash
+ssh YOUR_USER@YOUR_PRINTER_IP
+```
+
+The commands below are run **on the printer host**, not in the printer's G-code console.
+
+### Fresh installation
+
+Copy and paste this entire block into your SSH terminal if you do not already have an RXFA checkout:
 
 ```bash
 cd ~ &&
@@ -142,7 +157,23 @@ git clone https://github.com/raidycv/RXFA.git &&
 python3 RXFA/RXFA-Panel/setup.py install
 ```
 
-Already have `~/RXFA`? Upgrade instead.
+The installer detects supported dashboards in their default locations. If you only want one interface, see the [Voyager](RXFA-Panel/README.md#voyager-ui), [Mainsail](RXFA-Panel/README.md#mainsail) or [Fluidd setup](RXFA-Panel/README.md#installation).
+
+### Configure RXFA in the web UI
+
+1. Refresh your printer dashboard. Open **Filament Autoloader** (RX logo / Autoloader in Mainsail).
+2. Open **Set up Klipper** or **Pin setup**, then **Read printer**. Verify your board, MCU, driver socket, sensor pins and servo wiring against the [pin setup guide](RXFA-Panel/PINS.md).
+3. Review the generated configuration. Confirm the wiring checkbox and choose **Install RXFA.cfg + include**. Existing matching configurations/includes are preserved. Review any offered migration. Back up and compare custom configurations before making changes.
+4. Let Klipper restart only when idle. If a restart is deferred, do it after the print is completed. Verify the entry and toolhead sensor readings before motion.
+5. Open **Calibration**, check servo endpoints, direction and configured travel, then supervise the first load and unload cycles.
+
+[![RXFA pin setup — offline example](Media/RXFA-UI/pin-setup.png)](RXFA-Panel/PINS.md)
+
+The normal configuration uses a toolhead filament sensor. If you build without one, follow the [measured PTFE staging setup](RXFA-Panel/README.md#getting-started-with-07); the staging-only variant does not support the full destination controls or standard KlipperScreen menu.
+
+### Update RXFA
+
+Already installed RXFA in `~/RXFA`? Copy this block instead of cloning again:
 
 ```bash
 cd ~/RXFA &&
@@ -150,21 +181,17 @@ git pull --ff-only &&
 python3 RXFA-Panel/setup.py install
 ```
 
-Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Keep the mechanism clear. Verified saves restart Klipper when idle. During an active or paused print, restart manually after the job. The installed panel reads Moonraker automatically. Check the hostname and sensor readings before moving filament.
-
-[Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Klipper setup](RXFA-Panel/PINS.md) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](RXFA-Panel/UNINSTALL.md)
-
-[KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
+Refresh the dashboard, open Pin setup and review any configuration upgrade prompt. Keep your existing printer-specific wiring and tuning. Do not overwrite a customized configuration without comparing it first.
 
 ### KlipperScreen installation
 
-Install the optional RX Autoloader menu on a printer with KlipperScreen and the RXFA 0.7 panel macros already configured.
+Install the optional touchscreen panel after the web UI and compatible RXFA.cfg are configured, and while the printer is idle.
 
 ```bash
 python3 ~/RXFA/RXFA-Panel/screen.py install
 ```
 
-Restart KlipperScreen to display the menu.
+Restart KlipperScreen and open the RX Autoloader menu. [Touchscreen details](RXFA-Panel/README.md#optional-klipperscreen-menu).
 
 ### KlipperScreen uninstall
 
@@ -174,11 +201,9 @@ python3 ~/RXFA/RXFA-Panel/screen.py remove
 
 Restart KlipperScreen to remove the menu. This keeps your RXFA printer configuration intact.
 
-After updating, rerun `python3 ~/RXFA/RXFA-Panel/setup.py install --ui mainsail` for the sidebar label. See [upgrading the macros](RXFA-Panel/README.md#upgrading-the-macros) for manual travel, cold staged unloading and second-sensor checks.
-
 ## Moonraker Update Manager
 
-Register RXFA once on the printer host.
+Register RXFA once for future updates through your printer dashboard. On the printer host, run:
 
 ```bash
 cd ~/RXFA &&
@@ -186,7 +211,9 @@ git pull --ff-only &&
 python3 RXFA-Panel/moonraker.py
 ```
 
-When idle, restart **Moonraker**. In Mainsail, refresh **Machine → Update Manager → RXFA**. [Setup details](RXFA-Panel/UPDATES.md)
+When idle, restart **Moonraker**. In Mainsail, refresh **Machine → Update Manager → RXFA**. [Setup and update details](RXFA-Panel/UPDATES.md)
+
+[Uninstall RXFA](RXFA-Panel/UNINSTALL.md) · [Full configuration documentation](RXFA-Panel/README.md)
 
 ## Share your build
 
