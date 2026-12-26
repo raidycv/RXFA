@@ -27,7 +27,7 @@ pins=P('pins.js').read_text().replace('__BEFORELIMIT__',delta('v09beforelimit.cf
 s=s.replace('<button id="openSet">','<button id="pinOpen">Pin setup</button><button id="openSet">').replace('<dialog id="settings"',P('pins.html').read_text()+'<dialog id="settings"').replace('\ndemo();\n</script>','\n'+pins+'\n'+P('motor.js').read_text()+'\n'+boards+'\ndemo();\n</script>')
 s=s.replace('<button id="mode">Connect printer</button>', '<button id="mode" hidden>Retry connection</button>')
 s=s.replace('</style>',P('workspace.css').read_text()+'</style>').replace('<article>',P('workspace.html').read_text()+'<div id="homeView"><article>',1).replace('<div class="row" id="foot">','</div><div class="row" id="foot">')
-s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\n'+P('profiles.js').read_text()+'\n'+P('overview.js').read_text()+'\n'+P('sidebar.js').read_text()+'\nstartPanel();\n</script>')
+s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\n'+P('profiles.js').read_text()+'\n'+P('overview.js').read_text()+'\n'+P('sidebar.js').read_text()+'\n'+P('language.js').read_text()+'\nstartPanel();\n</script>')
 s=s.replace('<article class="lower">',P('route.html').read_text()+'<article class="lower">')
 assert '<title>RXFA' in s and 'startPanel();' in s and s.count('<script>')==1
 with tempfile.NamedTemporaryFile(dir='web',mode='w',encoding='utf8',delete=False) as tmp:
