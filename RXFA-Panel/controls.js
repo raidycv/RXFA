@@ -144,7 +144,7 @@ function drawMotion(d){
  if(shared){tip=578;speed=65}
  else if(live&&retract){
   const mm=d?.stats?.unload_distance||d?.limit||540;
-  speed=Math.max(25,Math.min(220,450*(d?.stats?.cold_retract?20:d?.stats?.unload_speed||80)/mm));
+  speed=Math.max(25,Math.min(220,450*(d?.stats?.cold_retract&&(d.tool||d.stats.rxfa_retract_limit!==2)?Math.min(20,d.stats.unload_speed||20):d?.stats?.unload_speed||80)/mm));
   tip=d?.tool?Math.min(strandX??630,578):d?.entry?(d?.stats?.park_only?555:120):24
  }else if(live&&turning&&d?.entry&&!d.tool){
   tip=sign>0?570:125;speed=450*(d.speed||80)/(d.limit||620)
