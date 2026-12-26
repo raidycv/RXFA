@@ -19,9 +19,9 @@ Use one V3 set only. The new slotted link replaces the compression-spring mechan
 
 ## Illustrated assembly guide
 
-14 V3-specific steps rendered from the actual V3 CAD, with lighter charcoal shading and clean blue assembly indicators for improved visibility. Click each image for its full 1920 × 1200 resolution. The exploded parts key is available [here](../Media/RXFA-V3-Parts-Key.png).
+15 V3-specific steps rendered from the actual V3 CAD, with lighter charcoal shading and clean blue assembly indicators for improved visibility. Click each image for its full 1920 × 1200 resolution. The exploded parts key is available [here](../Media/RXFA-V3-Parts-Key.png).
 
-**Important assembly order:** Install the heat-set insert from the inside of the link, press in both bushings, and fasten the link to the carriage from inside the empty gear fork before fitting the idler gear and Ø3 × 30 mm axle. Seat the Ø5 mm rails in the main frame before sliding on the carriage and securing the rail support. Fit the crank and bearing before testing the loose servo in its calibrated closed-grip position. Install and route the cables before fitting the enclosure.
+**Important assembly order:** Install the heat-set insert from the inside of the link, press in both bushings, and fasten the link to the carriage from inside the empty gear fork before fitting the idler gear and Ø3 × 30 mm axle. Seat the Ø5 mm rails in the main frame before sliding on the carriage and securing the rail support. Fit the crank and bearing before testing the loose servo in its calibrated closed-grip position. Connect the cables, then pass all three harnesses through the large semicircular cable exit before seating the mechanism in the enclosure. The cable paths are illustrative; keep excess cable away from moving parts.
 
 ### 1. Heat-set the insert from inside
 
@@ -75,9 +75,13 @@ Use one V3 set only. The new slotted link replaces the compression-spring mechan
 
 [![Connect and route the cables](V3/RXFA-V3-13-connect-and-route-the-cables.png)](V3/RXFA-V3-13-connect-and-route-the-cables.png)
 
-### 14. Verify movement and fit the enclosure
+### 14. Pass all cables through the opening
 
-[![Verify movement and fit the enclosure](V3/RXFA-V3-14-verify-movement-and-fit-the-enclosure.png)](V3/RXFA-V3-14-verify-movement-and-fit-the-enclosure.png)
+[![Pass all cables through the opening](V3/RXFA-V3-14-pass-all-cables-through-the-opening.png)](V3/RXFA-V3-14-pass-all-cables-through-the-opening.png)
+
+### 15. Install the enclosure
+
+[![Install the enclosure](V3/RXFA-V3-15-install-the-enclosure.png)](V3/RXFA-V3-15-install-the-enclosure.png)
 
 ## Final checks
 

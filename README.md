@@ -47,7 +47,7 @@ V3 is the current hardware design. The older Standard and Simplified printed set
 | [Complete CAD ZIP](CAD/RXFA-V3-CAD.zip) | Organized STEP assembly and eight individual editable STEP bodies |
 | [Printable STL ZIP](STL/RXFA-V3-STL.zip) · [Individual STLs](STL/) | One file per printed part |
 | [Hardware checklist](Hardware/README.md) · [Interactive BOM](https://raidycv.github.io/RXFA/) | Single V3 hardware inventory |
-| [Illustrated assembly guide](Assembly/README.md) | 14 illustrated steps and printable parts overview |
+| [Illustrated assembly guide](Assembly/README.md) | 15 illustrated steps and printable parts overview |
 | [▶ How RXFA V3 works](https://raidycv.github.io/RXFA/videos/#mechanism) | 15-second 3D cutaway showing how the gears grip, feed and release the filament |
 | [▶ RXFA web UI](https://raidycv.github.io/RXFA/videos/#ui) | 15-second loading demo from filament insertion to grip release |
 
