@@ -66,6 +66,15 @@ function moveRoller(closed,ms){
  roller.classList.toggle('closed',closed);
  $('gripBracket').setAttribute('stroke',closed?'#4cde87':'#566272')
 }
+let reversePhase='', reverseTimer=null;
+function reverseEvent(line){
+ const match=String(line).match(/Shared unload (START|FINISHED):/);
+ if(!match)return;
+ reversePhase=match[1];
+ if(reverseTimer!==null)clearTimeout(reverseTimer);
+ reverseTimer=setTimeout(()=>{reversePhase='';if(data)drawMotion(data)},match[1]==='START'?Math.min(60000,2000+1000*(data?.stats?.unload_shared||10)/(data?.stats?.handoff_speed||5)):1500);
+ if(data)drawMotion(data)
+}
 function watchServo(){
  if(!installed||!live||typeof WebSocket==='undefined'||document.hidden||servoSocket||Date.now()<servoRetry)return;
  const key='servo filament_grip';
@@ -78,6 +87,7 @@ function watchServo(){
   if(ws!==servoSocket||!live||document.hidden)return;
   let msg;try{msg=JSON.parse(ev.data)}catch{return}
   if(msg.error||['notify_klippy_shutdown','notify_klippy_disconnected','notify_klippy_ready'].includes(msg.method)){ws.close();return}
+  if(msg.method==='notify_gcode_response')return reverseEvent(msg.params?.[0]);
   if(msg.id===1){
    cfg=msg.result?.status?.configfile?.settings?.[key];
    if(!cfg){ws.close();return}
@@ -94,7 +104,7 @@ function watchServo(){
   else servoTarget=null;
   if(servoTarget!==null)moveRoller(servoTarget,m.settle_ms)
  };
- ws.onclose=()=>{if(ws===servoSocket){servoSocket=null;servoTarget=null;servoRetry=Date.now()+5000}}
+ ws.onclose=()=>{if(ws===servoSocket){servoSocket=null;servoTarget=null;reversePhase='';servoRetry=Date.now()+5000}}
 }
 if(installed)document.addEventListener('visibilitychange',()=>{
  if(document.hidden){servoSocket?.close();servoSocket=null;servoTarget=null;servoRetry=0}
@@ -108,14 +118,15 @@ function drawMotion(d){
  if(retryLeg&&live)retryTimer=setTimeout(()=>{retryTimer=null;render()},Math.max(20,retryVisual.end-Date.now()));
 
  const phase=d?.a,printing=!!d?.running,paused=!!d?.paused||d?.print==='paused';
- const sign=retryLeg||(phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1);
+ const shared=reversePhase==='START'&&!printing&&!paused;
+ const sign=shared?-1:retryLeg||(phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1);
  const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
  const gripping=!!d&&engaged&&!printing;
- const turning=!!(gripping&&(phase===1||phase===2||retryLeg||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
+ const turning=shared||!!(gripping&&(phase===1||phase===2||retryLeg||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
  if(!printing||paused||!Number.isFinite(d?.extrusion)){lastExtrusion=null;extrusionUntil=0}
  else if(lastExtrusion!==d.extrusion){if(lastExtrusion!==null){extrusionSign=Math.sign(d.extrusion-lastExtrusion)||1;extrusionUntil=Date.now()+1600}lastExtrusion=d.extrusion}
  const printExtruding=printing&&!paused&&Date.now()<extrusionUntil;
- const head=!!(d?.tool&&(printExtruding||([1,2].includes(phase)&&!d.stats?.cold_retract&&!d.feederRetracting)));
+ const head=shared||!!(d?.tool&&(printExtruding||((phase===1||(phase===2&&reversePhase!=='FINISHED'))&&!d.stats?.cold_retract&&!d.feederRetracting)));
  const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
  rotate('hotUpper',head,(printing?extrusionSign:sign)>0);rotate('hotLower',head,(printing?extrusionSign:sign)<0);
@@ -130,7 +141,8 @@ function drawMotion(d){
  const retract=phase===2||motionIntent==='unload';
  let tip=d?.tip??(d?.tool?630:d?.stats?.parked?555:d?.entry?180:24);
  let speed=live?185:320;
- if(live&&retract){
+ if(shared){tip=578;speed=65}
+ else if(live&&retract){
   const mm=d?.stats?.unload_distance||d?.limit||540;
   speed=Math.max(25,Math.min(220,450*(d?.stats?.cold_retract?20:d?.stats?.unload_speed||80)/mm));
   tip=d?.tool?Math.min(strandX??630,578):d?.entry?(d?.stats?.park_only?555:120):24

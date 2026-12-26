@@ -126,7 +126,8 @@ Apply motor pins|Aplicar pinos do motor|Aplicar pines del motor|应用电机引�
  try{index=Math.max(0,languages.indexOf(localStorage.getItem(key)))}catch{}
  const globe='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></svg>';
  const picks=[];
- for(const id of ['pinOpen','stitle']){
+ {
+  const id='pinOpen';
   const box=document.createElement('label'),pick=document.createElement('select');
   box.style.cssText='display:inline-flex;position:relative;align-items:center;gap:6px;padding:7px;color:#84ceff;cursor:pointer;border:1px solid #425467;border-radius:9px;background:#19232e';
   box.innerHTML=globe;
@@ -136,7 +137,7 @@ Apply motor pins|Aplicar pinos do motor|Aplicar pines del motor|应用电机引�
   pick.onblur=()=>box.style.outline='';
   pick.onchange=()=>{index=pick.selectedIndex;try{localStorage.setItem(key,languages[index])}catch{} refresh()};
   const caption=document.createElement('span');
-  box.append(caption,pick);document.getElementById(id).after(box);picks.push({box,pick,caption,id});
+  box.append(caption,pick);document.getElementById(id).before(box);picks.push({box,pick,caption,id});
  }
  function translate(node){
   const value=node.data, old=originals.get(node);
@@ -158,7 +159,7 @@ Apply motor pins|Aplicar pinos do motor|Aplicar pines del motor|应用电机引�
   document.documentElement.lang=languages[index];
   for(const {box,pick,caption,id} of picks){
    pick.selectedIndex=index;box.title=labels.get('Language')[index];pick.setAttribute('aria-label',box.title);
-   caption.textContent=id==='stitle'?box.title+' · '+names[index]:'';
+   caption.hidden=true;
   }
   scan(document.body);
  }

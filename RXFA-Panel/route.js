@@ -1,5 +1,16 @@
 const routeIds=['destUnload','destPark','destPrepare','destGrip','destHot'];
 let prefsKey='',purgeKey='';
+function lastCoolDelay(){
+ try{const v=Number(localStorage.getItem('rxfa.lastCoolDelay'));if(Number.isInteger(v)&&v>=10&&v<=3600)return v}catch{}
+ return 120
+}
+async function saveCoolDelay(delay){
+ const text=await getFile(configName);
+ const line=/^variable_cool_seconds:[ \t]*\d+(?=[ \t]*(?:[#;].*)?\r?$)/gm;
+ if(text.match(line)?.length!==1)throw Error('Check variable_cool_seconds in RXFA.cfg.');
+ const next=text.replace(line,'variable_cool_seconds: '+delay);
+ if(next!==text)await persist(text,next,backupPath('RXFA-'+Date.now()+'.bak'),true)
+}
 let routeIntent=null,routeHeatChoice=null;
 function routeIdle(d){
  return !!(live&&d?.ready&&d.enabled&&!d.stats?.ptfe_mm&&!d.running&&d.paused===false&&d.sd===false&&!d.service&&!d.stats?.heat_goal&&['standby','complete','cancelled'].includes(d.print))
@@ -106,7 +117,7 @@ function routeDraw(d){
  $('afterHeatOption').disabled=s.rxfa_preload!==2;
  const key=[s.rxfa_preload,s.cool_seconds,s.after_job,s.start_mode,s.cancel_release].join('/');
  $('routeStart').disabled=$('routeCancel').disabled=s.rxfa_profiles!==1;
- if(key!==prefsKey){prefsKey=key;$('routeCool').checked=s.cool_seconds>0;$('routeDelay').value=s.cool_seconds||120;$('routeEnd').value=String(s.after_job);$('routeStart').value=String(s.start_mode||0);$('routeCancel').value=String(s.cancel_release||0)}
+ if(key!==prefsKey){prefsKey=key;$('routeCool').checked=s.cool_seconds>0;$('routeDelay').value=s.cool_seconds||lastCoolDelay();$('routeEnd').value=String(s.after_job);$('routeStart').value=String(s.start_mode||0);$('routeCancel').value=String(s.cancel_release||0)}
  showHookHelp();
  if(!selectedProfile&&purgeKey!==s.purge_distance){purgeKey=s.purge_distance;$('routePurge').value=s.purge_distance}
  $('routePurge').disabled=!!s.load_hook;
@@ -144,7 +155,13 @@ async function routeRun(i){
     const fresh=await read();if(!routeReady(fresh)||fresh.a!==0||(start===3&&fresh.stats.rxfa_preload!==2))throw Error('State changed before print options.');
     await request('/printer/gcode/script',{script:'RXFA_PRINT_OPTIONS START='+start+' CANCEL='+cancel})
    }
-   put('routeResult',(d.stats.stats_store?'Saved to printer.':'Applied until restart.')+' Add the documented RXFA print hooks to your existing macros.')
+   const applied=await read();
+   if(applied?.stats?.cool_seconds!==delay)throw Error('Cooldown change unconfirmed. Check printer status.');
+   if(delay)try{localStorage.setItem('rxfa.lastCoolDelay',String(delay))}catch{}
+   if(!applied.stats.stats_store){
+    try{await saveCoolDelay(delay)}catch(e){throw Error('Cooldown applied for this session. Save unconfirmed. '+e.message)}
+   }
+   put('routeResult',(applied.stats.stats_store?'Saved to printer.':'Cooldown saved to RXFA.cfg. Other options apply until restart.')+' Add the documented RXFA print hooks to your existing macros.')
   }else{
    if(!routeAllows(d,i))throw Error('Destination unavailable.');
    await sendMotion(['','RXFA_PARK','RXFA_LOAD_FILAMENT PREPARE=1','RXFA_GRIP_TIP'][i],i===1?'back':'feed')

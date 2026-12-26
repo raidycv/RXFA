@@ -34,3 +34,19 @@ run("data={...data,a:0,tool:false,stats:{panel_api:5,rxfa_controls:1},hotLoad:fa
 assert(run('routeAllows(data,0)&&routeAllows(data,3)&&routeAllows(data,4)&&!routeAllows(data,1)&&!routeAllows(data,2)'));
 console.log('PASS five destinations, cold handoff permission, print lock and 0.8.0 migration')
 assert.equal(run('migrateStock(previousSensor82)'),run('templateRX'));
+env.clearTimeout=()=>{};
+run("data={...data,a:2,tool:false,grip:true,clamped:true};reverseEvent('AUTOLOADER Shared unload START: both motors')");
+assert.equal(els.hotUpper.class,'spin');assert.equal(els.hotLower.class,'spin reverse');
+run("reverseEvent('Shared unload FINISHED: coordinated move completed.')");
+assert.equal(els.hotUpper.class,'');assert(els.drive.class.includes('spin'));
+let disk='variable_cool_seconds: 120 # delay\r\n',writes=[];
+env.file=()=>disk;env.save=(name,value)=>{writes.push(name);if(name==='RXFA.cfg')disk=value};
+run('fileRequest=async()=>file();writeVerified=save;read=async()=>data;data.a=0');
+(async()=>{
+ await run('saveCoolDelay(45)');
+ assert.equal(disk,'variable_cool_seconds: 45 # delay\r\n');
+ assert.equal(writes.length,2);assert(writes[0].startsWith('RXFA/backups/'));
+ await run('saveCoolDelay(45)');assert.equal(writes.length,2);
+ run('data.running=true');await assert.rejects(run('saveCoolDelay(50)'));assert.equal(writes.length,2);
+ console.log('PASS cooldown persistence and reverse gear timing');
+})().catch(e=>{console.error(e);process.exitCode=1})
