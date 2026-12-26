@@ -124,11 +124,14 @@ const basicFields=new Set(['max_travel','load_speed','approach_distance','grip_a
 $('settingSearch').oninput=drawSet;$('advancedSettings').onchange=drawSet;
 function drawSet(){
  $('tabs').replaceChildren();$('fields').replaceChildren();
- for(const g in groups){
-  const b=document.createElement('button');b.textContent=g;b.setAttribute('aria-pressed',g===group);b.onclick=()=>{if(!busy){group=g;drawSet();$('settingsBody').scrollTop=0}};$('tabs').append(b)
+ for(const g of [...Object.keys(groups),'Camera','Cutter']){
+  const b=document.createElement('button');b.textContent=g;b.setAttribute('aria-pressed',g===group);b.onclick=()=>{if(!busy){group=g;$('settingSearch').value='';drawSet();$('settingsBody').scrollTop=0}};$('tabs').append(b)
  }
  const query=String($('settingSearch').value||'').trim().toLowerCase();
- const rows=query?specs.filter(([k,name,,, ,help])=>(k+' '+name+' '+help).toLowerCase().includes(query)):groups[group];
+ $('cameraSettings').hidden=!!query||group!=='Camera';
+ $('cutterSettings').hidden=!!query||group!=='Cutter';
+ $('totals').hidden=!query&&['Camera','Cutter'].includes(group);
+ const rows=query?specs.filter(([k,name,,, ,help])=>(k+' '+name+' '+help).toLowerCase().includes(query)):groups[group]||[];
  for(const [k,name,u,min,max,help,int] of rows){
   if(!query&&!$('advancedSettings').checked&&!basicFields.has(k))continue;
   const l=document.createElement('label');

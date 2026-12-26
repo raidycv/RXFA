@@ -31,7 +31,7 @@ select{border:1px solid #363c44;color:#d8dce4;background:#191c22;border-radius:9
 <div class="rxPair"><button id="load"><span>↑</span> Load</button><button id="unload"><span>↓</span> Unload</button></div>
 <div class="row"><button id="retry">Retry</button><button id="finish">Finish load</button></div>
 <button class="abort" id="abort">Abort cycle <span>×</span></button>
-<div class="quickTools"><div class="cutterTile"><button id="cutNow">✂ Cut filament</button><button id="editCut" class="cutEdit" title="Choose the cutting macro">⚙ Edit macro</button></div><button id="homeXY">⌂ Home XY</button><button id="homeAll">⌂ Home all (G28)</button></div>
+<div class="quickTools"><button id="cutNow">✂ Cut filament</button><button id="homeXY">⌂ Home XY</button><button id="homeAll">⌂ Home all (G28)</button></div>
 <small id="toolNote" role="status"></small>
 <footer>Abort clears pending steps. Use the printer’s emergency stop to interrupt motion.</footer></section></article>
 <article class="lower">
@@ -137,7 +137,7 @@ function render(){
  if($('skipRow').hidden)$('skipCut').checked=false;
  $('skipCut').disabled=pending;
  $('cutNow').hidden=false;
- $('cutNow').disabled=pending||!hookIdle(d)||precut(d);
+ $('cutNow').disabled=pending||busy||writing||(d?.stats?.cut_hook?(!hookIdle(d)||precut(d)):(!live||!idle(d)));
  $('stageHeat').hidden=!!d?.stats?.ptfe_mm||d?.a!==6||d.stats?.heat_goal===undefined||d.running||d.paused||d.sd;
  $('stageHeat').disabled=pending||!!d?.stats?.heat_goal;
  $('cutRow').hidden=!cutEligible(d);

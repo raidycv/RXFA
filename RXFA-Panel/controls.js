@@ -343,6 +343,7 @@ for(const [name,temp] of Object.entries({PLA:210,PETG:240,ABS:250,ASA:255,PA:260
 $('stageHeat').onclick=()=>openHeat('Choose a profile and verify the target for your filament.');
 $('heatFinish').onclick=()=>setTarget($('heatTarget').value,true);
 $('cutNow').onclick=async()=>{
+ if(!data?.stats?.cut_hook)return $('editCut').onclick();
  if(pending||!hookIdle(data)||!data.stats?.cut_hook||precut(data))return;
  const name=data.stats.cut_hook;pending=true;session++;polling=false;render();
  try{

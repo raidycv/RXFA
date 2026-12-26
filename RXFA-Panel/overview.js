@@ -142,7 +142,8 @@ function drawOverviewExtras(d){
  const home=homeAllowed(d);
  $('homeXY').disabled=$('homeAll').disabled=pending||!home;
  $('editCut').disabled=pending||!live||!idle(d)||busy||writing;
- $('cutNow').title=d?.stats?.cut_hook?'Run '+d.stats.cut_hook:'Choose cutter macro with Edit cutter macro';
+ $('cutNow').title=d?.stats?.cut_hook?'Run '+d.stats.cut_hook:'Set up cutter macro';
+ put('cutterSettingName',d?.stats?.cut_hook?'Current macro · '+d.stats.cut_hook:'No cutter macro selected');
  put('toolNote',live&&d&&d.stats?.rxfa_home!==1?'Update RXFA.cfg to enable homing.':d?.stats?.cut_hook?'Cutter · '+d.stats.cut_hook:'')
 }
 async function runHome(axes){
@@ -179,7 +180,8 @@ function cutterClose(){if(!cutterEditBusy)$('cutEditor').close()}
 $('closeCutEditor').onclick=$('cancelCutEditor').onclick=cutterClose;
 $('cutEditor').oncancel=e=>{if(cutterEditBusy)e.preventDefault()};
 $('editCut').onclick=async()=>{
- if($('editCut').disabled||pending||!live||!idle(data)||cutterEditBusy)return;
+ if($('settings').open&&describe())return put('cutterSettingName','Save or undo pending settings before editing the cutter.');
+ if(busy||writing||$('editCut').disabled||pending||!live||!idle(data)||cutterEditBusy)return;
  cutterEditBusy=true;cutterFile='';cutterNames=[];$('saveCutEditor').disabled=true;
  put('cutEditorStatus','Reading printer macros…');$('cutEditor').showModal();
  try{
@@ -210,6 +212,7 @@ $('saveCutEditor').onclick=async()=>{
    if(!idle(await read())||document.hidden)throw Error('Printer state changed. Save cancelled.')
   };
   await verify();await writeVerified(backup,cutterFile);await verify();await writeVerified(configName,next);
+  if($('settings').open)$('settings').close();
   put('saved','Cutter macro saved. Backup: '+backup+'. '+await restartAfterSave(true));$('cutEditor').close()
  }catch(e){put('cutEditorStatus',e.message+' Check RXFA.cfg and backups before retrying.')}
  finally{cutterEditBusy=busy=false;$('saveCutEditor').disabled=true;render();poll()}

@@ -206,10 +206,10 @@ header .rx-brand img{width:72px;height:auto}
 #jobColor{width:12px;height:12px;border:1px solid #718090;border-radius:4px;flex:none}
 .quickTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .quickTools button{padding:9px 4px;font-size:12px;white-space:normal;min-width:0;align-items:center;justify-content:center;line-height:1.25}
-.cutterTile{display:flex;flex-direction:column;justify-content:center;min-width:0;background:#242b35;border:1px solid #393f49;border-radius:10px;padding:3px}
-.controls .cutterTile button{background:transparent;border:0;padding:4px 2px}
-.controls .cutterTile .cutEdit{font-size:11px;color:#afbdce;font-weight:500}
-.controls .cutterTile button:focus-visible{outline-offset:-2px}
+
+
+
+
 #toolNote:not(:empty){color:#aab5c4;font-size:12px}
 .routeBody{display:flex;align-items:flex-start;gap:16px;margin-top:10px}
 .routeTuning{flex:1 1 auto;min-width:0}.routeTuning #routeNote{margin-top:0}
@@ -254,3 +254,7 @@ header .rx-brand img{width:72px;height:auto}
 .hookCopies button.copied:after{content:"✓"}
 #hookHelp,#hookFeedback,#routeResult{-webkit-user-select:text;user-select:text;text-transform:none}
 #hookFeedback:not(:empty){display:block;color:#80dfcb;margin:6px 0}
+
+#settings #cameraSettings,#settings #cutterSettings{padding:10px 0}
+#settings #cameraSettings[hidden],#settings #cutterSettings[hidden],#settings #totals[hidden]{display:none}
+#cameraSettings select{background:#101419;color:inherit;border:1px solid #404851;border-radius:7px;padding:8px;max-width:100%}
