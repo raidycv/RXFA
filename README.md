@@ -193,6 +193,10 @@ Refresh the dashboard, open Pin setup and review any configuration upgrade promp
 
 ### KlipperScreen installation
 
+[![RXFA KlipperScreen touchscreen controls — illustrative v1.0.0 preview](Media/RXFA-V3-KlipperScreen-UI.png)](Media/RXFA-V3-KlipperScreen-UI.png)
+
+*Illustrative preview of the stable touchscreen panel. Available controls depend on printer state and your RXFA configuration.*
+
 Install the optional touchscreen panel after the web UI and compatible RXFA.cfg are configured, and while the printer is idle.
 
 ```bash
