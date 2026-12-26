@@ -8,7 +8,7 @@ As an Amazon Associate I earn from qualifying purchases. Check sizes and quantit
 |---|---:|---|---|
 | NEMA 17 stepper motor | 1 | 42 mm frame · 5 mm shaft | [Affiliate search](https://link.amazon/B0g9zcNlE) |
 | BMG dual-drive gears | 1 pair | 1.75 mm filament · 5 mm drive bore | [Amazon search](https://www.amazon.com/s?k=BMG+dual+drive+extruder+gear+set+1.75+mm+5mm) |
-| Idler needle bearings | 1 set | 3 mm bore · 5 mm OD class | [Affiliate search](https://link.amazon/B089yzJgm) |
+| Idler needle bearings | 1 set | 3 mm bore · 6 mm OD | [Affiliate search](https://link.amazon/B089yzJgm) |
 | Idler dowel pin | 1 | Ø3 × 30 mm · chamfered tip accessible | [Affiliate link](https://link.amazon/B032liavI) |
 | Smooth guide rods | 2 | Ø5 × 45 mm | [Affiliate link](https://link.amazon/B0egp0jXk) |
 | Self-lubricating plain bushings | 2 | SF-1 · 5 mm ID × 7 mm OD × 10 mm | [Amazon search](https://www.amazon.com/s?k=SF-1+5mm+ID+7mm+OD+10mm+length+self+lubricating+PTFE+lined+unflanged+sleeve+bushings+5x7x10) |
