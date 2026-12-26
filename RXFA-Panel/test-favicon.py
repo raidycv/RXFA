@@ -21,5 +21,5 @@ data = base64.b64decode(icon['href'].split(',', 1)[1], validate=True)
 assert data == Path('favicon.png').read_bytes()
 assert data.startswith(b'\x89PNG\r\n\x1a\n')
 assert struct.unpack('>II', data[16:24]) == (64, 64)
-assert '<title>RXFA 0.9.1-dev' in html
+assert '<title>RXFA 0.9.2-dev' in html
 print('PASS embedded RX favicon and release version')

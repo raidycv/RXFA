@@ -72,53 +72,78 @@ function reverseEvent(line){
  if(!match)return;
  reversePhase=match[1];
  if(reverseTimer!==null)clearTimeout(reverseTimer);
- reverseTimer=setTimeout(()=>{reversePhase='';if(data)drawMotion(data)},match[1]==='START'?Math.min(60000,2000+1000*(data?.stats?.unload_shared||10)/(data?.stats?.handoff_speed||5)):1500);
- if(data)drawMotion(data)
+ reverseTimer=null;
+ if(match[1]==='START')reverseTimer=setTimeout(()=>{reversePhase='FINISHED';if(data||lastReading)drawMotion(data)},Math.min(60000,2000+1000*((data||lastReading)?.stats?.unload_shared||10)/((data||lastReading)?.stats?.handoff_speed||5)));
+ if(data||lastReading)drawMotion(data)
 }
+// One persistent socket for servo feedback, status updates and G-code phase events.
+// The HTTP read remains the authority for every preflight and automatic command.
 function watchServo(){
  if(!installed||!live||typeof WebSocket==='undefined'||document.hidden||servoSocket||Date.now()<servoRetry)return;
  const key='servo filament_grip';
- let ws,cfg,m={},last=null;
- servoRetry=Date.now()+15000;
+ let ws,cfg,snapshot={},last=null,subscription='',subId=10,initialized=false;
+ servoRetry=Date.now()+5000;
  try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/websocket')}catch{return}
  servoSocket=ws;
+ function subscribe(tool=queriedTool,arrival=queriedArrival){
+  const next=[tool,arrival].join('/');
+  if(next===subscription)return;
+  subscription=next;initialized=false;snapshot={};
+  const wanted=Object.fromEntries([...new Set([...objects,tool,...(arrival?[arrival]:[]),...(cfg?[key]:[])])].map(k=>[k,null]));
+  ws.send(JSON.stringify({jsonrpc:'2.0',id:++subId,method:'printer.objects.subscribe',params:{objects:wanted}}))
+ }
  ws.onopen=()=>ws.send(JSON.stringify({jsonrpc:'2.0',id:1,method:'printer.objects.query',params:{objects:{configfile:['settings']}}}));
  ws.onmessage=ev=>{
   if(ws!==servoSocket||!live||document.hidden)return;
   let msg;try{msg=JSON.parse(ev.data)}catch{return}
-  if(msg.error||['notify_klippy_shutdown','notify_klippy_disconnected','notify_klippy_ready'].includes(msg.method)){ws.close();return}
+  if(['notify_klippy_shutdown','notify_klippy_disconnected','notify_klippy_ready'].includes(msg.method)){
+   reversePhase='';session++;polling=false;failed(Error(msg.method==='notify_klippy_ready'?'Klipper restarted. Reconnecting.':'Klipper disconnected or shut down. Check the printer console.'));
+   ws.close();return
+  }
   if(msg.method==='notify_gcode_response')return reverseEvent(msg.params?.[0]);
   if(msg.id===1){
    cfg=msg.result?.status?.configfile?.settings?.[key];
-   if(!cfg){ws.close();return}
-   ws.send(JSON.stringify({jsonrpc:'2.0',id:2,method:'printer.objects.subscribe',params:{objects:{[key]:['value'],[macro]:['grip_angle','release_angle','settle_ms','clamped']}}}));
-   return
+   subscribe();return
   }
-  const delta=msg.id===2?msg.result?.status:msg.method==='notify_status_update'?msg.params?.[0]:null;
+  if(msg.error){if(msg.id===subId)ws.close();return}
+  const initial=msg.id===subId;
+  const delta=initial?msg.result?.status:initialized&&msg.method==='notify_status_update'?msg.params?.[0]:null;
   if(!delta)return;
-  Object.assign(m,delta[macro]);
+  if(initial){snapshot={};initialized=true}
+  for(const [name,fields] of Object.entries(delta))if(fields&&typeof fields==='object')snapshot[name]={...snapshot[name],...fields};
+  if(snapshot.webhooks?.state&&snapshot.webhooks.state!=='ready'){
+   reversePhase='';session++;polling=false;failed(Error('Klipper is not ready. Check the printer console.'));ws.close();return
+  }
+  try{
+   const tool=toolObject(snapshot),arrival=arrivalObject(snapshot);
+   if([tool,arrival].join('/')!==subscription){subscribe(tool,arrival);return}
+   const fresh=decode(snapshot);
+   // During a preflight retain the exact snapshot that the user clicked.
+   if(!pending||motionIntent)acceptReading(fresh,true)
+  }catch{/* The next complete HTTP query will validate the sensor configuration. */}
   if(delta[key]?.value!==undefined)last=delta[key].value;
-  const pose=servoPose(last,cfg,m);
+  const m=snapshot[macro]||{},pose=servoPose(last,cfg,m);
   if(pose!==null)servoTarget=pose;
   else if(last===0&&m.clamped===0)servoTarget=false;
   else servoTarget=null;
   if(servoTarget!==null)moveRoller(servoTarget,m.settle_ms)
  };
- ws.onclose=()=>{if(ws===servoSocket){servoSocket=null;servoTarget=null;reversePhase='';servoRetry=Date.now()+5000}}
+ ws.onclose=()=>{if(ws===servoSocket){servoSocket=null;servoTarget=null;lastSocketReading=0;servoRetry=Date.now()+2000}}
+ ws.onerror=()=>ws.close()
 }
 if(installed)document.addEventListener('visibilitychange',()=>{
- if(document.hidden){servoSocket?.close();servoSocket=null;servoTarget=null;servoRetry=0}
+ if(document.hidden){servoSocket?.close();servoSocket=null;servoTarget=null;lastSocketReading=0;servoRetry=0}
 });
 
 function drawMotion(d){
- if(d)watchServo();
+ if(live)watchServo();
  if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null}
  retryVisual=retryAnimation(retryVisual,d,Date.now());
  const retryLeg=retryVisual.leg;
  if(retryLeg&&live)retryTimer=setTimeout(()=>{retryTimer=null;render()},Math.max(20,retryVisual.end-Date.now()));
 
- const phase=d?.a,printing=!!d?.running,paused=!!d?.paused||d?.print==='paused';
- const shared=reversePhase==='START'&&!printing&&!paused;
+ const phase=d?.a,printing=!!(d||lastReading)?.running,paused=!!(d||lastReading)?.paused||(d||lastReading)?.print==='paused';
+ const shared=reversePhase==='START'&&!!(d||lastReading)&&!printing&&!paused;
  const sign=shared?-1:retryLeg||(phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1);
  const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
  const gripping=!!d&&engaged&&!printing;
@@ -130,7 +155,7 @@ function drawMotion(d){
  const rotate=(id,active,reverse)=>$(id).setAttribute('class',active?'spin'+(reverse?' reverse':''):'');
  rotate('drive',turning,sign>0);rotate('idler',turning,sign<0);
  rotate('hotUpper',head,(printing?extrusionSign:sign)>0);rotate('hotLower',head,(printing?extrusionSign:sign)<0);
- moveRoller(d&&live?(servoTarget??gripping):gripping,d?.stats?.settle_ms);
+ if(d||!live||!lastReading)moveRoller(d&&live?(servoTarget??gripping):gripping,d?.stats?.settle_ms);
  if(d&&d.grip==null)put('grip',gripping?'Grip commanded':'No switch');
  const failure=d?.stats?.last_error||(phase===5?1:0);
  $('feederBody').setAttribute('stroke',failure&&[1,4,6,7].includes(failure)?'#ff6b63':'#616b79');
@@ -138,7 +163,7 @@ function drawMotion(d){
  const mm=d?.stats?.feed_mm;
  put('cycleProgress',d&&cycle?'Cycle · '+Math.max(0,Math.round((Date.now()-cycle.at)/1000))+' s'+(Number.isFinite(mm)?' · '+Math.max(0,Math.round(mm-(cycle.mm??mm)))+' mm commanded':''):'');
  const movingLine=turning||head;
- const retract=phase===2||motionIntent==='unload';
+ const retract=phase===2||shared;
  let tip=d?.tip??(d?.tool?630:d?.stats?.parked?555:d?.entry?180:24);
  let speed=live?185:320;
  if(shared){tip=578;speed=65}
@@ -154,21 +179,31 @@ function drawMotion(d){
   tip=retryLeg<0?570-span:570;
   speed=Math.max(20,Math.abs((strandX??570)-tip)/Math.max(.1,(retryVisual.end-Date.now())/1000));
  }else if(phase===4&&!d.tool)tip=570;
- if(d||!pending)moveStrand(tip,speed,movingLine,!d);
+ if(d||shared||!lastReading&&!pending)moveStrand(tip,speed,movingLine,!d&&!shared);
+ else if(strandX!==null)moveStrand(strandX,speed,false,false);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');
  $('setHeat').disabled=!d||pending||!!d.service||!!d.running||![0,3,5,6].includes(phase);
  $('coolNow').disabled=pending||!cooldownAllowed(d);$('heatUnload').disabled=pending||!autoUnloadEligible(d,300)
 }
 async function sendMotion(script,intent){
- motionIntent=intent;motionStart=Date.now();let active=true,reading=false;
- const watch=setInterval(async()=>{
-  if(reading||!active||document.hidden)return;
-  reading=true;
-  try{const d=await read();if(active){data=d;stamp=Date.now();render()}}catch{}finally{reading=false}
- },320);
+ // Keep the display alive while the command is in Moonraker's G-code queue.
+ motionIntent=intent;motionStart=Date.now();
+ if(intent==='unload'||intent==='cut-unload'){reversePhase='';if(reverseTimer!==null)clearTimeout(reverseTimer)}
+ render();
+ const watch=setInterval(()=>poll(true),500);
  try{await request('/printer/gcode/script',{script})}
- finally{active=false;motionIntent='';if(typeof clearInterval==='function')clearInterval(watch)}
+ finally{if(typeof clearInterval==='function')clearInterval(watch);motionIntent=''}
 }
+async function finishMonitoredCommand(){
+ // A final current-state check replaces the old unconditional data=null/offline flicker.
+ session++;polling=false;const token=session;
+ try{
+  const fresh=await read();
+  if(token===session)acceptReading(fresh)
+ }catch(e){if(token===session)failed(e)}
+ finally{pending=false;render();if(!data)poll()}
+}
+
 function cooldownAllowed(d){
  return !!(d?.ready&&!d.running&&!d.paused&&!d.sd&&d.print!=='printing'&&d.print!=='paused'&&(!live||['standby','complete','cancelled'].includes(d.print)&&d.paused===false&&d.sd===false)&&!d.service&&[0,5,6].includes(d.a)&&Number(d.target)>0)
 }
@@ -362,6 +397,6 @@ $('cutNow').onclick=async()=>{
  try{
   const d=await read();
   if(document.hidden||!hookIdle(d)||d.stats?.cut_hook!==name||precut(d))throw Error('Cut cancelled. Check printer state.');
-  await request('/printer/gcode/script',{script:'RXFA_CUT'});log('Cut macro returned. Verify the cut and select skip cutter before unloading.')
- }catch(e){log(e.message)}finally{pending=false;data=null;render();poll()}
+  await sendMotion('RXFA_CUT','cut');log('Cut macro returned. Verify the cut and select skip cutter before unloading.')
+ }catch(e){log(e.message)}finally{await finishMonitoredCommand()}
 };

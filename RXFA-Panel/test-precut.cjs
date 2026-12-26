@@ -16,4 +16,4 @@ for(const x of [{print:'printing',running:true},{paused:true},{sd:true},{service
  env.x=x;assert(!run('precut({...data,...x})'));
 }
 assert(run("allowed({...data,tool:false},'load')"));
-run("let reads=0;read=async()=> (reads++,({...data,print:'printing',running:true}));poll=()=>{};act('unload')").then(()=>{assert.equal(run("reads"),1);assert(!calls.length);console.log('PASS pre-cut and print race')});
+run("let reads=0;read=async()=> (reads++,({...data,print:'printing',running:true}));poll=()=>{};act('unload')").then(()=>{assert.equal(run("reads"),2);assert(!calls.length);console.log('PASS pre-cut and print race')});

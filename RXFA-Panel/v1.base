@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RXFA 0.9.1-dev • Filament control</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RXFA 0.9.2-dev • Filament control</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0d0f12;color:#f7f8fa;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--red:#ff443b;--dim:#a2a9b4;--line:#30343b;--mint:#69e1bb}header{background:#050607;border-bottom:1px solid #262930}header>div,main{width:calc(100% - clamp(24px,6vw,96px));margin:auto}header>div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header>div{height:84px}header img{width:126px;display:block}button{background:#252931;color:#fff;font:inherit;font-weight:600;border:1px solid #393f49;padding:12px 16px;border-radius:10px;cursor:pointer}button:hover:enabled{filter:brightness(1.2)}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #82c4ff}#mode{font-size:13px;padding:8px 14px}small,.mono,time{font:12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.06em}small{color:var(--dim);text-transform:uppercase}#badge{color:#ffc46b;font-size:13px}#badge:before,.sensor b:before{display:inline-block;content:'';width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px}main{padding:32px 0}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,39px);letter-spacing:-.04em;line-height:1.25}h2{font-size:22px;letter-spacing:-.035em}h3{font-size:16px}p,time{color:var(--dim)}p{font-size:14px}#intro{margin-bottom:24px}#intro p{margin-top:5px}section,dialog{background:#181b20;border:1px solid var(--line);border-radius:18px;padding:22px;color:inherit}article{display:grid;grid-template-columns:1.95fr 1fr;gap:18px}.path{padding:0;overflow:hidden}.path>.row{padding:20px 24px}.pill{color:var(--mint);background:#16342f;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:600}.schematic{background:radial-gradient(ellipse,#242932 0%,transparent 75%),radial-gradient(#383d45 1px,transparent 1px) 0 0/16px 16px,#111419;border-block:1px solid var(--line);padding:12px 0}svg{width:100%;display:block;max-height:290px}svg text{fill:#bdc4ce;font:600 12px monospace;letter-spacing:.09em}#strand{stroke:var(--red);stroke-width:6;stroke-linecap:round;transition:x2 .5s}#roller{transition:transform .35s}#roller.closed{transform:translateY(-15px)}.spin{animation:spin 2s linear infinite;transform-origin:310px 106px}@keyframes spin{to{transform:rotate(360deg)}}.moving{stroke-dasharray:10 12;animation:flow .65s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}.reverse{animation-direction:reverse}.sensors{display:grid;grid-template-columns:repeat(3,1fr);padding:20px 5px}.sensor{padding:0 19px}.sensor+.sensor{border-left:1px solid var(--line)}.sensor b{display:block;margin-top:5px;font-size:15px}.controls{display:flex;flex-direction:column;gap:14px}.primary{background:#ed352e;border-color:#ef453d}.controls button{width:100%;display:flex;justify-content:space-between}.controls .row{gap:9px}.controls .row button{justify-content:center;font-size:14px;padding-inline:5px}.abort{color:#ff8379;background:transparent;border-color:#79403d}.controls p{min-height:43px}.controls footer{margin-top:auto;color:var(--dim);font-size:12px}.lower{margin-top:18px;grid-template-columns:1fr 1fr 1.45fr}.big{font-size:30px;letter-spacing:-.04em;font-weight:600;margin:10px 0}.big span{color:var(--dim);font-size:16px}meter{width:100%;accent-color:var(--red);margin:6px 0}#events{list-style:none;margin:10px 0 0;padding:0;font-size:13px;max-height:128px;overflow:auto}li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--line)}#foot{flex-wrap:wrap;margin-top:17px;font-size:13px}a{color:#ccd4df}dialog{max-width:min(410px,92%);margin:auto}dialog::backdrop{background:#000a}dialog p{margin:15px 0}#msg{color:#ffac86;margin-bottom:12px}#msg:empty{display:none}
 @media(max-width:850px){article,.lower{grid-template-columns:1fr}.lower{grid-template-columns:1fr 1fr}.lower section:last-child{grid-column:1/-1}.controls{gap:10px}.controls p{min-height:0}.sensor{padding:0 9px}.path>.row,section{padding:16px}.sensor b{font-size:13px}small{font-size:10px}header img{width:92px}header>div{height:68px}main{padding:20px 0}#intro{margin-bottom:15px}.lower,article{gap:10px}.lower{margin-top:10px}.big{font-size:23px}.big span{font-size:13px}}@media(max-width:460px){#badge{font-size:11px}#mode{font-size:12px;padding:7px 9px}.sensor b:before{margin-right:4px}.sensor{padding:0 5px}.sensor b{font-size:12px}.lower section{padding:12px}#printer{display:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -48,6 +48,7 @@ const states=['Ready','Feeding','Unloading','Waiting for heat','Checking arrival
 const installed=['http:','https:'].includes(globalThis.location?.protocol);
 let connecting=installed;
 let live=installed,session=0,data=null,pending=false,stamp=0,polling=false,timers=[],last='';
+let lastReading=null,lastSocketReading=0;
 function log(t){
  const row=document.createElement('li'),tm=document.createElement('time');
  tm.textContent=new Date().toLocaleTimeString('en-GB');row.append(tm,t);$('events').prepend(row);
@@ -133,7 +134,7 @@ function sensor(id,b,yes,no){
 }
 function render(){
  refreshWork();routeDraw(data);
- let d=data,a=d?.a;
+ let d=data,a=d?.a,shown=d||(live?lastReading:null);
  $('skipRow').hidden=!hookIdle(d)||!d?.stats?.cut_hook||precut(d);
  if($('skipRow').hidden)$('skipCut').checked=false;
  $('skipCut').disabled=pending;
@@ -144,23 +145,26 @@ function render(){
  $('cutRow').hidden=!cutEligible(d);
  if(!cutEligible(d))$('precut').checked=false;
  $('precut').disabled=pending;
- let state=connecting?'Connecting…':d?(d.running?'Printing':d.paused?'Paused':a===0&&d.tool?'At toolhead':states[a]):'Offline';
+ let state=connecting?'Connecting…':d?(d.running?'Printing':d.paused?'Paused':a===0&&d.tool?'At toolhead':states[a]):pending?'Waiting for status…':shown?'Reconnecting…':'Offline';
+ if(d&&pending&&a===0&&motionIntent==='cut')state='Cutting';
+ if(d&&pending&&a===0&&motionIntent==='home')state='Homing';
+ if(d&&pending&&a===0&&motionIntent==='cut-unload')state='Homing / cutting';
  put('status',state);$('status').style.color=!d||a===5?'#ff9684':a===3?'#ffca77':'#69e1bb';
  $('status').style.background=!d||a===5?'#452725':a===3?'#3b3021':'#16342f';
  if(state!==last){log(state);last=state}
- put('badge',connecting?'Connecting…':live?(d?'Connected':'Disconnected'):'Demo mode');$('badge').style.color=live?(d?'#69e1bb':'#ff8379'):'#ffc46b';
+ put('badge',connecting?'Connecting…':live?(d?'Connected':shown?'Reconnecting…':'Disconnected'):'Demo mode');$('badge').style.color=live?(d?'#69e1bb':'#ff8379'):'#ffc46b';
  $('mode').hidden=!installed||!!d||connecting;put('mode','Retry connection');$('mode').disabled=pending||!!d?.service;
  $('scenario').hidden=live;$('printer').hidden=!live;put('printer',live?(d?.print||(connecting?'Checking…':'Offline')):'Offline preview');
  put('subtitle',live?'Moonraker  /  '+location.host:'Try a simulated cycle. No printer commands will be sent.');
- sensor('entry',d?.entry,'Detected','Clear');sensor('tool',d?.stats?.rxfa_inlet_off||d?.stats?.ptfe_mm?null:d?.tool,'Detected','Clear');sensor('grip',d?.grip,'Pressed','Released');
- for(const [led,on] of [['inled',d?.entry],['outled',d?.tool]])$(led).setAttribute('fill',on?'#69e1bb':'#707986');
+ sensor('entry',shown?.entry,'Detected','Clear');sensor('tool',shown?.stats?.rxfa_inlet_off||shown?.stats?.ptfe_mm?null:shown?.tool,'Detected','Clear');sensor('grip',shown?.grip,'Pressed','Released');
+ for(const [led,on] of [['inled',shown?.entry],['outled',shown?.tool]])$(led).setAttribute('fill',on?'#69e1bb':'#707986');
  drawMotion(d);drawOverviewExtras(d);
- put('hint',pending?'Waiting for Moonraker. Do not repeat the command.':message(d));
+ put('hint',pending?'Command in progress. Do not repeat the command.':!d&&shown?'Last known readings · reconnecting automatically. Controls locked.':message(d));
  for(let k in commands)$(k).disabled=pending||(!allowed(d,k)&&!(k==='unload'&&promptForHeat(d)));
  $('unload').title=promptForHeat(d)?'Set nozzle temperature before unloading':feederOnlyUnload(d)?'Retract using only the feeder':'Unload filament';
  $('load').title=d?.tool?'Toolhead sensor already detects filament': 'Load filament';
- $('temp').innerHTML=d?d.temp.toFixed(1)+'° <span>/ '+Math.round(d.target)+' °C</span>':'—';
- $('heat').value=d?.temp||0;put('hot',!d?'No reading':d.hot?'Extrusion permitted':d.target>0&&Math.abs(d.temp-d.target)>4?'Waiting for target ±4 °C':'Below extrusion threshold');
+ $('temp').innerHTML=Number.isFinite(shown?.temp)?shown.temp.toFixed(1)+'° <span>/ '+Math.round(shown.target)+' °C</span>':'—';
+ $('heat').value=shown?.temp||0;put('hot',!d?(shown?'Last reading · reconnecting':'No reading'):d.hot?'Extrusion permitted':d.target>0&&Math.abs(d.temp-d.target)>4?'Waiting for target ±4 °C':'Below extrusion threshold');
  $('speed').innerHTML=d?d.speed+' <span>mm/s</span>':'—';
  put('loadMode',!d?'':d.hotLoad?'Hot load · ON':'Hot load · OFF');
  $('demoHeat').hidden=live||a!==6||d?.hot;
@@ -168,7 +172,7 @@ function render(){
 }
 function demo(){
  if(installed)return;
- $('scenario').value='ready';session++;live=false;pending=false;polling=false;timers.forEach(clearTimeout);timers=[];last='';$('events').replaceChildren();put('msg','');
+ $('scenario').value='ready';session++;live=false;pending=false;polling=false;lastReading=null;lastSocketReading=0;timers.forEach(clearTimeout);timers=[];last='';$('events').replaceChildren();put('msg','');
  resetGuide();data={api:5,service:false,clamped:false,a:0,entry:true,tool:false,grip:false,hot:true,temp:205,target:205,speed:80,limit:620,retries:0,max:4,enabled:true,ready:true,tip:180};render();log('Demo · entry detected');
 }
 $('scenario').onchange=()=>{
@@ -241,12 +245,15 @@ async function read(){
  }
  throw Error('Printer sensor changed. Refresh the panel.')
 }
-function failed(e){cancelRoute('Automatic loading cancelled: connection lost.');cancelHeatUnload('Automatic unload cancelled: connection lost.');connecting=false;issue(e.message,'Check Moonraker, Klipper and RXFA.cfg before retrying.');data=null;put('msg',e.message+' · Controls locked.');render()}
-async function poll(){
- if(!live||polling||pending||document.hidden)return;
- const s=session;polling=true;
- try{const fresh=await read();if(s===session&&!pending){connecting=false;data=fresh;stamp=Date.now();put('msg','');render();refreshPrintMetadata(fresh,s);checkHeatUnload(fresh);checkRoute(fresh);await autoUpgrade(fresh)}}
- catch(e){if(s===session&&!pending)failed(e)}
+function acceptReading(fresh,fromSocket=false){
+ connecting=false;data=fresh;lastReading=fresh;stamp=Date.now();if(fresh.a!==2&&!motionIntent&&reversePhase==='FINISHED')reversePhase='';if(fromSocket)lastSocketReading=stamp;put('msg','');render()
+}
+function failed(e){lastSocketReading=0;cancelRoute('Automatic loading cancelled: connection lost.');cancelHeatUnload('Automatic unload cancelled: connection lost.');connecting=false;issue(e.message,'Check Moonraker, Klipper and RXFA.cfg before retrying.');data=null;put('msg',e.message+' · Controls locked.');render()}
+async function poll(observePending=false){
+ if(!live||polling||pending&&(!observePending||!motionIntent)||document.hidden)return;
+ const s=session,pushAt=lastSocketReading;polling=true;
+ try{const fresh=await read();if(s===session&&(!pending||observePending&&motionIntent)){if(!data||lastSocketReading<=pushAt)acceptReading(fresh);if(!pending&&data){refreshPrintMetadata(data,s);checkHeatUnload(data);checkRoute(data);await autoUpgrade(data)}}}
+ catch(e){if(s===session&&(!pending||observePending&&motionIntent)){if(/Klipper is not ready|Missing |Incomplete printer status/.test(e.message)||!lastSocketReading||Date.now()-lastSocketReading>2500)failed(e);else{cancelRoute('Automatic loading cancelled: status query failed.');cancelHeatUnload('Automatic unload cancelled: status query failed.')}}}
  finally{if(s===session)polling=false}
 }
 function confirmAction(t,s,label){
@@ -259,6 +266,7 @@ function startPanel(){
  if(!installed){demo();return}
  if(pending||polling||data)return;
  connecting=true;
+ watchServo();
  put('msg','');
  render();
  return poll()
@@ -276,19 +284,25 @@ async function act(k,auto=null){
  if(!pending&&k==='unload'&&promptForHeat(data)){openHeat('Unload requires the correct material temperature. Choose Set target & unload to automatically unload at temperature.');return}
  if(pending||!allowed(data,k))return;
  if(!live){simulate(k);return}
- const s=session,command=panelCommand(k,data);
+ const s=session,before=data,command=panelCommand(k,before);
  if(!['load','unload'].includes(k)&&!await confirmAction($(k).innerText.replace(/[←→×]/g,'').trim()+'?',location.host+' · '+command+'. '+(k==='abort'?'Releases the grip after pending movement. This cannot interrupt an executing move.':'The printer can move immediately. Check the filament path and keep hands clear.'),'Send command'))return;
  if(s!==session||pending||!allowed(data,k)){log('State changed or updating. Check again.');return}
  session++;polling=false;pending=true;render();let sent=false;
  try{
  const fresh=await read();
- if(document.hidden||!data||auto&&!heatUnloadReady(fresh,auto)||fresh.stats?.cut_hook!==data.stats?.cut_hook||fresh.stats?.unload_hook!==data.stats?.unload_hook||!allowed(fresh,k)||panelCommand(k,fresh)!==command||feederOnlyUnload(fresh)!==feederOnlyUnload(data)||fresh.hotLoad!==data.hotLoad||fresh.a!==data.a||fresh.print!==data.print||fresh.entry!==data.entry||fresh.tool!==data.tool){if(auto)put('heatUnloadStatus','Automatic unload cancelled: printer state changed.');log('State changed. Command cancelled.');return}
+ if(document.hidden||!data||auto&&!heatUnloadReady(fresh,auto)||fresh.stats?.cut_hook!==before.stats?.cut_hook||fresh.stats?.unload_hook!==before.stats?.unload_hook||!allowed(fresh,k)||panelCommand(k,fresh)!==command||feederOnlyUnload(fresh)!==feederOnlyUnload(before)||fresh.hotLoad!==before.hotLoad||fresh.a!==before.a||fresh.print!==before.print||fresh.entry!==before.entry||fresh.tool!==before.tool){if(auto)put('heatUnloadStatus','Automatic unload cancelled: printer state changed.');log('State changed. Command cancelled.');return}
  $('precut').checked=false;if(k==='abort')cycle=null;if(['load','retry','unload'].includes(k))beginCycle(k);sent=true;if(auto)put('heatUnloadStatus','Temperature ready · unloading requested.');log('Sending '+command);await sendMotion(command,k);log('Macro returned. Check sensors.');
  }catch(e){failed(e);log(sent?'Command outcome uncertain. Check printer before retrying.':'No command sent.')}
- finally{$('skipCut').checked=false;$('precut').checked=false;pending=false;data=null;for(const k in commands)$(k).disabled=true;$('mode').disabled=false;put('hint','Refreshing printer state…');poll()}
+ finally{$('skipCut').checked=false;$('precut').checked=false;await finishMonitoredCommand()}
 }
 for(const k in commands)$(k).onclick=()=>act(k);
-setInterval(()=>{if(live&&data&&Date.now()-stamp>5500){cancelRoute('Automatic loading cancelled: status expired.');cancelHeatUnload('Automatic unload cancelled: status expired.');data=null;render()}poll()},1200);
-document.addEventListener('visibilitychange',()=>{if(live){if(document.hidden){cancelRoute('Automatic loading cancelled: page hidden.');cancelHeatUnload('Automatic unload cancelled: page hidden.');}data=null;render();if(!document.hidden)poll()}});
+function monitorStatus(){
+ if(!live||document.hidden)return;
+ watchServo();
+ if(data&&(!pending||motionIntent)&&Date.now()-stamp>5500){failed(Error('Printer status expired. Reconnecting automatically.'))}
+ poll(true)
+}
+setInterval(monitorStatus,1200);
+document.addEventListener('visibilitychange',()=>{if(live){if(document.hidden){cancelRoute('Automatic loading cancelled: page hidden.');cancelHeatUnload('Automatic unload cancelled: page hidden.');}lastSocketReading=0;data=null;render();if(!document.hidden)poll(true)}});
 demo();
 </script></html>

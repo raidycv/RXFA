@@ -17,7 +17,7 @@ run(html.split('<script>')[1].split('</script>')[0]);
  const good=env.fetch;
  env.fetch=async()=>{throw Error('offline')};
  await run('poll()');
- assert.equal(els.badge.textContent,'Disconnected');
+ assert.equal(els.badge.textContent,'Reconnecting…');
  assert(els.load.disabled && els.unload.disabled && els.scenario.hidden);
  assert(!els.mode.hidden && !els.installGuide.hidden && run('live && !data'));
  env.fetch=good;

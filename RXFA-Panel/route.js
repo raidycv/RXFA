@@ -85,7 +85,10 @@ async function routeBegin(i,value,dialog=false){
 $('heatRoute').onclick=()=>routeBegin(routeHeatChoice,$('heatTarget').value,true);
 function showHookHelp(){
  const mode=$('routeStart').value;
- const start=mode==='3'?'Place RXFA_PRINT_START after M109 and before priming. This mode enables AFTER_HEAT=1. With secondary verification, finish loading before printing.':mode==='1'?'Run RXFA_PRINT_START while idle. Finish loading before starting the print.':'Use RXFA_PRINT_START for preflight.';
+ const hook=mode==='3'?'RXFA_PRINT_START AFTER_HEAT=1':'RXFA_PRINT_START';
+ const field=$('hookStart');field.value=hook;field.style.width=(hook.length+1)+'ch';
+ $('copyStart').setAttribute?.('aria-label','Copy '+hook);$('copyStart').title='Copy '+hook;
+ const start=mode==='3'?'Place RXFA_PRINT_START AFTER_HEAT=1 after M109 and before priming. With secondary verification, finish loading before printing.':mode==='1'?'Run RXFA_PRINT_START while idle. Finish loading before starting the print.':'Use RXFA_PRINT_START for preflight. For staged filament, choose Finish handoff after heating or finish loading while idle.';
  put('hookHelp',start+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
 }
 $('routeStart').onchange=showHookHelp;

@@ -201,8 +201,8 @@ async function runHome(axes){
  try{
   const d=await read();
   if(document.hidden||!homeAllowed(d))throw Error('Homing cancelled. Printer state changed.');
-  await request('/printer/gcode/script',{script:'RXFA_HOME AXES='+axes});log(axes==='XY'?'XY homing complete':'Full homing complete')
- }catch(e){log(e.message)}finally{pending=false;data=null;render();poll()}
+  await sendMotion('RXFA_HOME AXES='+axes,'home');log(axes==='XY'?'XY homing complete':'Full homing complete')
+ }catch(e){log(e.message)}finally{await finishMonitoredCommand()}
 }
 $('homeXY').onclick=()=>runHome('XY');
 $('homeAll').onclick=()=>runHome('ALL');
@@ -283,7 +283,7 @@ $('homeCutUnload').onclick=async()=>{
   const fresh=await read();
   if(document.hidden||!$('heatBox').open||!cutUnloadReady(fresh)||fresh.stats.cut_hook!==hook)throw Error('Printer or cutter changed. Check the setup.');
   $('heatBox').close();log('Homing XY, cutting and unloading without preheat');
-  await request('/printer/gcode/script',{script:'RXFA_HOME_CUT_UNLOAD'})
+  beginCycle('unload');await sendMotion('RXFA_HOME_CUT_UNLOAD','cut-unload')
  }catch(e){log(e.message);put('heatError',e.message);put('heatUnloadStatus',e.message)}
- finally{pending=false;render();poll()}
+ finally{await finishMonitoredCommand()}
 };

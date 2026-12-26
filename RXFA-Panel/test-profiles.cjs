@@ -18,6 +18,17 @@ assert.throws(()=>run("cleanProfiles([presetProfile('PLA')])"));
  assert(!els.quickFeed&&!els.quickBack&&!els.quickNote);
  const cfg=fs.readFileSync('examples/RXFA.cfg','utf8');
  for(const macro of ['RXFA_APPLY_PROFILE','RXFA_PRINT_START','RXFA_PRINT_END','RXFA_PRINT_CANCEL','_RXFA_RECORD'])assert(cfg.includes('[gcode_macro '+macro+']'));
+ const start=cfg.split('[gcode_macro RXFA_PRINT_START]')[1].split('\n[')[0];
+ assert(start.includes('not s.gripped_tip and not after_heat'));
+ assert(start.includes('not e.can_extrude')&&start.includes('(e.temperature-e.target)|abs > 4'));
+ assert(start.includes("s.arrival_check|default('')"));
+ assert(start.includes('RXFA_PRINT_START AFTER_HEAT=1 after M109'));
+ assert(start.includes('_RXFA_PRINT_READY'));
+ assert.equal(run('migrateStock('+JSON.stringify(fs.readFileSync('v091.cfg','utf8'))+')'),cfg);
+ els.routeStart.value='3';run('showHookHelp()');
+ assert.equal(els.hookStart.value,'RXFA_PRINT_START AFTER_HEAT=1');
+ els.routeStart.value='0';run('showHookHelp()');
+ assert.equal(els.hookStart.value,'RXFA_PRINT_START');
  assert(cfg.includes("'save_variables' in printer"));assert(cfg.includes('SAVE_VARIABLE VARIABLE=rxfa_stats'));
  console.log('PASS material colors, validation, custom save, macro definitions and overview cleanup');
 })().catch(e=>{console.error(e);process.exit(1)})

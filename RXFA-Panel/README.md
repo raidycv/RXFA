@@ -1,6 +1,6 @@
-# RXFA Control Panel · v0.9.1-dev beta
+# RXFA Control Panel · v0.9.2-dev beta
 
-**v0.9.1-dev** adds the RX browser tab icon. This is a web-only change.
+**v0.9.2-dev** keeps live status monitoring during cutter and unload commands, reconnects without clearing the last known readings, animates reverse handoff, and gives specific print-start readiness messages.
 
 **Offline development build.** Do not install during a print. The standard path requires an entry sensor and a toolhead filament switch. In Pin setup, read the printer and open **Load, unload & cooldown settings**. Check the generated configuration, save it and restart only while idle. Updating the panel alone does not register new firmware macros.
 
@@ -195,7 +195,7 @@ After-print actions default to Nothing. Add RXFA_PRINT_END as the last command o
 
 - Default profile colors: PLA green, PETG orange, ABS/ASA purple, PA/TPU yellow. Select a preset or save your own name, color, nozzle target, feeder speed, servo grip angle, purge and optional existing unload macro. Live saves use Moonraker's private RXFA database namespace; export/import JSON for backup. Selecting a profile changes the visual color and target fields only. Explicit **Apply tuning** changes verified runtime macro parameters while idle, until restart. It never heats or moves automatically. Verify the grip angle and your unload macro before applying.
 - **Use spool color** reads the active Spoolman spool when configured in Moonraker.
-- Add `RXFA_PRINT_START` to your print-start macro to check sensors and loader readiness. For automatic loading, run `RXFA_PRINT_START MODE=1` while idle **before submitting your print**, and wait for loading/finishing to complete. Do not call asynchronous loading during an active print. Add `RXFA_PRINT_END` as the final line of your existing print-end macro and `RXFA_PRINT_CANCEL` after the job has been cancelled for optional release. User macros are not rewritten.
+- Add `RXFA_PRINT_START` to your print-start macro to check sensors and loader readiness. For automatic loading, run `RXFA_PRINT_START MODE=1` while idle **before submitting your print**, and wait for loading/finishing to complete. Do not call asynchronous loading during an active print. Add `RXFA_PRINT_END` as the final line of your existing print-end macro and `RXFA_PRINT_CANCEL` after the job has been cancelled for optional release. User macros are not rewritten. For a cold-staged tip, select **Finish handoff after heating** and place `RXFA_PRINT_START AFTER_HEAT=1` after your existing `M109` (or other blocking nozzle heat wait), before priming. If the secondary sensor is configured, complete verification while idle before printing.
 - For persistent firmware counters and the last 20 cycle summaries, use an existing Klipper `[save_variables]` configuration. If your printer does not have one, add **one** section yourself (example below, adjust the path for your installation). Never add a duplicate. Print preferences are also saved if this store is present. The firmware saves counters on terminal cycle events; sudden shutdown mid-cycle or calibration-only movements may not be persisted. Feeder distance is commanded travel; the animation and sensors do not measure actual filament movement.
   
   ```ini

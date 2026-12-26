@@ -82,6 +82,6 @@ run(html.split('<script>')[1].split('</script>')[0]);
  run("data.stats.cut_hook='MY_CUT';render()");
  assert(els.homeCutUnload.disabled);run("data.permitted=true;render()");assert(!els.homeCutUnload.disabled&&!els.homeCutUnload.hidden);
  run("read=async()=>({...data,running:true})");await els.homeCutUnload.onclick();assert.equal(run('dispatched.length'),0);
- run("read=async()=>({...data})");await els.homeCutUnload.onclick();assert.equal(run('dispatched.join()'),'RXFA_HOME_CUT_UNLOAD');
+ run("data.running=false;read=async()=>({...data});render()");await els.homeCutUnload.onclick();assert.equal(run('dispatched.join()'),'RXFA_HOME_CUT_UNLOAD');
  console.log('PASS active G-code colors, camera selection and hide, home command and print-state guards, config migration')
 })().catch(e=>{console.error(e);process.exitCode=1});
