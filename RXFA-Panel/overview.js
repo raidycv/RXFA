@@ -93,7 +93,7 @@ async function refreshCameras(){
   cameraList=cleanCameras(await request('/server/webcams/list'));cameraListRead=true;
   populateCameraSettings();put('cameraConfigStatus',cameraList.length?'Choose a camera and save. MJPEG streams are live. Other supported cameras show snapshots.':'No compatible enabled cameras. Configure a webcam in Mainsail or Voyager first.');
  }catch{
-  cameraList=[];cameraListRead=false;populateCameraSettings();put('cameraConfigStatus','Could not read Moonraker cameras. Try Refresh cameras.');
+  cameraListRead=false;populateCameraSettings();put('cameraConfigStatus','Could not read Moonraker cameras. Try Refresh cameras.');
  }finally{cameraReadBusy=false;$('refreshCameras').disabled=false;drawCamera(data)}
 }
 function loadViewPrefs(){
@@ -108,31 +108,77 @@ $('saveViewPrefs').onclick=()=>{
  try{localStorage.setItem(viewPrefKey,JSON.stringify(viewPrefs));put('cameraConfigStatus','Display settings saved. No printer restart.')}catch{put('cameraConfigStatus','Applied for this session. Browser storage unavailable.')}
  drawOverviewExtras(data);refreshPrintMetadata(data)
 };
+let cameraPending=null,cameraRetryAt=0,cameraStreamRetry=0,cameraKey='',cameraTicket=0;
+function resetCamera(img){
+ cameraTicket++;
+ if(cameraPending){cameraPending.removeAttribute('src');cameraPending=null}
+ img.onload=img.onerror=null;
+ img.removeAttribute('src');img.hidden=true;
+ cameraSource=cameraUID=cameraKey='';
+ cameraRetryAt=cameraStreamRetry=0;
+ cameraFailed=false
+}
 function drawCamera(d){
  const panel=$('overviewCamera'),img=$('cameraImage'),placeholder=$('cameraPlaceholder');
- const visible=!!(live&&d&&viewPrefs.camera&&view==='overview'&&!document.hidden&&!d.stats?.ptfe_mm);
+ const visible=!!(live&&(d||cameraUID)&&viewPrefs.camera&&view==='overview'&&!document.hidden&&!d?.stats?.ptfe_mm);
  panel.hidden=!visible;
  if(!visible){
-  if(cameraSource){img.removeAttribute?.('src');cameraSource='';cameraFailed=false}cameraUID='';
-  img.hidden=true;placeholder.hidden=false;return
+  if(cameraUID||cameraSource)resetCamera(img);
+  placeholder.hidden=false;return
  }
- if(!cameraListRead&&!cameraReadBusy&&Date.now()-cameraReadAt>=10000)refreshCameras();
+ const now=Date.now();
+ if(!cameraListRead&&!cameraReadBusy&&now-cameraReadAt>=10000)refreshCameras();
  const cam=cameraList.find(c=>c.uid===viewPrefs.camera);
  put('cameraTitle',cam?.name||'Camera feed');
- if(!cam){if(cameraSource){img.removeAttribute?.('src');cameraSource='';cameraUID='';cameraFailed=false}cameraStatus(cameraReadBusy?'Connecting…':'Unavailable');put('cameraPlaceholder','Check camera selection in Settings.');img.hidden=true;placeholder.hidden=false;return}
- if(cameraUID!==cam.uid){cameraUID=cam.uid;cameraFailed=false;cameraSource=''}
- const stream=cam.stream&&!cameraFailed?cam.stream:'',base=stream||cam.snapshot;
- if(!base){img.hidden=true;placeholder.hidden=false;cameraStatus('Stream unavailable');put('cameraPlaceholder','Check camera connection.');return}
- const source=stream?base:base+(base.includes('?')?'&':'?')+'_rxfa='+Date.now();
- const currentMode=stream?'Live':'Snapshot';
- if(stream?cameraSource!==source||img.hidden&&Date.now()-cameraLoadAt>=10000:(!cameraSource||cameraSource.split('_rxfa=')[0]!==source.split('_rxfa=')[0]||Date.now()-cameraLoadAt>=3000)){
-  cameraSource=source;cameraLoadAt=Date.now();
-  cameraStatus('Connecting…');img.hidden=true;placeholder.hidden=false;
-  put('cameraPlaceholder','Connecting…');img.style.transform='rotate('+cam.rotation+'deg) scale('+(cam.h?-1:1)+','+(cam.v?-1:1)+')';
-  img.onload=()=>{if(cameraSource===source){img.hidden=false;placeholder.hidden=true;cameraStatus(currentMode)}};
-  img.onerror=()=>{if(cameraSource===source){img.hidden=true;placeholder.hidden=false;cameraStatus('Unavailable');put('cameraPlaceholder','Camera unavailable.');if(stream&&cam.snapshot){cameraFailed=true;cameraSource='';drawCamera(data)}}};
-  img.src=source
+ if(!cam){
+  if(cameraUID)resetCamera(img);
+  cameraStatus(cameraReadBusy?'Connecting…':'Unavailable');put('cameraPlaceholder','Check camera selection in Settings.');img.hidden=true;placeholder.hidden=false;return
  }
+ const key=JSON.stringify([cam.uid,cam.stream,cam.snapshot]);
+ if(cameraKey!==key){resetCamera(img);cameraKey=key;cameraUID=cam.uid}
+ img.style.transform='rotate('+cam.rotation+'deg) scale('+(cam.h?-1:1)+','+(cam.v?-1:1)+')';
+ if(cameraPending){
+  // Some browsers display MJPEG frames before firing a load event.
+  if(cameraPending.src===cam.stream&&cameraPending.naturalWidth>0)cameraPending.onload();
+  return
+ }
+ if(now<cameraRetryAt)return;
+ const stream=cam.stream&&now>=cameraStreamRetry?cam.stream:'';
+ if(stream&&cameraSource===stream&&!cameraFailed)return;
+ if(!stream&&(!cam.snapshot||(!cameraFailed&&cameraSource&&now-cameraLoadAt<3000)))return;
+ const source=stream||cam.snapshot+(cam.snapshot.includes('?')?'&':'?')+'_rxfa='+now;
+ const ticket=++cameraTicket;
+ const next=img.hidden?img:document.createElement('img');
+ cameraPending=next;cameraLoadAt=now;
+ next.referrerPolicy='no-referrer';
+ if(img.hidden){cameraStatus('Connecting…');placeholder.hidden=false;put('cameraPlaceholder','Connecting…')}
+ const fail=()=>{
+  if(ticket!==cameraTicket)return;
+  cameraTicket++;
+  const loading=cameraPending===next;
+  cameraPending=null;cameraFailed=true;
+  next.onload=next.onerror=null;
+  next.removeAttribute('src');
+  if(stream)cameraStreamRetry=Date.now()+(cam.snapshot?30000:5000);
+  cameraRetryAt=Date.now()+(stream&&cam.snapshot?0:3000);
+  if(!loading||next===img){
+   next.hidden=true;placeholder.hidden=false;put('cameraPlaceholder','Camera unavailable. Retrying…')
+  }
+  cameraStatus($('cameraImage').hidden?'Reconnecting…':'Last frame · retrying');
+  if(stream&&cam.snapshot)drawCamera(data)
+ };
+ next.onload=()=>{
+  if(ticket!==cameraTicket||cameraPending!==next)return;
+  cameraPending=null;cameraFailed=false;cameraSource=source;
+  if(next!==img){
+   next.id='cameraImage';next.alt=img.alt;next.style.transform=img.style.transform;
+   img.replaceWith(next)
+  }
+  next.hidden=false;placeholder.hidden=true;cameraStatus(stream?'Live':'Snapshot')
+ };
+ next.onerror=fail;
+ next.src=source;
+ setTimeout(()=>{if(cameraPending===next&&ticket===cameraTicket){if(stream&&next.naturalWidth>0)next.onload();else fail()}},12000)
 }
 function homeAllowed(d){
  return !!(live&&d?.stats?.rxfa_home===1&&idle(d)&&!d.stats.heat_goal&&!routeIntent&&!heatUnloadIntent)
