@@ -1,8 +1,8 @@
-# RXFA V3 hardware
+# RXFA V3.2 hardware
 
-One build only. The compression spring is no longer used. The only new hardware type required by V3 is **one M3 heat-set insert** for P08. Verify fastener quantities against your existing hardware; the 30 mm dowel replaces the shorter modeled pin.
+One build only. The compression spring is no longer used. V3.2 uses **two Ø6 × 3 mm repelling disc magnets** per unit in addition to the V3 hardware and M3 heat-set insert. The optional top lid is printed; choose either left or right mount. Verify fastener quantities against your existing hardware; the 30 mm dowel replaces the shorter modeled pin.
 
-As an Amazon Associate I earn from qualifying purchases. Check sizes and quantities in each listing. [Interactive checklist](https://raidycv.github.io/RXFA/) · [Download CSV](RXFA-V3.csv) · [Assembly guide](../Assembly/)
+As an Amazon Associate I earn from qualifying purchases. Check sizes and quantities in each listing. [Interactive checklist](https://raidycv.github.io/RXFA/) · [Download V3.2 CSV](RXFA-V3.2.csv) · [Previous V3 BOM](V3.md) · [V3.2 assembly guide](../Assembly/V3.2/README.md)
 
 | Part | Qty | Specification | Source |
 |---|---:|---|---|
@@ -27,5 +27,8 @@ As an Amazon Associate I earn from qualifying purchases. Check sizes and quantit
 | M3 heat-set insert (new in V3) | 1 | M3 thread · Ø5 mm envelope × approx. 4 mm long | [Amazon search](https://www.amazon.com/s?k=M3+heat+set+insert+5mm+OD+4mm+length) |
 | Link attachment screw | 1 | M3 × 8 mm class countersunk; check actual engagement | [Affiliate link](https://link.amazon/B01sbXYQx) |
 | Follower washer | 1 | M3 washer; approx. Ø5.5 × 0.6 mm shown in CAD (reuse if supplied with follower) | [Amazon search](https://www.amazon.com/s?k=M3+washer+5.5mm+outside+diameter) |
+| Repelling disc magnets | 2 | Ø6 × 3 mm; like poles facing (N–N or S–S) | — |
+
+Install one magnet in each opposing pocket. Test that they repel before seating them. Magnet grade is not specified.
 
 Dimensions are CAD reference values, not supplier certifications. Check servo spline, insert dimensions, fastener engagement, and fit on your build.

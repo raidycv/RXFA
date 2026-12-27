@@ -1,4 +1,4 @@
-# RXFA V3 · RX Filament Autoloader
+# RXFA V3.2 · RX Filament Autoloader
 
 **[▶ Original RXFA on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Previous MakerWorld print profile](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
@@ -6,7 +6,7 @@
 
 [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
-[![RXFA V3: spring-free filament autoloader](Media/RXFA-V3-Hero.jpg)](Media/RXFA-V3-Hero.jpg)
+[![RXFA V3.2 open assembly](Media/V3.2/RXFA-V3.2-Open-Assembly.png)](Media/V3.2/RXFA-V3.2-Open-Assembly.png)
 
 | [▶ How it works · 3D cutaway](https://raidycv.github.io/RXFA/videos/#mechanism) | [▶ Web UI · Loading cycle](https://raidycv.github.io/RXFA/videos/#ui) |
 | :---: | :---: |
@@ -22,7 +22,7 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 
 ## Downloads
 
-**[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [V3 hardware list and CSV](Hardware/README.md) · [RXFA.cfg · example Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
+**[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [V3.2 hardware list and CSV](Hardware/README.md) · [RXFA.cfg · example Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
 
 ### RXFA Control Panel · v1.0.0 stable
 
@@ -38,73 +38,50 @@ The example setup requires a toolhead filament sensor. Without one, export the [
 
 Open `web/index.html` from the extracted panel ZIP to try calibration and diagnostics in demo mode. Live maintenance and counters require the included API 5 configuration. Review your wiring and servo limits before installation. Use only one RXFA configuration. Hardware testing is pending.
 
-## V3 · one design
+## RXFA V3.2 · hardware update
 
-V3 is the current hardware design. The older Standard and Simplified printed sets are no longer distributed in the main branch; they remain available in repository history. The redesigned linkage eliminates the compression spring, adds one M3 heat-set insert and uses a serviceable **Ø3 × 30 mm dowel** at the BMG idler.
+V3.2 keeps the spring-free servo-driven mechanism and adds **two Ø6 × 3 mm repelling magnets**, a mirrored **right-mount** version, and an **optional top lid**. Choose one mounting orientation. The software remains RXFA Panel v1.0.0 stable.
 
-| V3 downloads | Details |
+| V3.2 downloads | Details |
 |---|---|
-| [Complete CAD ZIP](CAD/RXFA-V3-CAD.zip) | Organized STEP assembly and eight individual editable STEP bodies |
-| [Printable STL ZIP](STL/RXFA-V3-STL.zip) · [Individual STLs](STL/) | One file per printed part |
-| [Hardware checklist](Hardware/README.md) · [Interactive BOM](https://raidycv.github.io/RXFA/) | Single V3 hardware inventory |
-| [Illustrated assembly guide](Assembly/README.md) | 15 illustrated steps and printable parts overview |
-| [▶ How RXFA V3 works](https://raidycv.github.io/RXFA/videos/#mechanism) | 15-second 3D cutaway showing how the gears grip, feed and release the filament |
-| [▶ RXFA web UI](https://raidycv.github.io/RXFA/videos/#ui) | 15-second loading demo from filament insertion to grip release |
+| [Complete CAD ZIP](CAD/RXFA-V3.2-CAD.zip) · [STEP assembly](CAD/V3.2/RXFA-V3.2-Named-Assembly.step) | Original V3.2 geometry; cleaned names for left/right assemblies and lids |
+| [Combined STL reference ZIP](STL/RXFA-V3.2-Reference-STL.zip) | Original combined export; export individual printable parts from STEP for your chosen mount |
+| [Hardware BOM](Hardware/README.md) · [CSV](Hardware/RXFA-V3.2.csv) · [Interactive checklist](https://raidycv.github.io/RXFA/) | Includes two repelling magnets per unit |
+| [17-step V3.2 assembly guide](Assembly/V3.2/README.md) | Magnet installation before the carriage and optional top lid last |
+| [Previous V3 CAD and print files](CAD/README.md#previous-v3-hardware) | The previous eight-part STL set remains available [here](STL/README.md#previous-v3-printed-set) |
 
-### V3 exploded view
+### Left or right mounting
 
-[![RXFA V3 exploded view with 17 numbered part labels](Media/RXFA-V3-Parts-Key.png)](Media/RXFA-V3-Parts-Key.png)
+[![V3.2 left and mirrored right variants](Media/V3.2/RXFA-V3.2-Left-and-Right-Mount.png)](Media/V3.2/RXFA-V3.2-Left-and-Right-Mount.png)
 
-[Full-size labeled view](Media/RXFA-V3-Parts-Key.png) · [View without labels](Media/RXFA-V3-Exploded-Light-Blue.png) · [Assembly guide](Assembly/README.md) · [Hardware list](Hardware/README.md)
+### Magnetic repulsion and serviceable mechanism
 
-<details>
-<summary>Parts key and mounting hardware</summary>
+[![V3.2 mechanism — front](Media/V3.2/RXFA-V3.2-Open-Front.png)](Media/V3.2/RXFA-V3.2-Open-Front.png)
 
-P codes identify printed parts. H codes identify hardware in the CAD assembly. Small components are shown with their assemblies.
+[![V3.2 mechanism — reverse](Media/V3.2/RXFA-V3.2-Open-Reverse.png)](Media/V3.2/RXFA-V3.2-Open-Reverse.png)
 
-| No. | Part | CAD reference and hardware |
-|---|---|---|
-| 01 | Idler dowel pin | H05 · Ø3 × 30 mm |
-| 02 | BMG idler gear | H04 · H06 needle bearings |
-| 03 | Outlet fitting | H08 · ECAS04 connector, collet and insert |
-| 04 | Outlet guide | P05 · H13 mounting screws |
-| 05 | BMG drive gear | H04 · motor side |
-| 06 | Guide rods | H07 · two Ø5 × 45 mm rods |
-| 07 | Main frame | P02 · H11 motor screws |
-| 08 | Stepper motor | H03 · NEMA 17 and shaft |
-| 09 | Enclosure | P01 · outer housing |
-| 10 | Slotted link | P08 · H01 M3 heat-set insert and H18 link screw |
-| 11 | Servo crank | P07 · H16 follower bearing, H17 follower screw, H19 servo screw and H20 washer |
-| 12 | Idler carriage | P06 · two H15 SF-1 bushings |
-| 13 | Rail support | P03 · H11 support screws |
-| 14 | Servo | H02 · 17 g servo, mounts and output with H11 screws |
-| 15 | Inlet guide | P04 · H12 mounting screws |
-| 16 | Inlet fitting | H08 · ECAS04 connector, collet and insert |
-| 17 | Filament switch | H09 · microswitch, H10 Ø3.5 mm ball and H14 screws |
+### Optional top lid
 
-</details>
+| Lid removed | Lid installed |
+|:---:|:---:|
+| [![Optional lid separated from the mechanism](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Exploded.png)](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Exploded.png) | [![Optional lid installed](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Installed.png)](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Installed.png) |
 
-[![RXFA V3 mechanism](Media/RXFA-V3-Mechanism.jpg)](Media/RXFA-V3-Mechanism.jpg)
+## V3.2 assembly guide
 
-[![RXFA V3 product detail](Media/RXFA-V3-Detail.jpg)](Media/RXFA-V3-Detail.jpg)
+[**Complete 17-step assembly guide**](Assembly/V3.2/README.md) · [Hardware checklist](Hardware/README.md)
 
-[![V3 printable parts](Assembly/Parts.jpg)](Assembly/README.md)
+Install magnets with **like poles facing (N–N or S–S)**. Check repulsion before seating them. Finish the enclosure and verify the full grip/release movement before installing the optional top lid.
 
-## V3 assembly overview
-
-**[View the complete 15-step assembly guide](Assembly/README.md)** — from the heat-set insert and idler carriage to cable routing and final enclosure installation.
-
-[![RXFA V3 assembly overview — all 15 illustrated steps](Assembly/V3/RXFA-V3-Assembly-Overview.webp)](Assembly/README.md)
-
-[Open full-size assembly overview](Assembly/V3/RXFA-V3-Assembly-Overview.webp)
+The V3 reference illustrations remain available for the unchanged steps: [15-step V3 assembly guide](Assembly/README.md) · [V3 parts key](Media/RXFA-V3-Parts-Key.png) · [V3 assembly overview](Assembly/V3/RXFA-V3-Assembly-Overview.webp).
 
 ## Before you start
 
-1. Use the V3 printable files together. Fit the two SF-1 bushings and the single M3 heat-set insert in the new slotted link. No compression spring is required.
-2. Install the 30 mm dowel so the chamfered end remains accessible above the idler carriage. Fit the sensor and verify the filament path.
-3. Check the complete servo stroke by hand with power off; set safe limits in [Klipper](Klipper/) for the V3 linkage before running a load cycle. Do not reuse old servo angles without calibration.
+1. Use one V3.2 mounting variant and match its printed parts. Fit the SF-1 bushings and M3 heat-set insert; no compression spring is required.
+2. Install the two repelling magnets, check the 30 mm idler dowel, and verify the filament path.
+3. Calibrate safe servo limits with the linkage disconnected first. Check the mechanism by hand with power off and supervise the initial load.
+4. Fit the optional lid last, ensuring clearance around the linkage and filament path.
 
-The original YouTube and MakerWorld links are retained for reference; the V3 files on this repository are the current hardware. The 3D clip illustrates movement rather than calibrated servo kinematics.
+The previous V3 cutaway video illustrates the shared movement, not the revised V3.2 magnet or lid geometry. The older MakerWorld print profile remains for reference.
 
 ## RXFA Panel for Mainsail, Voyager UI and Fluidd
 

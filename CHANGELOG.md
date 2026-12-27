@@ -1,5 +1,13 @@
 # Changelog
 
+## V3.2 hardware edition
+
+- Added two Ø6 × 3 mm repelling disc magnets per unit.
+- Added mirrored right-mount and optional top lid alongside the left-mount version.
+- Published the supplied V3.2 STEP with cleaned assembly labels and original combined STL reference.
+- Updated the BOM, 17-step assembly guide and main-page product renders.
+- RXFA Panel v1.0.0 stable is unchanged; earlier V3 downloads remain available.
+
 ## RXFA Panel v1.0.0 stable
 
 - Promoted v0.9.4-dev to the default stable download with the same panel behavior and Klipper macros.
