@@ -6,7 +6,7 @@
 
 [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
-[![RXFA V3.2 open assembly](Media/V3.2/RXFA-V3.2-Open-Assembly.png)](Media/V3.2/RXFA-V3.2-Open-Assembly.png)
+[![RXFA V3.2 with optional top lid](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp)](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp)
 
 | [▶ How it works · 3D cutaway](https://raidycv.github.io/RXFA/videos/#mechanism) | [▶ Web UI · Loading cycle](https://raidycv.github.io/RXFA/videos/#ui) |
 | :---: | :---: |
@@ -52,19 +52,21 @@ V3.2 keeps the spring-free servo-driven mechanism and adds **two Ø6 × 3 mm rep
 
 ### Left or right mounting
 
-[![V3.2 left and mirrored right variants](Media/V3.2/RXFA-V3.2-Left-and-Right-Mount.png)](Media/V3.2/RXFA-V3.2-Left-and-Right-Mount.png)
+Both left-mount and mirrored right-mount assemblies are included in the V3.2 STEP file. Choose the orientation that fits your printer.
 
 ### Magnetic repulsion and serviceable mechanism
 
-[![V3.2 mechanism — front](Media/V3.2/RXFA-V3.2-Open-Front.png)](Media/V3.2/RXFA-V3.2-Open-Front.png)
+[![V3.2 revised carriage, rail support and magnet detail](Media/V3.2/RXFA-V3.2-Magnet-Carriage-Detail.webp)](Media/V3.2/RXFA-V3.2-Magnet-Carriage-Detail.webp)
 
-[![V3.2 mechanism — reverse](Media/V3.2/RXFA-V3.2-Open-Reverse.png)](Media/V3.2/RXFA-V3.2-Open-Reverse.png)
+[![V3.2 cutaway showing the bushings, magnets, BMG gears and filament path](Media/V3.2/RXFA-V3.2-Drive-and-Magnets-Cutaway.webp)](Media/V3.2/RXFA-V3.2-Drive-and-Magnets-Cutaway.webp)
+
+[![V3.2 cutaway showing the inlet sensor, steel ball, filament and servo crank](Media/V3.2/RXFA-V3.2-Filament-Sensor-Cutaway.webp)](Media/V3.2/RXFA-V3.2-Filament-Sensor-Cutaway.webp)
 
 ### Optional top lid
 
 | Lid removed | Lid installed |
 |:---:|:---:|
-| [![Optional lid separated from the mechanism](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Exploded.png)](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Exploded.png) | [![Optional lid installed](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Installed.png)](Media/V3.2/RXFA-V3.2-Optional-Top-Lid-Installed.png) |
+| [![Optional lid separated from the V3.2 mechanism](Media/V3.2/RXFA-V3.2-Top-Lid-Exploded.webp)](Media/V3.2/RXFA-V3.2-Top-Lid-Exploded.webp) | [![Optional lid installed on V3.2](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp)](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp) |
 
 ## V3.2 assembly guide
 
