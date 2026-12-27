@@ -42,14 +42,16 @@ Open `web/index.html` from the extracted panel ZIP to try calibration and diagno
 
 V3.2 keeps the spring-free servo-driven mechanism and adds **two Ø6 × 3 mm repelling magnets**, a mirrored **right-mount** version, and an **optional top lid**. Choose one mounting orientation. The software remains RXFA Panel v1.0.0 stable.
 
+**Important for V3 owners:** every existing printed part has been slightly revised in V3.2. Print a complete matching V3.2 set; do not mix V3 and V3.2 parts.
+
 | V3.2 downloads | Details |
 |---|---|
 | [Complete CAD ZIP](CAD/RXFA-V3.2-CAD.zip) · [STEP assembly](CAD/V3.2/RXFA-V3.2-Named-Assembly.step) | Original V3.2 geometry; cleaned names for left/right assemblies and lids |
-| [STL ZIP — both mounting variants](STL/RXFA-V3.2-STL.zip) · [Individual STL files](STL/V3.2/) | 9 printable parts per orientation, including optional lid |
+| [STL ZIP — both mounting variants](STL/V3.2/RXFA-V3.2-STL.zip) · [Individual STL files](STL/V3.2/) | 9 printable parts per orientation, including optional lid |
 | [Sliced 3MF profile](STL/V3.2/RXFA-V3.2-Sliced-Profile.3mf) | Original supplied project; verify printer, nozzle and material settings before printing |
 | [Hardware BOM](Hardware/README.md) · [CSV](Hardware/RXFA-V3.2.csv) · [Interactive checklist](https://raidycv.github.io/RXFA/) | Includes two repelling magnets per unit |
 | [17-step V3.2 assembly guide](Assembly/V3.2/README.md) | Magnet installation before the carriage and optional top lid last |
-| [Previous V3 CAD and print files](CAD/README.md#previous-v3-hardware) | The previous eight-part STL set remains available [here](STL/README.md#previous-v3-printed-set) |
+| [Previous V3 CAD and print files](CAD/README.md#previous-v3-hardware) | The previous eight-part STL set remains available [here](STL/V3/) |
 
 ### Left or right mounting
 

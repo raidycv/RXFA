@@ -4,20 +4,20 @@
 
 Use one V3 set only. The new slotted link replaces the compression-spring mechanism. The one new hardware type is the M3 heat-set insert; the idler dowel is **Ø3 × 30 mm**.
 
-[Hardware list](../Hardware/) · [CAD ZIP](../CAD/RXFA-V3-CAD.zip) · [STL ZIP](../STL/RXFA-V3-STL.zip)
+[Hardware list](../Hardware/) · [CAD ZIP](../CAD/RXFA-V3-CAD.zip) · [STL ZIP](../STL/V3/RXFA-V3-STL.zip)
 
 ![Printable parts](Parts.jpg)
 
 | ID | Printed component | Quantity | STL |
 |---|---|---:|---|
-| P01 | Enclosure | 1 | [STL](../STL/RXFA_P01_Enclosure.stl) |
-| P02 | Main Frame | 1 | [STL](../STL/RXFA_P02_Main_Frame.stl) |
-| P03 | Rail Support | 1 | [STL](../STL/RXFA_P03_Rail_Support.stl) |
-| P04 | Inlet Sensor Guide | 1 | [STL](../STL/RXFA_P04_Inlet_Sensor_Guide.stl) |
-| P05 | Outlet Guide | 1 | [STL](../STL/RXFA_P05_Outlet_Guide.stl) |
-| P06 | Idler Carriage | 1 | [STL](../STL/RXFA_P06_Idler_Carriage.stl) |
-| P07 | Servo Crank | 1 | [STL](../STL/RXFA_P07_Servo_Crank.stl) |
-| P08 | Slotted Link | 1 | [STL](../STL/RXFA_P08_Slotted_Link.stl) |
+| P01 | Enclosure | 1 | [STL](../STL/V3/RXFA_P01_Enclosure.stl) |
+| P02 | Main Frame | 1 | [STL](../STL/V3/RXFA_P02_Main_Frame.stl) |
+| P03 | Rail Support | 1 | [STL](../STL/V3/RXFA_P03_Rail_Support.stl) |
+| P04 | Inlet Sensor Guide | 1 | [STL](../STL/V3/RXFA_P04_Inlet_Sensor_Guide.stl) |
+| P05 | Outlet Guide | 1 | [STL](../STL/V3/RXFA_P05_Outlet_Guide.stl) |
+| P06 | Idler Carriage | 1 | [STL](../STL/V3/RXFA_P06_Idler_Carriage.stl) |
+| P07 | Servo Crank | 1 | [STL](../STL/V3/RXFA_P07_Servo_Crank.stl) |
+| P08 | Slotted Link | 1 | [STL](../STL/V3/RXFA_P08_Slotted_Link.stl) |
 
 ## Illustrated assembly guide
 

@@ -2,7 +2,7 @@
 
 ## Current hardware: V3.2
 
-[Download V3.2 CAD ZIP](RXFA-V3.2-CAD.zip) · [Named STEP assembly](V3.2/RXFA-V3.2-Named-Assembly.step). Both mount variants, the two magnets per unit and optional lid are included. The supplied Shapr3D geometry and assembly relationships are unchanged; only labels were cleaned. The empty group and both lid bodies remain in their original assembly grouping. Export the selected mount parts individually from STEP for slicing.
+[Download V3.2 CAD ZIP](RXFA-V3.2-CAD.zip) · [Named STEP assembly](V3.2/RXFA-V3.2-Named-Assembly.step). Both mount variants, the two magnets per unit and optional lid are included. Every existing printed part has been slightly revised from V3. The supplied V3.2 Shapr3D geometry and assembly relationships were preserved during file cleanup; only labels were cleaned. The empty group and both lid bodies remain in their original assembly grouping. Use the matching [V3.2 printable files](../STL/V3.2/) or export the selected mount parts individually from STEP for slicing.
 
 ## Previous V3 hardware
 
