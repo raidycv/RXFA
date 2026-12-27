@@ -45,7 +45,8 @@ V3.2 keeps the spring-free servo-driven mechanism and adds **two Ø6 × 3 mm rep
 | V3.2 downloads | Details |
 |---|---|
 | [Complete CAD ZIP](CAD/RXFA-V3.2-CAD.zip) · [STEP assembly](CAD/V3.2/RXFA-V3.2-Named-Assembly.step) | Original V3.2 geometry; cleaned names for left/right assemblies and lids |
-| [Combined STL reference ZIP](STL/RXFA-V3.2-Reference-STL.zip) | Original combined export; export individual printable parts from STEP for your chosen mount |
+| [STL ZIP — both mounting variants](STL/RXFA-V3.2-STL.zip) · [Individual STL files](STL/V3.2/) | 9 printable parts per orientation, including optional lid |
+| [Sliced 3MF profile](STL/V3.2/RXFA-V3.2-Sliced-Profile.3mf) | Original supplied project; verify printer, nozzle and material settings before printing |
 | [Hardware BOM](Hardware/README.md) · [CSV](Hardware/RXFA-V3.2.csv) · [Interactive checklist](https://raidycv.github.io/RXFA/) | Includes two repelling magnets per unit |
 | [17-step V3.2 assembly guide](Assembly/V3.2/README.md) | Magnet installation before the carriage and optional top lid last |
 | [Previous V3 CAD and print files](CAD/README.md#previous-v3-hardware) | The previous eight-part STL set remains available [here](STL/README.md#previous-v3-printed-set) |
@@ -74,7 +75,9 @@ Both left-mount and mirrored right-mount assemblies are included in the V3.2 STE
 
 Install magnets with **like poles facing (N–N or S–S)**. Check repulsion before seating them. Finish the enclosure and verify the full grip/release movement before installing the optional top lid.
 
-The V3 reference illustrations remain available for the unchanged steps: [15-step V3 assembly guide](Assembly/README.md) · [V3 parts key](Media/RXFA-V3-Parts-Key.png) · [V3 assembly overview](Assembly/V3/RXFA-V3-Assembly-Overview.webp).
+[![RXFA V3.2 complete 17-step assembly overview](Assembly/V3.2/RXFA-V3.2-Assembly-Overview.webp)](Assembly/V3.2/RXFA-V3.2-Assembly-Overview.webp)
+
+The previous V3 illustrations remain available for archival reference: [15-step V3 assembly guide](Assembly/README.md) · [V3 parts key](Media/RXFA-V3-Parts-Key.png) · [V3 assembly overview](Assembly/V3/RXFA-V3-Assembly-Overview.webp).
 
 ## Before you start
 

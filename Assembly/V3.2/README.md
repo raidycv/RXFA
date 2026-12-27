@@ -1,38 +1,42 @@
-# RXFA V3.2 — assembly guide
+# RXFA V3.2 — 17-step assembly guide
 
-Choose **one** mount orientation (left or mirrored right); keep the matching printed parts together. V3.2 adds two repelling magnets and the optional top lid. The previous V3 images are retained for shared steps; their original printed step numbers are reference numbers, not V3.2 sequence numbers.
+Choose **one** mounting orientation (left or mirrored right) and keep matching printed parts together. V3.2 adds two repelling magnets and an optional top lid. All 17 cards were rendered from the V3.2 STEP design, with the left-mount configuration shown. The mirrored build follows the corresponding sequence.
 
-[Hardware BOM](../../Hardware/README.md) · [V3.2 CAD](../../CAD/V3.2/RXFA-V3.2-Named-Assembly.step)
+[Hardware BOM](../../Hardware/README.md) · [V3.2 CAD](../../CAD/V3.2/RXFA-V3.2-Named-Assembly.step) · [Individual STL files](../../STL/V3.2/) · [STL ZIP](../../STL/RXFA-V3.2-STL.zip) · [Sliced 3MF](../../STL/V3.2/RXFA-V3.2-Sliced-Profile.3mf)
 
-The new CAD illustrations show the supplied printed geometry, without separately modeled hardware in the STL. The pole diagram is schematic.
+[![Complete V3.2 assembly overview](RXFA-V3.2-Assembly-Overview.webp)](RXFA-V3.2-Assembly-Overview.webp)
 
 ## Assembly sequence
 
+Click any card for its full 1920 × 1200 resolution. Cable paths and static servo positions are illustrative.
+
 ### 01. Heat-set the insert from inside
 
-![Shared V3 assembly illustration — Heat-set the insert from inside](../V3/RXFA-V3-01-heat-set-the-insert-from-inside.png)
+[![Heat-set the insert from inside](RXFA-V3.2-01-heat-set-the-insert-from-inside.png)](RXFA-V3.2-01-heat-set-the-insert-from-inside.png)
 
 ### 02. Press in the two bushings
 
-![Shared V3 assembly illustration — Press in the two bushings](../V3/RXFA-V3-02-press-in-the-two-bushings.png)
+[![Press in the two bushings](RXFA-V3.2-02-press-in-the-two-bushings.png)](RXFA-V3.2-02-press-in-the-two-bushings.png)
 
 ### 03. Attach the link before the idler
 
-![Shared V3 assembly illustration — Attach the link before the idler](../V3/RXFA-V3-03-attach-the-link-before-the-idler.png)
+[![Attach the link before the idler](RXFA-V3.2-03-attach-the-link-before-the-idler.png)](RXFA-V3.2-03-attach-the-link-before-the-idler.png)
 
 ### 04. Install the BMG idler and axle
 
-![Shared V3 assembly illustration — Install the BMG idler and axle](../V3/RXFA-V3-04-install-the-bmg-idler-and-axle.png)
+[![Install the BMG idler and axle](RXFA-V3.2-04-install-the-bmg-idler-and-axle.png)](RXFA-V3.2-04-install-the-bmg-idler-and-axle.png)
 
 ### 05. Mount the stepper and drive gear
 
-![Shared V3 assembly illustration — Mount the stepper and drive gear](../V3/RXFA-V3-05-mount-the-stepper-and-drive-gear.png)
+[![Mount the stepper and drive gear](RXFA-V3.2-05-mount-the-stepper-and-drive-gear.png)](RXFA-V3.2-05-mount-the-stepper-and-drive-gear.png)
 
 ### 06. Seat the 5 mm guide rails
 
-![Shared V3 assembly illustration — Seat the 5 mm guide rails](../V3/RXFA-V3-06-seat-the-5-mm-guide-rails.png)
+[![Seat the 5 mm guide rails](RXFA-V3.2-06-seat-the-5-mm-guide-rails.png)](RXFA-V3.2-06-seat-the-5-mm-guide-rails.png)
 
 ### 07. Install the two repelling magnets
+
+[![Install the two repelling magnets](RXFA-V3.2-07-install-the-two-repelling-magnets.png)](RXFA-V3.2-07-install-the-two-repelling-magnets.png)
 
 **Parts:** 2 × Ø6 × 3 mm disc magnets; P06 idler carriage and the opposing fixed rail support.
 
@@ -45,47 +49,45 @@ The new CAD illustrations show the supplied printed geometry, without separately
 
 `[S | N]  ←   →  [N | S]`
 
-![V3.2 CAD: opposing magnet pockets between the guide rods (printed components only)](CAD-Views/mechanism.png)
-
-![Like poles repel; N faces N](CAD-Views/magnet-repulsion.png)
-
 ### 08. Slide the carriage onto the rails
 
-![Shared V3 assembly illustration — Slide the carriage onto the rails](../V3/RXFA-V3-07-slide-the-carriage-onto-the-rails.png)
+[![Slide the carriage onto the rails](RXFA-V3.2-08-slide-the-carriage-onto-the-rails.png)](RXFA-V3.2-08-slide-the-carriage-onto-the-rails.png)
 
 ### 09. Secure the rail support
 
-![Shared V3 assembly illustration — Secure the rail support](../V3/RXFA-V3-08-secure-the-rail-support.png)
+[![Secure the rail support](RXFA-V3.2-09-secure-the-rail-support.png)](RXFA-V3.2-09-secure-the-rail-support.png)
 
 ### 10. Assemble the inlet sensor
 
-![Shared V3 assembly illustration — Assemble the inlet sensor](../V3/RXFA-V3-09-assemble-the-inlet-sensor.png)
+[![Assemble the inlet sensor](RXFA-V3.2-10-assemble-the-inlet-sensor.png)](RXFA-V3.2-10-assemble-the-inlet-sensor.png)
 
 ### 11. Mount the filament guides
 
-![Shared V3 assembly illustration — Mount the filament guides](../V3/RXFA-V3-10-mount-the-filament-guides.png)
+[![Mount the filament guides](RXFA-V3.2-11-mount-the-filament-guides.png)](RXFA-V3.2-11-mount-the-filament-guides.png)
 
 ### 12. Fit the crank and follower bearing
 
-![Shared V3 assembly illustration — Fit the crank and follower bearing](../V3/RXFA-V3-11-fit-the-crank-and-follower-bearing.png)
+[![Fit the crank and follower bearing](RXFA-V3.2-12-fit-the-crank-and-follower-bearing.png)](RXFA-V3.2-12-fit-the-crank-and-follower-bearing.png)
 
 ### 13. Test closed grip then mount the servo
 
-![Shared V3 assembly illustration — Test closed grip then mount the servo](../V3/RXFA-V3-12-test-closed-grip-then-mount-the-servo.png)
+[![Test closed grip then mount the servo](RXFA-V3.2-13-test-closed-grip-then-mount-the-servo.png)](RXFA-V3.2-13-test-closed-grip-then-mount-the-servo.png)
 
 ### 14. Connect and route the cables
 
-![Shared V3 assembly illustration — Connect and route the cables](../V3/RXFA-V3-13-connect-and-route-the-cables.png)
+[![Connect and route the cables](RXFA-V3.2-14-connect-and-route-the-cables.png)](RXFA-V3.2-14-connect-and-route-the-cables.png)
 
 ### 15. Pass all cables through the opening
 
-![Shared V3 assembly illustration — Pass all cables through the opening](../V3/RXFA-V3-14-pass-all-cables-through-the-opening.png)
+[![Pass all cables through the opening](RXFA-V3.2-15-pass-all-cables-through-the-opening.png)](RXFA-V3.2-15-pass-all-cables-through-the-opening.png)
 
-### 16. Install the lower enclosure
+### 16. Install the enclosure
 
-![Shared V3 assembly illustration — Install the lower enclosure](../V3/RXFA-V3-15-install-the-enclosure.png)
+[![Install the enclosure](RXFA-V3.2-16-install-the-enclosure.png)](RXFA-V3.2-16-install-the-enclosure.png)
 
 ### 17. Fit the optional top lid
+
+[![Fit the optional top lid](RXFA-V3.2-17-fit-the-optional-top-lid.png)](RXFA-V3.2-17-fit-the-optional-top-lid.png)
 
 **Parts:** P09 optional top lid matching the chosen left- or right-mount enclosure.
 
@@ -95,10 +97,8 @@ The new CAD illustrations show the supplied printed geometry, without separately
 
 **Optional:** RXFA V3.2 can be used without the top lid.
 
-![V3.2 printed geometry: exploded optional top lid](CAD-Views/lid-exploded.png)
-
-![V3.2 printed geometry: lid installed](CAD-Views/lid-installed.png)
-
 ## Final checks
 
-Supervise initial operation. Calibrate the servo with the linkage disconnected first, check the sensors with filament, and verify free movement before loading. The original V3 reference cards remain unchanged.
+Supervise initial operation. Calibrate the servo with the linkage disconnected first, check the sensors with filament, and verify free movement before loading.
+
+[Previous V3 assembly guide](../README.md)
