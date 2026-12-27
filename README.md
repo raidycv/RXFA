@@ -12,7 +12,9 @@
 | :---: | :---: |
 | [![Servo closes the carriage, gears feed filament and the grip releases](Media/RXFA-V3-Feed-Cycle-Cutaway.gif)](https://raidycv.github.io/RXFA/videos/#mechanism) | [![Web panel tracking filament from entry to toolhead](Media/RXFA-UI/overview-demo.gif)](https://raidycv.github.io/RXFA/videos/#ui) |
 
-Select either animation to play, pause or download the full 15-second video.
+**[▶ Watch the V3.3 assembly · 42 seconds with sound](https://raidycv.github.io/RXFA/videos/#assembly)** · [Download MP4](https://raidycv.github.io/RXFA/videos/RXFA-V3.3-Left-Silver.mp4)
+
+[![Left-mount RXFA V3.3 assembly, magnet pair and BMG filament feed](docs/videos/assembly.jpg)](https://raidycv.github.io/RXFA/videos/#assembly)
 
 I built RXFA because I got tired of pushing filament through two meters of PTFE tubing every time I changed a spool. 😂
 
