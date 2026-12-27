@@ -1,5 +1,11 @@
 # Changelog
 
+## V3.3 hardware edition
+
+- Revised hole sizes for printing tolerances and refined most printed parts.
+- Added a separate grip indicator to the optional lid.
+- Grouped the STEP bodies by mount and function and exported ten STLs per mount. The new 3MF is pending.
+
 ## V3.2 hardware edition
 
 - Added two Ø6 × 3 mm repelling disc magnets per unit.

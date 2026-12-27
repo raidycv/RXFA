@@ -1,17 +1,12 @@
-# RXFA STL files
+# RXFA printable files
 
-## V3.2 — current hardware
+## V3.3 — current hardware
 
-- [Download all 18 individual STL files (ZIP)](V3.2/RXFA-V3.2-STL.zip)
-- [Left-mount STL files](V3.2/Left-Mount/) — 9 parts
-- [Right-mount STL files](V3.2/Right-Mount/) — 9 parts
-- [Original sliced 3MF project](V3.2/RXFA-V3.2-Sliced-Profile.3mf) — both orientations and optional lids
+[All 20 STL files](V3.3/RXFA-V3.3-STL.zip) · [Left mount](V3.3/Left-Mount/) · [Right mount](V3.3/Right-Mount/) · [Named STEP](../CAD/V3.3/RXFA-V3.3-Named-Assembly.step)
 
-Print one matching set, with P09 optional. The STL meshes are extracted from the supplied sliced project and translated to the origin; orient them in your slicer if using standalone STL files. The 3MF retains the original slicing project unchanged. Verify printer, nozzle, filament and slicing settings before printing.
+Choose one side. Print P01–P08 and add P09 (lid) and P10 (grip indicator) if using the cover. Hole sizes and other details changed across the assembly. Keep the set together. Files are in millimeters and retain CAD orientation. Set print orientation in your slicer. A V3.3 3MF will follow.
 
-[17-step assembly guide](../Assembly/V3.2/README.md) · [V3.2 named STEP](../CAD/V3.2/RXFA-V3.2-Named-Assembly.step) · [Original combined STL reference](V3.2/RXFA-V3.2-Reference-STL.zip)
-
-**Every existing printed part has been slightly revised from V3 to V3.2.** Use a complete matching V3.2 set rather than mixing versions.
+[Archived V3.2 print files](https://github.com/raidycv/RXFA/tree/1e05bda37406f12acb231caa1203af539b940606/STL/V3.2)
 
 ## V3 — previous hardware
 

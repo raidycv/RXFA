@@ -1,8 +1,12 @@
 # RXFA CAD
 
-## Current hardware: V3.2
+## V3.3 hardware
 
-[Download V3.2 CAD ZIP](RXFA-V3.2-CAD.zip) · [Named STEP assembly](V3.2/RXFA-V3.2-Named-Assembly.step). Both mount variants, the two magnets per unit and optional lid are included. Every existing printed part has been slightly revised from V3. The supplied V3.2 Shapr3D geometry and assembly relationships were preserved during file cleanup; only labels were cleaned. The empty group and both lid bodies remain in their original assembly grouping. Use the matching [V3.2 printable files](../STL/V3.2/) or export the selected mount parts individually from STEP for slicing.
+[Named STEP](V3.3/RXFA-V3.3-Named-Assembly.step) · [CAD ZIP](RXFA-V3.3-CAD.zip) · [Print files](../STL/V3.3/)
+
+Each mount has 10 printed parts, 44 hardware bodies and a reference filament. Hardware is grouped by function, including fasteners, magnets, rods and bearings, the drive and servo, and the filament path and sensor. P09 is the optional top cover and P10 is its moving grip indicator.
+
+[Archived V3.2 CAD](https://github.com/raidycv/RXFA/tree/1e05bda37406f12acb231caa1203af539b940606/CAD)
 
 ## Previous V3 hardware
 

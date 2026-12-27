@@ -1,4 +1,4 @@
-# RXFA V3.2 · RX Filament Autoloader
+# RXFA V3.3 · RX Filament Autoloader
 
 **[▶ Original RXFA on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Previous MakerWorld print profile](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
@@ -6,7 +6,7 @@
 
 [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
-[![RXFA V3.2 with optional top lid](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp)](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp)
+[![RXFA V3.3 with grip indicator on the optional lid](Media/V3.3/RXFA-V3.3-Grip-Indicator.webp)](Media/V3.3/RXFA-V3.3-Grip-Indicator.webp)
 
 | [▶ How it works · 3D cutaway](https://raidycv.github.io/RXFA/videos/#mechanism) | [▶ Web UI · Loading cycle](https://raidycv.github.io/RXFA/videos/#ui) |
 | :---: | :---: |
@@ -22,7 +22,7 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 
 ## Downloads
 
-**[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [V3.2 hardware list and CSV](Hardware/README.md) · [RXFA.cfg · example Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
+**[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [V3.3 hardware list and CSV](Hardware/README.md) · [RXFA.cfg · example Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
 
 ### RXFA Control Panel · v1.0.0 stable
 
@@ -38,57 +38,27 @@ The example setup requires a toolhead filament sensor. Without one, export the [
 
 Open `web/index.html` from the extracted panel ZIP to try calibration and diagnostics in demo mode. Live maintenance and counters require the included API 5 configuration. Review your wiring and servo limits before installation. Use only one RXFA configuration. Hardware testing is pending.
 
-## RXFA V3.2 · hardware update
+## RXFA V3.3 · hardware update
 
-V3.2 keeps the spring-free servo-driven mechanism and adds **two Ø6 × 3 mm repelling magnets**, a mirrored **right-mount** version, and an **optional top lid**. Choose one mounting orientation. The software remains RXFA Panel v1.0.0 stable.
+I adjusted the hole sizes for better print tolerances and made small changes to most printed parts. The optional top cover now has a moving indicator so you can see whether the grip is engaged or released.
 
-**Important for V3 owners:** every existing printed part has been slightly revised in V3.2. Print a complete matching V3.2 set; do not mix V3 and V3.2 parts.
+**Choose one mount and print the complete V3.3 set.** Use P01–P08 for the mechanism and enclosure. Include P09 and P10 for the optional lid and grip indicator. The V3.3 slicer profile is pending.
 
-| V3.2 downloads | Details |
+| V3.3 downloads | Contents |
 |---|---|
-| [Complete CAD ZIP](CAD/RXFA-V3.2-CAD.zip) · [STEP assembly](CAD/V3.2/RXFA-V3.2-Named-Assembly.step) | Original V3.2 geometry; cleaned names for left/right assemblies and lids |
-| [STL ZIP — both mounting variants](STL/V3.2/RXFA-V3.2-STL.zip) · [Individual STL files](STL/V3.2/) | 9 printable parts per orientation, including optional lid |
-| [Sliced 3MF profile](STL/V3.2/RXFA-V3.2-Sliced-Profile.3mf) | Original supplied project; verify printer, nozzle and material settings before printing |
-| [Hardware BOM](Hardware/README.md) · [CSV](Hardware/RXFA-V3.2.csv) · [Interactive checklist](https://raidycv.github.io/RXFA/) | Includes two repelling magnets per unit |
-| [17-step V3.2 assembly guide](Assembly/V3.2/README.md) | Magnet installation before the carriage and optional top lid last |
-| [Previous V3 CAD and print files](CAD/README.md#previous-v3-hardware) | The previous eight-part STL set remains available [here](STL/V3/) |
+| [Named STEP](CAD/V3.3/RXFA-V3.3-Named-Assembly.step) · [CAD ZIP](CAD/RXFA-V3.3-CAD.zip) | Left and right assemblies with printed parts, hardware groups and reference filament |
+| [All STLs](STL/V3.3/RXFA-V3.3-STL.zip) · [Left mount](STL/V3.3/Left-Mount/) · [Right mount](STL/V3.3/Right-Mount/) | 10 separate STLs per side, exported from the V3.3 STEP |
+| [Hardware list](Hardware/README.md) · [CSV](Hardware/RXFA-V3.3.csv) · [Interactive checklist](https://raidycv.github.io/RXFA/) | Two Ø6 × 3 mm magnets per unit |
+| [Assembly reference](Assembly/V3.2/README.md) | The V3.2 illustrations show the earlier lid and omit P10. See the V3.3 cover above for the indicator. |
 
-### Left or right mounting
+### Assembly notes
 
-Both left-mount and mirrored right-mount assemblies are included in the V3.2 STEP file. Choose the orientation that fits your printer.
+1. Choose the matching left or right set. Install the heat-set insert from inside the link and attach the link before fitting the idler axle.
+2. Test both magnets for repulsion before seating them with like poles facing. Check free carriage movement.
+3. Calibrate servo limits with the linkage disconnected. Route the cables through the side opening before seating the mechanism.
+4. For the optional cover, check that the indicator moves freely in the lid slot and follows the grip throughout its travel. Verify clearance with power off before operating.
 
-### Magnetic repulsion and serviceable mechanism
-
-[![V3.2 revised carriage, rail support and magnet detail](Media/V3.2/RXFA-V3.2-Magnet-Carriage-Detail.webp)](Media/V3.2/RXFA-V3.2-Magnet-Carriage-Detail.webp)
-
-[![V3.2 cutaway showing the bushings, magnets, BMG gears and filament path](Media/V3.2/RXFA-V3.2-Drive-and-Magnets-Cutaway.webp)](Media/V3.2/RXFA-V3.2-Drive-and-Magnets-Cutaway.webp)
-
-[![V3.2 cutaway showing the inlet sensor, steel ball, filament and servo crank](Media/V3.2/RXFA-V3.2-Filament-Sensor-Cutaway.webp)](Media/V3.2/RXFA-V3.2-Filament-Sensor-Cutaway.webp)
-
-### Optional top lid
-
-| Lid removed | Lid installed |
-|:---:|:---:|
-| [![Optional lid separated from the V3.2 mechanism](Media/V3.2/RXFA-V3.2-Top-Lid-Exploded.webp)](Media/V3.2/RXFA-V3.2-Top-Lid-Exploded.webp) | [![Optional lid installed on V3.2](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp)](Media/V3.2/RXFA-V3.2-Top-Lid-Installed.webp) |
-
-## V3.2 assembly guide
-
-[**Complete 17-step assembly guide**](Assembly/V3.2/README.md) · [Hardware checklist](Hardware/README.md)
-
-Install magnets with **like poles facing (N–N or S–S)**. Check repulsion before seating them. Finish the enclosure and verify the full grip/release movement before installing the optional top lid.
-
-[![RXFA V3.2 complete 17-step assembly overview](Assembly/V3.2/RXFA-V3.2-Assembly-Overview.webp)](Assembly/V3.2/RXFA-V3.2-Assembly-Overview.webp)
-
-The previous V3 illustrations remain available for archival reference: [15-step V3 assembly guide](Assembly/README.md) · [V3 parts key](Media/RXFA-V3-Parts-Key.png) · [V3 assembly overview](Assembly/V3/RXFA-V3-Assembly-Overview.webp).
-
-## Before you start
-
-1. Use one V3.2 mounting variant and match its printed parts. Fit the SF-1 bushings and M3 heat-set insert; no compression spring is required.
-2. Install the two repelling magnets, check the 30 mm idler dowel, and verify the filament path.
-3. Calibrate safe servo limits with the linkage disconnected first. Check the mechanism by hand with power off and supervise the initial load.
-4. Fit the optional lid last, ensuring clearance around the linkage and filament path.
-
-The previous V3 cutaway video illustrates the shared movement, not the revised V3.2 magnet or lid geometry. The older MakerWorld print profile remains for reference.
+The cutaway video shows the earlier V3 mechanism. The [previous V3 files](STL/V3/) and [V3.2 snapshot](https://github.com/raidycv/RXFA/tree/1e05bda37406f12acb231caa1203af539b940606) remain available for older builds.
 
 ## RXFA Panel for Mainsail, Voyager UI and Fluidd
 

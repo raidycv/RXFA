@@ -2,7 +2,9 @@
 
 Choose **one** mounting orientation (left or mirrored right) and keep matching printed parts together. Every existing printed part has been slightly revised since V3; use the complete V3.2 set rather than mixing versions. V3.2 adds two repelling magnets and an optional top lid. All 17 cards were rendered from the V3.2 STEP design, with the left-mount configuration shown. The mirrored build follows the corresponding sequence.
 
-[Hardware BOM](../../Hardware/README.md) · [V3.2 CAD](../../CAD/V3.2/RXFA-V3.2-Named-Assembly.step) · [Individual STL files](../../STL/V3.2/) · [STL ZIP](../../STL/V3.2/RXFA-V3.2-STL.zip) · [Sliced 3MF](../../STL/V3.2/RXFA-V3.2-Sliced-Profile.3mf)
+[Archived V3.2 files](https://github.com/raidycv/RXFA/tree/1e05bda37406f12acb231caa1203af539b940606) · [V3.3 build notes](../../README.md#assembly-notes)
+
+**V3.3 builders:** These cards show V3.2. Use the new printed parts, including the revised optional lid and separate P10 grip indicator.
 
 [![Complete V3.2 assembly overview](RXFA-V3.2-Assembly-Overview.webp)](RXFA-V3.2-Assembly-Overview.webp)
 

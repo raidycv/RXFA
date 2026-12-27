@@ -1,8 +1,8 @@
-# RXFA V3.2 hardware
+# RXFA V3.3 hardware
 
-One build only. The compression spring is no longer used. V3.2 uses **two Ø6 × 3 mm repelling disc magnets** per unit in addition to the V3 hardware and M3 heat-set insert. The optional top lid is printed; choose either left or right mount. Verify fastener quantities against your existing hardware; the 30 mm dowel replaces the shorter modeled pin.
+One build only. The compression spring is no longer used. V3.3 uses **two Ø6 × 3 mm repelling disc magnets** per unit in addition to the V3 hardware and M3 heat-set insert. The optional lid and grip indicator are printed parts. Choose either left or right mount. Verify fastener quantities against your existing hardware; the 30 mm dowel replaces the shorter modeled pin.
 
-As an Amazon Associate I earn from qualifying purchases. Check sizes and quantities in each listing. [Interactive checklist](https://raidycv.github.io/RXFA/) · [Download V3.2 CSV](RXFA-V3.2.csv) · [Previous V3 BOM](V3.md) · [V3.2 assembly guide](../Assembly/V3.2/README.md)
+As an Amazon Associate I earn from qualifying purchases. Check sizes and quantities in each listing. [Interactive checklist](https://raidycv.github.io/RXFA/) · [Download V3.3 CSV](RXFA-V3.3.csv) · [Previous V3 BOM](V3.md) · [V3.3 build notes](../README.md#assembly-notes)
 
 | Part | Qty | Specification | Source |
 |---|---:|---|---|

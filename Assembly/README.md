@@ -1,6 +1,6 @@
 # RXFA V3 assembly (previous hardware)
 
-**Current hardware: [RXFA V3.2 — 17-step assembly guide](V3.2/README.md)**, including repelling magnets and optional top lid. [View the new complete V3.2 assembly overview](V3.2/RXFA-V3.2-Assembly-Overview.webp).
+[Current V3.3 build notes](../README.md#assembly-notes) · [V3.2 illustrated reference](V3.2/README.md). The earlier cards omit the new grip indicator.
 
 Use one V3 set only. The new slotted link replaces the compression-spring mechanism. The one new hardware type is the M3 heat-set insert; the idler dowel is **Ø3 × 30 mm**.
 
