@@ -11,4 +11,4 @@ Start with the comments at the top of [RXFA.cfg](RXFA.cfg). These values come fr
 5. Insertion at idle can start the motor. Keep the gears clear and test each switch without feeding filament. Run `QUERY_BUTTON BUTTON=loader_print_insert` and `QUERY_FILAMENT_SENSOR SENSOR=material_0`. Verify the readings change when each switch is pressed and released.
 6. With power off, reconnect the calibrated linkage. Supervise the first load. Heat the nozzle manually for handoff. Use `FINISH_FILAMENT_LOAD` for a pending hot handoff. Check the filament path before resuming.
 
-Runout calls PAUSE. Resume manually. AUTOLOADER_ABORT clears pending work but cannot interrupt motion already executing.
+By default, feeder and inlet runout call PAUSE, while the optional downstream sensor takes no action. You can choose PAUSE, No action or a custom macro independently in Pin setup. Resume manually after a pause. AUTOLOADER_ABORT clears pending work but cannot interrupt motion already executing.

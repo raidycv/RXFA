@@ -34,7 +34,7 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 
 <img src="Media/RXFA-V3.3-Sensor-Guide.png" width="620" alt="RXFA sensor positions and filament travel for staging, handoff and hot loading">
 
-**Runout during printing** · Set a separate `PAUSE` or custom macro for each RXFA-managed switch in [Pin setup → Runout actions](RXFA-Panel/PINS.md#runout-actions). Use the current main branch for this feature. The original v1.0.0 ZIP predates it.
+**Runout during printing** · Choose Klipper `PAUSE`, No action or a custom macro independently for each RXFA-managed switch (defaults: feeder and inlet pause, after the gears no action) in [Pin setup → Runout actions](RXFA-Panel/PINS.md#runout-actions). Use the current main branch for this feature. The original v1.0.0 ZIP predates it.
 
 Open **Settings → Pin setup → Read printer**. Enter your sensor pin names or select existing Klipper switches. For a feeder-only build, enter the measured travel and export the staging configuration. [Follow the setup for your sensor count →](RXFA-Panel/PINS.md#choose-your-sensors)
 

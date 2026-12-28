@@ -279,14 +279,26 @@ function inletMode(src,on){
  return out
 }
 const runoutSources=['loader','toolhead','nozzle'];
-function readActions(){
- return runoutSources.map(key=>($('action_'+key)?.value||'').trim().toUpperCase())
+const runoutDefault=key=>key==='nozzle'?'none':'pause';
+function readAction(key){
+ const mode=$('actionMode_'+key)?.value||runoutDefault(key);
+ if(mode==='none')return key==='nozzle'?'':'@none';
+ if(mode==='pause')return key==='nozzle'?'PAUSE':'';
+ const value=($('action_'+key)?.value||'').trim().toUpperCase();
+ return value&&value!=='@NONE'?value:'@missing'
+}
+function readActions(){return runoutSources.map(readAction)}
+function displayAction(key,value){
+ const mode=value==='@none'?'none':value==='PAUSE'?'pause':value?'custom':runoutDefault(key);
+ $('actionMode_'+key).value=mode;
+ $('action_'+key).value=mode==='custom'?value:'';
+ $('actionWrap_'+key).hidden=mode!=='custom';
 }
 function restoreActions(src,fill=false){
  for(const key of runoutSources){
   const marker='# RXFA action '+key+' ';
   const value=src.split('\n').find(line=>line.startsWith(marker))?.slice(marker.length)||'';
-  if(fill)$('action_'+key).value=value;
+  if(fill)displayAction(key,value);
   if(!value)continue;
   const block=actionBlock(key,value);
   ensure(src.includes(block)||src.includes(block.replace("{% if printer.","{% if false and printer.")),'Runout block edited. Review RXFA.cfg before changing actions.');
@@ -295,23 +307,29 @@ function restoreActions(src,fill=false){
  return src
 }
 function actionBlock(key,value){
- ensure(/^[A-Z_][A-Z0-9_]{0,63}$/.test(value)&&!/^_?RXFA/.test(value),'Enter a single Klipper macro name such as PAUSE or CHANGE_SPOOL.');
+ if(value==='@none')return '# RXFA action '+key+' @none\n'+(key==='nozzle'?'runout_gcode:\n':'')+
+  "    {% set rxfa_runout_disabled = true %}"+(key==='nozzle'?'\n':'');
+ ensure(/^[A-Z_][A-Z0-9_]{0,63}$/.test(value)&&!/^_?RXFA/.test(value),'Choose a single existing Klipper macro name, such as CHANGE_SPOOL.');
  return '# RXFA action '+key+' '+value+'\n'+(key==='nozzle'?'runout_gcode:\n':'')+
  "    {% if printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused %}\n    "+value+"\n    {% endif %}"+(key==='nozzle'?'\n':'')
 }
 function applyActions(out,actions,changes,external){
  for(const [i,key] of runoutSources.entries()){
   const value=actions[i];
-  if(!value)continue;
   if(i===1&&external||i===2&&!arrivalPinIn(out)){
-   changes.push(key+' · external or absent switch, action skipped');continue
+   if(value)changes.push(key+' · external or absent switch, original settings retained');
+   continue
+  }
+  const disabled=i===1&&out.includes('variable_rxfa_inlet_off: 1')||i===2&&!out.includes("variable_arrival_check: '"+arrivalSection+"'");
+  if(!value){
+   changes.push(key+' runout · '+(i===2?'No action':'PAUSE')+(disabled?' (disabled)':''));
+   continue
   }
   const target=i===2?managedArrival(arrivalPinIn(out)):'    _RXFA_RUNOUT SOURCE='+key;
   ensure(out.split(target).length===2,'Check the existing '+key+' runout handler.');
   const block=actionBlock(key,value);
-  const disabled=i===1&&out.includes('variable_rxfa_inlet_off: 1')||i===2&&!out.includes("variable_arrival_check: '"+arrivalSection+"'");
   out=out.replace(target,(i===2?target:'')+(disabled?block.replace('{% if printer.', '{% if false and printer.'):block));
-  changes.push(key+' runout · '+value+(disabled?' (disabled)':''))
+  changes.push(key+' runout · '+(value==='@none'?'No action':value)+(disabled?' (disabled)':''))
  }
  return out
 }
@@ -397,6 +415,7 @@ async function deploy(plan,id,report,stage=null){
  return backups
 }
 function pinLock(v){
+ $('runoutSettings').inert=v;
  $('sensorControls').inert=v;$('cycleSettings').inert=v;$('arrivalWrap').inert=v;$('sensorChoice').inert=v;$('pinSettings').disabled=v;$('feedPreset').inert=v;
  writing=v;
  for(const id of ['motorOpen','pinClose','inspect','chooseRX','choosePrinter','getRx','getMain','installPins','ack'])$(id).disabled=v;
@@ -423,7 +442,13 @@ function previewPins(){
 }
 function showPins(){
  restoreActions(prx||'',true);
- for(const key of runoutSources)$('action_'+key).oninput=()=>{$('ack').checked=false;previewPins()};
+ for(const key of runoutSources){
+  $('actionMode_'+key).onchange=()=>{
+   $('actionWrap_'+key).hidden=$('actionMode_'+key).value!=='custom';
+   $('ack').checked=false;previewPins()
+  };
+  $('action_'+key).oninput=()=>{$('ack').checked=false;previewPins()};
+ }
  $('detectedHardware').hidden=!hardware?.conf;
  if(hardware?.conf)put('hardwareSummary',hardwareInventory(hardware.conf));
 
@@ -511,24 +536,23 @@ $('configureRX').onclick=async()=>{
  await $('inspect').onclick()
 };
 
-function distanceFile(p,mm){
+function distanceFile(p,mm,action=''){
  ensure(Number.isInteger(mm)&&mm>0&&mm<=620,'Use a measured length of 1–620 mm.');
  const src=rxPins(templateRX,{...p,tool:'RXFA_UNUSED'}).text;
  const section=(a,b)=>src.slice(src.indexOf('\n['+a+']')+1,src.indexOf('\n['+b+']')+1);
- return '# RXFA distance staging only. Check the path before every load.\n'+
+ const out='# RXFA distance staging only. Check the path before every load.\n'+
  section('gcode_macro _AUTOLOADER','duplicate_pin_override')
  .replace('variable_hot_load: 1','variable_hot_load: 0\nvariable_ptfe_mm: '+mm)
  .replace(/^variable_(?:rxfa_.*|heat_goal): .*$/gm,'')+
  section('manual_stepper filament_feeder','gcode_button loader_print_insert').replace(/^endstop_pin: .*$/m,'')+
  section('gcode_macro FEEDER_SERVO_GRIP','gcode_macro RXFA_LOAD_FILAMENT')+
- section('gcode_macro _AUTOLOADER_VERIFY_GRIP','gcode_macro _AUTOLOADER_CHECK_RESUME')+__DISTANCE__
+ section('gcode_macro _AUTOLOADER_VERIFY_GRIP','gcode_macro _AUTOLOADER_CHECK_RESUME')+__DISTANCE__;
+ return action==='@none'?out:out.replace('pause_on_runout: False','pause_on_runout: False\nrunout_gcode:\n'+actionBlock('loader',action||'PAUSE'))
 }
 $('ptfeDownload').onclick=()=>{
  try{
   ensure(!hardware?.rx&&!openedRX,'Use a new installation. Preserve the existing configuration.');
-  let out=distanceFile(pinDraft,Number($('ptfeLength').value));
-  const action=readActions()[0];
-  if(action)out=out.replace('pause_on_runout: False','pause_on_runout: False\nrunout_gcode:\n'+actionBlock('loader',action));
+  const out=distanceFile(pinDraft,Number($('ptfeLength').value),readAction('loader'));
   if(hardware){const {tool,...pins}=pinDraft;pinGuard(hardware.conf,pins,false,'',out)}
   downloadConfig(configName,out)
  }catch(e){put('pinError',e.message)}

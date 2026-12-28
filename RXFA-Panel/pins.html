@@ -3,11 +3,13 @@
 <div class="pinLayout"><div class="pinLeft"><p>Use your board’s Klipper pin names. Keep <code>!</code> for inverted logic, <code>^</code> for pull-up or <code>~</code> for pull-down. Use the exact MCU prefix for a second board.</p>
 <div class="row choose"><button id="choosePrinter">Open printer.cfg</button><button id="chooseRX">Open RXFA.cfg</button><button id="inspect">Read printer</button><input type="file" id="localPinFile" accept=".cfg" hidden></div>
 <p id="pinNote"></p><details id="detectedHardware" hidden><summary>Detected printer hardware</summary><pre id="hardwareSummary"></pre><p>Socket matches are suggestions based on configured pins, not physical board identification. Confirm exact board revision and wiring.</p></details>
-<details><summary>Runout actions</summary>
-<p>During printing only. Enter PAUSE or an existing macro name without arguments. Blank restores defaults (feeder and inlet pause, downstream has no action). External switches keep their own settings. Use only the feeder field for measured staging, where blank means no action.</p>
-<label>F · Feeder entry<input id="action_loader" placeholder="PAUSE or macro"></label>
-<label>1 · Toolhead inlet<input id="action_toolhead" placeholder="PAUSE or macro"></label>
-<label>2 · After the gears<input id="action_nozzle" placeholder="PAUSE or macro"></label>
+<details id="runoutSettings"><summary>Runout actions</summary>
+<p>Choose what each RXFA-managed sensor does when filament runs out during a print. External switches keep their own Klipper settings. For feeder-only staging, only the feeder action applies.</p>
+<div class="runoutGrid">
+<div class="runoutRow"><label for="actionMode_loader">F · Feeder entry</label><select id="actionMode_loader"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_loader" class="runoutCustom" hidden>Macro name<input id="action_loader" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
+<div class="runoutRow"><label for="actionMode_toolhead">1 · Toolhead inlet</label><select id="actionMode_toolhead"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_toolhead" class="runoutCustom" hidden>Macro name<input id="action_toolhead" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
+<div class="runoutRow"><label for="actionMode_nozzle">2 · After the gears</label><select id="actionMode_nozzle"><option value="pause">Klipper PAUSE</option><option value="none" selected>No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_nozzle" class="runoutCustom" hidden>Macro name<input id="action_nozzle" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
+</div>
 </details>
 <details><summary>No toolhead sensor · measured PTFE travel</summary>
 <p>New installations only. Enter the six feeder pins below and measure from the starting filament tip to just before the extruder gears. Use a conservative distance. This separate config only stages on request. No automatic insertion, purge or unload.</p>

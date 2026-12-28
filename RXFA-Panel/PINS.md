@@ -28,17 +28,17 @@ For two or three sensors, review the generated configuration and follow the inst
 
 ## Runout actions
 
-Open **Settings → Pin setup → Read printer → Runout actions**. Enter one existing Klipper macro name per RXFA-managed switch, such as `PAUSE` or `CHANGE_SPOOL`. Put any arguments or multiple commands inside your own wrapper macro. Verify each name exists on your printer.
+Open **Settings → Pin setup → Read printer → Runout actions**. Choose an action independently for each RXFA-managed switch. **Klipper PAUSE** pauses the print, **No action** leaves printing uninterrupted by that switch, and **Custom macro** runs an existing Klipper macro instead of PAUSE. For a custom action, enter a single macro name such as `CHANGE_SPOOL`. Put arguments or multiple commands inside your own wrapper macro. Verify each name exists on your printer.
 
-| Switch | When filament leaves during a print | Blank field |
+| Switch | When filament leaves during a print | Default action |
 |---|---|---|
-| F · Feeder | Detects runout while filament may still remain in the PTFE tube. | Pause in the standard config. No action in measured staging. |
-| 1 · Inlet | Detects the tail reaching the toolhead before the extruder gears. | Pause |
+| F · Feeder | Detects runout while filament may still remain in the PTFE tube. | PAUSE (including new measured-staging exports) |
+| 1 · Inlet | Detects the tail reaching the toolhead before the extruder gears. | PAUSE |
 | 2 · After gears | Detects the tail passing the downstream switch near the hotend. | No action |
 
-Custom actions run only while printing and unpaused. If a macro leaves printing active, the next switch can trigger its own action. Reused external switches keep their existing Klipper handlers. Configure those in the original switch section.
+The selected actions run only while printing and unpaused. Selecting No action keeps filament detection available for loading and verification. Select Klipper PAUSE to restore the default pause for the feeder or inlet, or No action to restore the downstream default. If a macro leaves printing active, the next switch can trigger its own action. Reused external switches keep their existing Klipper handlers. Configure those in the original switch section.
 
-Review the preview, save RXFA.cfg and restart Klipper while idle. For a new feeder-only setup, enter the feeder action before exporting the staging file. Test switch states before printing and supervise the first runout test.
+Review the preview, save RXFA.cfg and restart Klipper while idle. For a new feeder-only setup, select the feeder action before exporting the staging file. Existing measured-staging configurations must be updated manually in their original feeder switch section. Test switch states before printing and supervise the first runout test.
 
 ## Reuse a toolhead switch
 
