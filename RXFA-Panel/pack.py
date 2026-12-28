@@ -30,6 +30,7 @@ s=s.replace('</style>',P('workspace.css').read_text()+'</style>').replace('<arti
 s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\n'+P('profiles.js').read_text()+'\n'+P('overview.js').read_text()+'\n'+P('sidebar.js').read_text()+'\n'+P('language.js').read_text()+'\nstartPanel();\n</script>')
 s=s.replace('<article class="lower">',P('route.html').read_text()+'<article class="lower">')
 theme = '<label class="themePicker"><span>Theme</span><select id="panelTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>'
+theme += '<div class="themeLevel"><label for="themeBrightness">Brightness</label><input type="range" id="themeBrightness" min="0" max="100" value="55"><output id="themePercent" for="themeBrightness">55%</output></div>'
 s=s.replace('<button id="pinOpen">',theme+'<button id="pinOpen">',1)
 s=s.replace('</style>',P('theme.css').read_text()+'</style>',1)
 s=s.replace("'use strict';", "'use strict';\n"+P('theme.js').read_text(),1)

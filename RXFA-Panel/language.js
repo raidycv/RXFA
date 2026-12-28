@@ -2,6 +2,7 @@
 if(typeof MutationObserver==='function' && document.createTreeWalker){
  const languages=['en','pt','es','zh-Hans'], names=['English','Português','Español','简体中文'];
  const labels=new Map(`
+Brightness|Brilho|Brillo|亮度
 Theme|Tema|Tema|主题
 Dark|Escuro|Oscuro|深色
 Light|Claro|Claro|浅色

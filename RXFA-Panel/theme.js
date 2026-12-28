@@ -7,6 +7,20 @@
   pick.value=value==='light'?'light':'dark';
   document.documentElement.setAttribute('data-theme',pick.value);
  }
+ const slider=document.getElementById('themeBrightness');
+ const percent=document.getElementById('themePercent');
+ const brightnessKey='rxfa.themeBrightness';
+ function setBrightness(value){
+  const level=/^(100|[1-9]?\d)$/.test(value)?Number(value):55;
+  slider.value=String(level);
+  percent.textContent=level+'%';
+  document.documentElement.style.setProperty('--panel-lightness',(84+level*.16).toFixed(2)+'%');
+ }
+ let brightness;
+ try{brightness=localStorage.getItem(brightnessKey)}catch{}
+ setBrightness(brightness);
+ slider.oninput=()=>setBrightness(slider.value);
+ slider.onchange=()=>{try{localStorage.setItem(brightnessKey,slider.value)}catch{}};
  let saved;
  try{saved=localStorage.getItem(key)}catch{}
  apply(saved);
