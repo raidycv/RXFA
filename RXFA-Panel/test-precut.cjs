@@ -28,5 +28,21 @@ for(const x of [{print:'printing',running:true},{paused:true},{sd:true},{service
  env.x=x;assert(!run('precut({...data,...x})'));
 }
 assert(run("allowed({...data,tool:false},'load')"));
-run("let reads=0;read=async()=> (reads++,({...data,print:'printing',running:true}));poll=()=>{};act('unload')").then(()=>{assert.equal(run("reads"),2);assert(!calls.length);console.log('PASS pre-cut and print race')});
+(async()=>{
+ run("data.stats.cut_hook='CUT';data.hotLoad=true;data.stats.hot_load=1;read=async()=>({...data});poll=()=>{};render()");
+ await els.cutNow.onclick();
+ assert(els.skipCut.checked);
+ assert.equal(run("panelCommand('unload',data)"),'RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1');
+ await run("act('unload')");
+ assert.deepEqual(calls.map(c=>JSON.parse(c[1].body).script),['RXFA_CUT','RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1']);
+ assert(!els.skipCut.checked);
+ calls=[];
+ run("sendMotion=async()=>{throw Error('cut failed')}");
+ await els.cutNow.onclick();assert(!els.skipCut.checked);
+ run("data.stats.cut_hook='';data.hotLoad=false;data.stats.hot_load=0");
+ els.precut.checked=true;
+ await run("let reads=0;read=async()=> (reads++,({...data,print:'printing',running:true}));poll=()=>{};act('unload')");
+ assert.equal(run("reads"),2);assert(!calls.length);
+ console.log('PASS one-shot cut, cold unload, failed cut and print race')
+})().catch(e=>{console.error(e);process.exitCode=1});
 assert.equal(run('migrateStock('+JSON.stringify(run('templateRX').replace('variable_retract_direction_fix: 1\n','').replace('MOVE={0 - n} SPEED={speed} ACCEL={s.unload_accel}','MOVE={-n} SPEED={speed} ACCEL={s.unload_accel}'))+')'),run('templateRX'));

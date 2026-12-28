@@ -456,10 +456,15 @@ $('heatFinish').onclick=()=>{
 $('cutNow').onclick=async()=>{
  if(!data?.stats?.cut_hook)return $('editCut').onclick();
  if(pending||!hookIdle(data)||!data.stats?.cut_hook||precut(data))return;
- const name=data.stats.cut_hook;pending=true;session++;polling=false;render();
+ const name=data.stats.cut_hook;let returned=false;pending=true;session++;polling=false;render();
  try{
   const d=await read();
   if(document.hidden||!hookIdle(d)||d.stats?.cut_hook!==name||precut(d))throw Error('Cut cancelled. Check printer state.');
-  await sendMotion('RXFA_CUT','cut');log('Cut macro returned. Verify the cut and select skip cutter before unloading.')
+  await sendMotion('RXFA_CUT','cut');returned=true
  }catch(e){log(e.message)}finally{await finishMonitoredCommand()}
+ if(returned&&hookIdle(data)&&data.stats?.cut_hook===name&&!document.hidden&&!pending){
+  $('skipCut').checked=true;
+  render();
+  log('Cut macro returned. Already cut selected for the next unload. Verify the tip is free before retracting.')
+ }
 };
