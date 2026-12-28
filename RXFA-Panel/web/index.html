@@ -2067,6 +2067,25 @@ function presetOptions(el,items){
  }
  el.value=items[0]?.[0]??''
 }
+// A new feeder has no pins yet. Infer only the primary controller, never
+// the socket the user intends to wire. Require two distinct motor mappings.
+function mainboardCandidates(conf){
+ const resolve=resolveBoardPins(conf),motors=new Map();
+ for(const [section,v] of Object.entries(conf)){
+  if(!/^(stepper_|extruder\d*$|extruder_stepper |manual_stepper )/i.test(section))continue;
+  if(!v.step_pin||!v.dir_pin||!v.enable_pin)continue;
+  const pins=[v.step_pin,v.dir_pin,v.enable_pin].map(resolve);
+  if(pins.some(pin=>pin.includes(':')))continue;
+  const driver=conf['tmc2209 '+section]||conf['tmc2208 '+section];
+  if(driver?.uart_pin)pins.push(resolve(driver.uart_pin));
+  if(motors.has(pins[0]))return [];
+  motors.set(pins[0],pins)
+ }
+ if(motors.size<2)return [];
+ return boardCatalog.filter(b=>b.group==='Mainboard'&&
+  [...motors.values()].every(pins=>Object.values(b.sockets).some(raw=>
+   pins.every((pin,i)=>raw[i]&&canonical(raw[i])===pin))))
+}
 function mountBoard(id,values,conf){
  const tool=id==='toolhead',field=name=>$(id+name);
  const board=field('Board'),socket=field('Socket'),mcu=field('Mcu'),apply=field('Apply'),source=field('Source');
@@ -2151,7 +2170,17 @@ function mountBoard(id,values,conf){
   put(id+'Status','Pins filled. Review the changes below. Nothing has been saved.')
  };
  board.onchange();
- if(conf&&motorKeys.every(k=>current()[k])){
+ if(conf&&!tool&&!hardware?.rx&&motorKeys.every(k=>!current()[k])){
+  const candidates=mainboardCandidates(conf);
+  if(candidates.length===1){
+   board.value=candidates[0].name;
+   board.onchange();
+   socket.value='';apply.disabled=true;
+   put(id+'Status','Suggested from printer motor pins. Verify the board revision and choose the socket you wired. '+(selected().info||''))
+  }else if(candidates.length>1){
+   put(id+'Status','Several boards match: '+candidates.map(b=>b.name).join(', ')+'. Select the exact revision or use Manual pins.')
+  }
+ }else if(conf&&motorKeys.every(k=>current()[k])){
   const resolve=resolveBoardPins(conf),name=initial.length>1?initial[0]:'mcu',matches=[];
   for(const b of boardCatalog.filter(b=>b.type==='UART'))for(const key of Object.keys(b.sockets)){
    const pins=boardPinValues(b,key,name,current());

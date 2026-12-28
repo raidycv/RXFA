@@ -107,6 +107,28 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
   const board=els[id+'Board'],socket=els[id+'Socket'];
   board.value=name;board.onchange();if(key){socket.value=key;socket.onchange()}
  };
+ env.detectConf={mcu:{},'board_pins aliases':{aliases:'XSTEP=PE6'},
+  stepper_x:{step_pin:'XSTEP',dir_pin:'!PE5',enable_pin:'!PC14'},
+  'tmc2209 stepper_x':{uart_pin:'PC13'},
+  stepper_y:{step_pin:'mcu:PE2',dir_pin:'PE1',enable_pin:'!PE4'},
+  extruder:{step_pin:'EBB:PA1',dir_pin:'EBB:PA2',enable_pin:'!EBB:PA3'}};
+ const detect=()=>run("mountBoard('feed',pinDraft,detectConf)");
+ detect();
+ assert.equal(els.feedBoard.value,'BTT Manta M8P V2.0');
+ assert.equal(els.feedMcu.value,'mcu');
+ assert.equal(els.feedSocket.value,'');
+ assert(els.feedApply.disabled);
+ assert(run('Object.values(pinDraft).every(v=>!v)'));
+ choose('BTT Octopus V1.1');assert.equal(els.feedBoard.value,'BTT Octopus V1.1');
+ choose('');assert(els.feedApply.disabled);
+ env.detectConf['tmc2209 stepper_x'].uart_pin='PC9';
+ detect();assert.equal(els.feedBoard.value,'');
+ delete env.detectConf.stepper_y;delete env.detectConf['tmc2209 stepper_x'];
+ detect();assert.equal(els.feedBoard.value,'');
+ env.detectConf={stepper_x:{step_pin:'PF13',dir_pin:'PF12',enable_pin:'!PF14'},
+  stepper_y:{step_pin:'PG0',dir_pin:'PG1',enable_pin:'!PF15'}};
+ detect();assert.equal(els.feedBoard.value,'');assert.match(els.feedStatus.textContent,/Several boards match/);
+ run('startPins()');
  choose('BTT Manta M8P V2.0','MOTOR8');
  assert.equal(run('pinDraft.step'),'');
  assert(!els.feedApply.disabled,els.feedStatus.textContent);
