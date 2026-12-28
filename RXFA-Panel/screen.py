@@ -89,5 +89,9 @@ if __name__=='__main__':
     parser.add_argument('action',choices=['install','remove'])
     parser.add_argument('--root',type=Path,default=Path.home()/'KlipperScreen')
     parser.add_argument('--config',type=Path,default=Path.home()/'printer_data/config/KlipperScreen.conf')
+    parser.add_argument('--keep-full-checkout', action='store_true', help='Leave the Git checkout unchanged')
     args=parser.parse_args()
     configure(args.root.expanduser(),args.config.expanduser(),args.action=='remove')
+    if args.action=='install' and not args.keep_full_checkout:
+        from printer_checkout import compact
+        compact(SOURCE.parent)

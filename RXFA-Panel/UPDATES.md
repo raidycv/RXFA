@@ -121,3 +121,19 @@ Refresh Voyager after restoration.
 After updating, open or refresh the installed RXFA panel. Keep it visible while the printer is idle. The live panel checks recognized older API 5 configurations on this printer, verifies a backup in RXFA/backups, updates RXFA.cfg and checks the saved file. It leaves printer.cfg unchanged. Printing, a paused job or an active RXFA cycle defers migration. The panel requests an idle Klipper restart when the nozzle target is zero. Check the panel message if a restart is deferred.
 
 Custom macro changes, unrecognized files, distance-only setups and conflicting pins are excluded from automatic migration. Review these separately. The update manager alone does not access printer files.
+
+## Storage on older installs
+
+Moonraker pulls new code without running the installer. On a legacy full clone, run this once while the printer is idle.
+
+```bash
+cd ~/RXFA &&
+git pull --ff-only &&
+python3 RXFA-Panel/setup.py install
+```
+
+For a KlipperScreen-only installation use `python3 RXFA-Panel/screen.py install` for the last step. Reuse any custom installation paths.
+
+Both installers automatically enable Git sparse checkout on a standard full RXFA main checkout. Git keeps Klipper, RXFA-Panel (including KlipperScreen), root files and .git. Future normal pulls respect this selection. Clean copies of Assembly, CAD, Downloads, Hardware, Media, STL and docs leave the working tree. A folder with edits, ignored files or personal files stays in the selection. Staged changes prevent conversion. Existing sparse checkouts and ZIP installs are left alone.
+
+Add `--keep-full-checkout` to the install command to opt out. To restore the full working tree later, run `git -C ~/RXFA sparse-checkout disable`. Git history still occupies space on older clones. This does not shrink previously downloaded Git objects or change the public project files.

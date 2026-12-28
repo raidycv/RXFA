@@ -116,6 +116,7 @@ def run():
     ap.add_argument('--config',type=Path,default=Path.home()/'printer_data/config')
     ap.add_argument('--moonraker-config',type=Path,help='Moonraker configuration file (default: <config>/moonraker.conf)')
     ap.add_argument('--no-auto-repair',action='store_true',help='Do not enable the optional Voyager user timer.')
+    ap.add_argument('--keep-full-checkout', action='store_true', help='Leave the Git checkout unchanged')
     args=ap.parse_args()
     require(not args.root or args.ui!='auto','Specify --ui when using --root.')
     names=['mainsail','fluidd','voyager-ui'] if args.ui=='auto' else [args.ui]
@@ -216,6 +217,9 @@ def run():
         else:
             print('Moonraker config not found; skipped automatic Update Manager registration:',moonraker_conf)
             print('If Moonraker uses another path, rerun setup.py install with --moonraker-config /path/to/moonraker.conf')
+    if args.action=='install' and not args.keep_full_checkout:
+        from printer_checkout import compact
+        compact(BASE.parent)
     print('No firmware files changed by this command.')
 
 if __name__=='__main__':

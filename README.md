@@ -155,6 +155,8 @@ The [feeder-only setup](RXFA-Panel/PINS.md#choose-your-sensors) uses a separate 
 
 ### Update RXFA
 
+Older full clones can free disk space by running the block below once while idle, even after a Moonraker update. The installer switches clean project folders to a [printer-only checkout](RXFA-Panel/UPDATES.md#storage-on-older-installs). Add `--keep-full-checkout` if you also use this clone for design work.
+
 Already installed RXFA in `~/RXFA`? Copy this block instead of cloning again:
 
 ```bash
