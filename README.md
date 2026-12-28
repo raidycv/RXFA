@@ -2,7 +2,7 @@
 
 **[▶ Original RXFA on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Previous MakerWorld print profile](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
-**[Install RXFA with SSH](#installation)** · [Update RXFA](#update-rxfa) · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager)
+**[Lightweight RXFA installer · SSH](#installation)** · [Update RXFA](#update-rxfa) · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager)
 
 [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
@@ -112,7 +112,7 @@ Screenshots from offline demo mode. Click any image to enlarge.
 
 ## Installation
 
-**No ZIP download or manual extraction needed.** Install directly on your Klipper host using SSH. The same installer supports Mainsail, Voyager UI and Fluidd.
+**No full-project ZIP or CAD download is needed.** Install directly on your Klipper host using SSH. The installer uses a Git partial clone and sparse checkout, so it checks out only `RXFA-Panel/` and `Klipper/` (the web panel, setup tools, KlipperScreen integration and Klipper configuration). CAD, STL, assembly guides, videos, media and slicer assets are not downloaded. The same installer supports Mainsail, Voyager UI and Fluidd.
 
 > [!IMPORTANT]
 > Finish any print first. Verify your wiring, driver current, filament sensors and servo limits for your own printer. Do not copy another printer's pins or bypass Klipper's extrusion safety checks.
@@ -127,14 +127,16 @@ ssh YOUR_USER@YOUR_PRINTER_IP
 
 The commands below are run **on the printer host**, not in the printer's G-code console.
 
-### Fresh installation
+### Fresh installation · lightweight
 
-Copy and paste this entire block into your SSH terminal if you do not already have an RXFA checkout:
+Copy and paste this entire block into your SSH terminal if you do not already have an RXFA checkout. `--filter=blob:none` avoids downloading file contents outside the selected folders, and sparse checkout keeps only the printer-side files in the working tree:
 
 ```bash
 cd ~ &&
-git clone https://github.com/raidycv/RXFA.git &&
-python3 RXFA/RXFA-Panel/setup.py install
+git clone --filter=blob:none --sparse https://github.com/raidycv/RXFA.git &&
+cd RXFA &&
+git sparse-checkout set RXFA-Panel Klipper &&
+python3 RXFA-Panel/setup.py install
 ```
 
 The installer detects supported dashboards in their default locations. If you only want one interface, see the [Voyager](RXFA-Panel/README.md#voyager-ui), [Mainsail](RXFA-Panel/README.md#mainsail) or [Fluidd setup](RXFA-Panel/README.md#installation).
