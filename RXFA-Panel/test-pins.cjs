@@ -23,6 +23,16 @@ const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(
  }};
 vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<script>')[1].split('</script>')[0]);
 (async()=>{
+ const setup="makePlan(samplePrinter,null,rxPins(templateRX).pins,'',null,null,{pin:'^PA9',advance:0},['PAUSE','CHANGE_SPOOL','AFTER_GEARS']).out";
+ env.custom=run(setup);
+ for(const name of ['PAUSE','CHANGE_SPOOL','AFTER_GEARS'])assert(env.custom.includes("printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused %}\n    "+name+"\n"));
+ assert.equal(run("makePlan(samplePrinter,custom,rxPins(custom).pins).out"),env.custom);
+ assert(!run("makePlan(samplePrinter,custom,rxPins(custom).pins,'',null,null,null,['','','']).out").includes('# RXFA action'));
+ assert.throws(()=>run(setup.replace('CHANGE_SPOOL','PAUSE;G28')));
+ assert(run("makePlan(samplePrinter,custom,rxPins(custom).pins,'',null,null,{preserveOff:true}).out").includes('if false and printer.'));
+ assert(!run("applyActions(templateRX,['','MY_ACTION',''],[],true)").includes('MY_ACTION'));
+ assert(run("distanceFile(rxPins(templateRX).pins,300)").includes('pause_on_runout: False'));
+ console.log('PASS custom runout actions, active print guards, persistence, reset, disabled and external switches');
  const base=run('samplePrinter'),inc='[include RXFA.cfg]\n',auto='#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# [probe]\n#*# z_offset = 2.5\n';
  const main=base+'# [include ignored.cfg]\n[printer]\nkinematics: corexy\n'+auto;
  const after=main.replace(base,base+inc);

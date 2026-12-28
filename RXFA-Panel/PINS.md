@@ -14,15 +14,31 @@ Request staging manually. RXFA cannot confirm toolhead arrival with this setup. 
 
 ### 2 sensors · Automatic toolhead arrival
 
-Enter the feeder entry pin and enable **Sensor 1 · toolhead inlet**. Select the existing **Toolhead filament switch** or enter its pin name. Leave **Sensor 2** off. The inlet switch tells RXFA when to stop feeding before the gears.
+Enter the feeder entry pin and enable **Sensor 1 · toolhead inlet**. Select the existing **Toolhead filament switch** or enter its pin name. Leave **Sensor 2** off. **Prepare** stops at the inlet switch. For **Handoff**, bring the hotend to a temperature that permits extrusion and calibrate the handoff distance so filament stops just past the extruder gears.
 
 ### 3 sensors · Verify the hotend handoff
 
 Complete the two-sensor setup, then enable **Sensor 2 · after extruder gears**. Under **Verification source**, select the existing downstream switch or enter its **Downstream sensor pin** for a new switch. Leave **Advance after gears (mm)** at zero unless you have calibrated the additional travel.
 
-During hot handoff, the third switch verifies arrival at its position near the hotend. It cannot tell whether filament is flowing through the nozzle.
+**Preheat the hotend to the material’s purge temperature.** Use hot loading to advance filament to the hotend. The third switch confirms passage beyond the gears before purge. Check nozzle flow separately.
+
+![Sensor positions and loading destinations](../Media/RXFA-V3.3-Sensor-Guide.png)
 
 For two or three sensors, review the generated configuration and follow the installation checks below. Test every installed switch with the filament path empty and occupied before starting a load.
+
+## Runout actions
+
+Open **Settings → Pin setup → Read printer → Runout actions**. Enter one existing Klipper macro name per RXFA-managed switch, such as `PAUSE` or `CHANGE_SPOOL`. Put any arguments or multiple commands inside your own wrapper macro. Verify each name exists on your printer.
+
+| Switch | When filament leaves during a print | Blank field |
+|---|---|---|
+| F · Feeder | Detects runout while filament may still remain in the PTFE tube. | Pause in the standard config. No action in measured staging. |
+| 1 · Inlet | Detects the tail reaching the toolhead before the extruder gears. | Pause |
+| 2 · After gears | Detects the tail passing the downstream switch near the hotend. | No action |
+
+Custom actions run only while printing and unpaused. If a macro leaves printing active, the next switch can trigger its own action. Reused external switches keep their existing Klipper handlers. Configure those in the original switch section.
+
+Review the preview, save RXFA.cfg and restart Klipper while idle. For a new feeder-only setup, enter the feeder action before exporting the staging file. Test switch states before printing and supervise the first runout test.
 
 ## Reuse a toolhead switch
 

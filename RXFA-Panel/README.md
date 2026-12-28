@@ -1,6 +1,6 @@
 # RXFA Control Panel · v1.0.0 stable
 
-**[Choose your 1-, 2- or 3-sensor setup](PINS.md#choose-your-sensors)** — Stage by measured distance, detect toolhead arrival or verify the handoff after the gears. The standard example uses two sensors.
+**[Choose your 1-, 2- or 3-sensor setup](PINS.md#choose-your-sensors)** — Stage by measured distance, hand off just past the gears, or load to a preheated hotend for purge. Set individual runout macros in **Pin setup → Runout actions**. The standard example uses two sensors.
 
 **v1.0.0** enlarges the square nozzle camera preview to a maximum width of 420 px and keeps the full camera frame visible.
 

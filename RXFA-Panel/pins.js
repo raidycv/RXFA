@@ -278,12 +278,49 @@ function inletMode(src,on){
  ensure(count===2&&out.includes(marker),'Upgrade RXFA.cfg before switching off Sensor 1.');
  return out
 }
-function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null,arrivalOpts=null){
+const runoutSources=['loader','toolhead','nozzle'];
+function readActions(){
+ return runoutSources.map(key=>($('action_'+key)?.value||'').trim().toUpperCase())
+}
+function restoreActions(src,fill=false){
+ for(const key of runoutSources){
+  const marker='# RXFA action '+key+' ';
+  const value=src.split('\n').find(line=>line.startsWith(marker))?.slice(marker.length)||'';
+  if(fill)$('action_'+key).value=value;
+  if(!value)continue;
+  const block=actionBlock(key,value);
+  ensure(src.includes(block)||src.includes(block.replace("{% if printer.","{% if false and printer.")),'Runout block edited. Review RXFA.cfg before changing actions.');
+  src=src.replace(src.includes(block)?block:block.replace("{% if printer.","{% if false and printer."),key==='nozzle'?'':'    _RXFA_RUNOUT SOURCE='+key)
+ }
+ return src
+}
+function actionBlock(key,value){
+ ensure(/^[A-Z_][A-Z0-9_]{0,63}$/.test(value)&&!/^_?RXFA/.test(value),'Enter a single Klipper macro name such as PAUSE or CHANGE_SPOOL.');
+ return '# RXFA action '+key+' '+value+'\n'+(key==='nozzle'?'runout_gcode:\n':'')+
+ "    {% if printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused %}\n    "+value+"\n    {% endif %}"+(key==='nozzle'?'\n':'')
+}
+function applyActions(out,actions,changes,external){
+ for(const [i,key] of runoutSources.entries()){
+  const value=actions[i];
+  if(!value)continue;
+  if(i===1&&external||i===2&&!arrivalPinIn(out)){
+   changes.push(key+' · external or absent switch, action skipped');continue
+  }
+  const target=i===2?managedArrival(arrivalPinIn(out)):'    _RXFA_RUNOUT SOURCE='+key;
+  ensure(out.split(target).length===2,'Check the existing '+key+' runout handler.');
+  const block=actionBlock(key,value);
+  const disabled=i===1&&out.includes('variable_rxfa_inlet_off: 1')||i===2&&!out.includes("variable_arrival_check: '"+arrivalSection+"'");
+  out=out.replace(target,(i===2?target:'')+(disabled?block.replace('{% if printer.', '{% if false and printer.'):block));
+  changes.push(key+' runout · '+value+(disabled?' (disabled)':''))
+ }
+ return out
+}
+function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=null,arrivalOpts=null,actions=null){
  const plan=includePlan(main),src=migrateStock(rx)??templateRX;
  validatePins(p);
  const oldSensor=linkedSwitch(src);
  if(rx&&sensor!==oldSensor)ensure(oldSensor&&validSwitch(sensor),'Existing RXFA sensor ownership must be preserved. Choose another existing switch.');
- let out=rxPins(src,p).text;
+ let out=restoreActions(rxPins(src,p).text);
  if(sensor&&!rx)out=linkSwitch(out,sensor);
  if(rx&&sensor!==oldSensor){
   ensure(oldSensor&&sensor!=='rxfa_nozzle','Choose an existing inlet sensor, not the downstream sensor.');
@@ -332,6 +369,7 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=n
  if(arrival)changes.unshift('Before purge · '+arrival);
  if(oldSensor&&sensor!==oldSensor)changes.unshift('Sensor 1: '+oldSensor+' → '+sensor+' · old sensor unchanged');
  if(sensor)changes.unshift('Reuse '+sensor+' · '+p.tool+' · keep existing runout settings');
+ out=applyActions(out,actions||runoutSources.map(k=>src.match(new RegExp("^# RXFA action "+k+" (.+)$","m"))?.[1]),changes,sensor);
  return {...plan,main,rx,out,sensor,p:{...p},changes,update:out!==rx}
 }
 async function deploy(plan,id,report,stage=null){
@@ -373,7 +411,7 @@ function previewPins(){
    put('pinPreview',includePlan(pmain).preview);
    put('pinError','Complete all seven pins before saving.');return
   }
-  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions());
+  const plan=makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions(),readActions());
   if(hardware)pinGuard(hardware.conf,pinDraft,plan.rx!==null&&!plan.add,plan.sensor,plan.out,plan.rx);
   const summary=hardware?(plan.rx===null?'Create RXFA.cfg':plan.update?'Update RXFA.cfg':'Keep RXFA.cfg'):'Offline preview';
   put('pinPreview',[summary,...plan.changes,plan.preview].join('\n'));
@@ -384,6 +422,8 @@ function previewPins(){
  }catch(e){put('pinError',e.message)}
 }
 function showPins(){
+ restoreActions(prx||'',true);
+ for(const key of runoutSources)$('action_'+key).oninput=()=>{$('ack').checked=false;previewPins()};
  $('detectedHardware').hidden=!hardware?.conf;
  if(hardware?.conf)put('hardwareSummary',hardwareInventory(hardware.conf));
 
@@ -391,7 +431,7 @@ function showPins(){
  pinDraft=(hardware?hardware.rx:openedRX)?rxPins(prx).pins:Object.fromEntries(Object.keys(wiringMap).map(k=>[k,'']));
  boardInputs.feed={};$('ack').checked=false;
  put('pinSource',hardware?'Printer / '+location.host:'Offline / Pin setup');
- put('pinNote',hardware?(hardware.rx===null?'New installation. Choose a motor socket and check the servo and switch pins.':'Existing RXFA.cfg loaded. Only mapped pins and any missing include will change.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
+ put('pinNote',hardware?(hardware.rx===null?'New installation. Choose a motor socket and check the servo and switch pins.':'Existing RXFA.cfg loaded. Review the proposed changes before saving.'):localMain?'Local printer.cfg selected. Downloads only.':'Sample includes below. Open your printer.cfg to preview your own file.');
  $('inspect').hidden=!['http:','https:'].includes(location.protocol);
  $('choosePrinter').hidden=$('chooseRX').hidden=!!hardware;
  $('installPins').hidden=$('ackLabel').hidden=!hardware;
@@ -438,7 +478,7 @@ $('localPinFile').onchange=async()=>{
 function downloadConfig(name,text){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
-$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions()).out);
+$('getRx').onclick=()=>downloadConfig(configName,makePlan(pmain,hardware?hardware.rx:openedRX?prx:null,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions(),readActions()).out);
 $('getMain').onclick=()=>downloadConfig('printer.cfg',includePlan(pmain).text);
 $('inspect').onclick=async()=>{
  if(writing||pending)return;
@@ -452,7 +492,7 @@ $('inspect').onclick=async()=>{
 };
 $('installPins').onclick=async()=>{
  if(writing||!hardware||finished||!$('ack').checked||pending)return;
- const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions());
+ const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions(),readActions());
  if(!plan.update&&!plan.add)return;
  if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Klipper restarts when idle. During a print or pause, save only.','Install'))return;
  const id=Date.now();pinLock(true);
@@ -486,7 +526,9 @@ function distanceFile(p,mm){
 $('ptfeDownload').onclick=()=>{
  try{
   ensure(!hardware?.rx&&!openedRX,'Use a new installation. Preserve the existing configuration.');
-  const out=distanceFile(pinDraft,Number($('ptfeLength').value));
+  let out=distanceFile(pinDraft,Number($('ptfeLength').value));
+  const action=readActions()[0];
+  if(action)out=out.replace('pause_on_runout: False','pause_on_runout: False\nrunout_gcode:\n'+actionBlock('loader',action));
   if(hardware){const {tool,...pins}=pinDraft;pinGuard(hardware.conf,pins,false,'',out)}
   downloadConfig(configName,out)
  }catch(e){put('pinError',e.message)}

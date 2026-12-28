@@ -1,6 +1,6 @@
 # Klipper setup
 
-**[Choose your 1-, 2- or 3-sensor setup](../RXFA-Panel/PINS.md#choose-your-sensors)** — Stage by measured distance, detect toolhead arrival or verify the handoff after the gears. The standard example uses two sensors.
+**[Choose your 1-, 2- or 3-sensor setup](../RXFA-Panel/PINS.md#choose-your-sensors)** — Stage by measured distance, hand off just past the gears, or load to a preheated hotend for purge. Set individual runout macros in **Pin setup → Runout actions**. The standard example uses two sensors.
 
 Start with the comments at the top of [RXFA.cfg](RXFA.cfg). These values come from one printer. Back up your configuration and check for duplicate pins, sections and macro names.
 

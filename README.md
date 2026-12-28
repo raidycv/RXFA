@@ -29,8 +29,12 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 | Total | Sensor locations | What RXFA can confirm |
 | --- | --- | --- |
 | **1** | Feeder entry | Detects filament at the feeder. On request, RXFA stages it using measured PTFE travel. Arrival at the toolhead is unconfirmed. |
-| **2** | Feeder + toolhead inlet | Automatically detects arrival at the toolhead and stops the feeder before the extruder gears. |
-| **3** | Feeder + toolhead inlet + after the extruder gears | Also confirms that filament reached the sensor near the hotend during handoff. This does not verify flow through the nozzle. |
+| **2** | Feeder + toolhead inlet | The inlet switch detects arrival. **Handoff** moves filament just past the extruder gears and stops. |
+| **3** | Feeder + toolhead inlet + after the extruder gears | **Preheat to purge temperature.** Hot loading advances filament to the hotend. The third switch confirms passage beyond the gears before purge. |
+
+<img src="Media/RXFA-V3.3-Sensor-Guide.png" width="620" alt="RXFA sensor positions and filament travel for staging, handoff and hot loading">
+
+**Runout during printing** · Set a separate `PAUSE` or custom macro for each RXFA-managed switch in [Pin setup → Runout actions](RXFA-Panel/PINS.md#runout-actions). Use the current main branch for this feature. The original v1.0.0 ZIP predates it.
 
 Open **Settings → Pin setup → Read printer**. Enter your sensor pin names or select existing Klipper switches. For a feeder-only build, enter the measured travel and export the staging configuration. [Follow the setup for your sensor count →](RXFA-Panel/PINS.md#choose-your-sensors)
 
