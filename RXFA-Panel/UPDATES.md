@@ -4,15 +4,15 @@ Use the Git installation in [Installation](README.md#installation). For a ZIP in
 
 ### Moonraker Update Manager
 
-Register RXFA once on the printer host.
+New installations automatically register the RXFA checkout in `moonraker.conf` by running `moonraker.py` from the panel installer. The script backs up the configuration, adds `[update_manager RXFA]` only when it is missing, and leaves an existing valid entry unchanged. After installation, restart **Moonraker** while idle, then refresh **Machine → Update Manager → RXFA** in Mainsail.
+
+For a manual repair or a nonstandard Moonraker config path:
 
 ```bash
-cd ~/RXFA &&
-git pull --ff-only &&
-python3 RXFA-Panel/moonraker.py
+python3 ~/RXFA/RXFA-Panel/moonraker.py --config /path/to/moonraker.conf
 ```
 
-When idle, restart **Moonraker**. In Mainsail, refresh **Machine → Update Manager → RXFA**. 
+For a standard upgrade, simply run `python3 ~/RXFA/RXFA-Panel/setup.py install`; the installer checks the Update Manager registration again. 
 
 The script backs up the configuration before adding the RXFA entry. It checks existing includes and leaves printer.cfg and RXFA.cfg untouched. For a different Moonraker instance, append `--config /path/to/moonraker.conf` to the Python command.
 
