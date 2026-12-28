@@ -166,6 +166,9 @@ function drawMotion(d){
  const mm=d?.stats?.feed_mm;
  put('cycleProgress',d&&cycle?'Cycle · '+Math.max(0,Math.round((Date.now()-cycle.at)/1000))+' s'+(Number.isFinite(mm)?' · '+Math.max(0,Math.round(mm-(cycle.mm??mm)))+' mm commanded':''):'');
  const movingLine=turning||head;
+ const arrow=$('travelArrow');
+ arrow.setAttribute('visibility',movingLine&&!printing&&(phase===1||phase===2||shared||retryLeg)?'visible':'hidden');
+ arrow.setAttribute('transform',sign<0?'rotate(180 440 173)':'rotate(0)');
  const retract=phase===2||shared;
  let tip=d?.tip??(d?.tool?630:d?.stats?.parked?555:d?.entry?180:24);
  let speed=live?185:320;
