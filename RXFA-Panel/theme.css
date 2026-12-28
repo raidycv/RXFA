@@ -47,3 +47,17 @@ html[data-theme=light] .schematic{
 html[data-theme=light] .schematic svg text{fill:#263b4c}
 html[data-theme=light] .schematic svg g[stroke-dasharray],
 html[data-theme=light] .schematic svg>path:last-child{stroke:#485e70}
+
+/* Scrollbar colors inherit into dialogs and nested scrolling regions. */
+@media not (forced-colors: active){
+ html{--scroll-track:#191e22;--scroll-thumb:#607681;--scroll-hover:#80a5ad;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
+ html[data-theme=light]{--scroll-track:var(--soft);--scroll-thumb:#637683;--scroll-hover:#395765}
+ @supports selector(::-webkit-scrollbar){
+  html{scrollbar-color:auto}
+  ::-webkit-scrollbar{width:12px;height:12px;background:var(--scroll-track)}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:var(--scroll-track)}
+  ::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:3px solid var(--scroll-track);border-radius:12px;min-height:32px}
+  ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background:var(--scroll-hover)}
+ }
+}
