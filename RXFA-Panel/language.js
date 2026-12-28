@@ -2,6 +2,9 @@
 if(typeof MutationObserver==='function' && document.createTreeWalker){
  const languages=['en','pt','es','zh-Hans'], names=['English','Português','Español','简体中文'];
  const labels=new Map(`
+Theme|Tema|Tema|主题
+Dark|Escuro|Oscuro|深色
+Light|Claro|Claro|浅色
 Language|Idioma|Idioma|语言
 Pin setup|Configurar pinos|Configurar pines|引脚设置
 Settings|Configurações|Ajustes|设置

@@ -29,6 +29,10 @@ s=s.replace('<button id="mode">Connect printer</button>', '<button id="mode" hid
 s=s.replace('</style>',P('workspace.css').read_text()+'</style>').replace('<article>',P('workspace.html').read_text()+'<div id="homeView"><article>',1).replace('<div class="row" id="foot">','</div><div class="row" id="foot">')
 s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\n'+P('profiles.js').read_text()+'\n'+P('overview.js').read_text()+'\n'+P('sidebar.js').read_text()+'\n'+P('language.js').read_text()+'\nstartPanel();\n</script>')
 s=s.replace('<article class="lower">',P('route.html').read_text()+'<article class="lower">')
+theme = '<label class="themePicker"><span>Theme</span><select id="panelTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>'
+s=s.replace('<button id="pinOpen">',theme+'<button id="pinOpen">',1)
+s=s.replace('</style>',P('theme.css').read_text()+'</style>',1)
+s=s.replace("'use strict';", "'use strict';\n"+P('theme.js').read_text(),1)
 # Keep the favicon self-contained for all frontends and offline copies.
 icon=base64.b64encode(P('favicon.png').read_bytes()).decode('ascii')
 s=s.replace('</title>', '</title><link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,'+icon+'">', 1)

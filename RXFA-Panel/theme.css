@@ -1,0 +1,36 @@
+
+.themePicker{display:inline-flex;gap:7px;align-items:center;font-size:13px;color:var(--dim)}
+.themePicker select{cursor:pointer;padding:7px 9px;min-height:35px}
+@media(max-width:680px){.themePicker span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+/* Leave the original palette intact unless Light is explicitly selected. */
+html[data-theme=light]{color-scheme:light;--offline:#ab3028;--demo:#924308;--ink:#182936;--edge:#cad6de;--soft:#f1f6f9;--blue:#125b89;--warn:#a22a23}
+html[data-theme=light] body{background:#edf2f6;color:var(--ink);--dim:#506477;--red:#bf3029;--mint:#10654e;--line:var(--edge)}
+html[data-theme=light] :is(section,dialog,.routePanel,.overviewCamera,.pinLayout details){background:white;color:var(--ink);border-color:var(--edge)}
+html[data-theme=light] header{background:#fff;border-color:var(--edge)}
+html[data-theme=light] header .rx-brand img{background:#10151b;padding:5px;border-radius:7px}
+html[data-theme=light] :is(#rxSidebar a,#rxSidebar a:first-child,#pages button,#tabs button,#setHeat,#settings #closeSet){color:var(--ink);background:transparent}
+html[data-theme=light] :is(#rxSidebar a:first-child span,#backHome,a,.boardPreset a,#wiring #motorOpen,#stepNo,#work #guideHint,#work #motionNote){color:var(--blue)}
+html[data-theme=light] :is(#rxSidebar a[aria-current],#rxSidebar a:hover,#backHome:hover,#backHome:focus-visible,.routeStage.reached .routeNode,#routePosition.detected,.routeStage #destHot:enabled,#coolNow,#installGuide){background:#e1f2ff;color:var(--blue);border-color:#83b9db}
+html[data-theme=light] button{background:#e8eff5;border-color:#bacbd8;color:var(--ink)}
+html[data-theme=light] button:enabled:hover{filter:brightness(.94)}
+html[data-theme=light] :is(.primary,#heatSet,#heatRoute,#heatUnload,#homeCutUnload,#configureRX){color:white}
+html[data-theme=light] .primary{background:#bd302b;border-color:#ad241f}
+html[data-theme=light] :is(.abort,#stopJog,#tabs button[aria-pressed=true]){background:#ffedeb;border-color:#e4a09b;color:var(--warn)}
+html[data-theme=light] :is(#pages button[aria-pressed=true],#settings small,#pinSource,#warning,#motorWarn,#pinError,#fields input:invalid,#heatError){color:var(--warn)}
+html[data-theme=light] :is(#badge,#msg,#pinNote,#issues){color:#924308}
+html[data-theme=light] #serviceBanner{background:#fff1d7;color:#783b05}
+html[data-theme=light] :is(#settings .hotRow,#readings span,#metrics div,.boardPreset,.runoutRow,.pinLayout summary,.controls #nozzle,.routeNode,#routePosition,.routeStage button,.routeVerify){background:var(--soft);color:var(--ink);border-color:var(--edge)}
+html[data-theme=light] :is(.pinLayout summary:hover,.pinLayout details[open]>summary,#pinFields input[readonly],#totals,#pinPreview,#motorChanges,.pill,#cameraStatus[data-mode=Live]){background:#def5ed;color:#105c4c;border-color:#80c5b6}
+html[data-theme=light] .pinLayout summary svg{stroke:#06756b}
+html[data-theme=light] .pinLayout summary::after{border-color:#06756b}
+html[data-theme=light] :is(select,#cameraSettings select,#fields .value,#work input,#pinFields input,#motorFields input,.boardPreset select,.boardPreset input,.sensorChoice select,.runoutRow input,.runoutRow select,.routeFields input,.routeFields select,.profileFields input,#heatTarget){color:var(--ink);background:white;border-color:#9db0bf}
+html[data-theme=light] :is(#fields input,#review,#metrics b,#readings b,.routeHeading h3,#jobMaterial,#homeView .hookCopies input[readonly]){color:var(--ink)}
+html[data-theme=light] :is(#work p,#diagnostics p,#fields .help,#modeHelp,.boardPreset p,.boardPreset label,.sensorChoice label,#sensorNote,#pinFields label,#motorFields label,.runoutRow label,#cycleSettings .runoutRow,.rxJog label,.routeStage small,.routeStage em,.routeFields label,.profileFields label,#toolNote:not(:empty),#cameraStatus,#coolStatus,#loadMode,#cutEditor p,.big span,.controls footer){color:var(--dim)}
+html[data-theme=light] :is(#compat,#fields label.edited,#fields label.edited .help,#hookFeedback:not(:empty),#homeView .hookCopies button.copied){color:var(--mint)}
+html[data-theme=light] :is(#fields label.edited .value,#pinFields input.edited,#motorFields input.edited){border-color:var(--mint)}
+html[data-theme=light] #homeView .hookCopies button{color:var(--blue)}
+html[data-theme=light] #routeProfiles button{background:#191e26}
+html[data-theme=light] :focus-visible{outline:2px solid #126fad;outline-offset:2px}
+html[data-theme=light] :is(#settings,#settings #tabs,#rxSidebar){background:white;color:var(--ink);border-color:var(--edge)}
+html[data-theme=light] :is(.routeStage #destHot:enabled,#routePosition.detected){background:#dcefff;color:#125b89;border-color:#83b9db}
+html[data-theme=light] #homeView .hookCopies button:hover{color:#125b89;background:#e1f2ff}

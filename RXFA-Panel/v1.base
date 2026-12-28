@@ -130,7 +130,7 @@ function message(d){
 }
 function sensor(id,b,yes,no){
  put(id,b==null?(id==='grip'&&data?'No switch':'—'):b?yes:no);
- $(id).style.color=b?'#69e1bb':'#a2a9b4'
+ $(id).style.color=b?'var(--mint)':'var(--dim)'
 }
 function render(){
  refreshWork();routeDraw(data);
@@ -152,7 +152,7 @@ function render(){
  put('status',state);$('status').style.color=!d||a===5?'#ff9684':a===3?'#ffca77':'#69e1bb';
  $('status').style.background=!d||a===5?'#452725':a===3?'#3b3021':'#16342f';
  if(state!==last){log(state);last=state}
- put('badge',connecting?'Connecting…':live?(d?'Connected':shown?'Reconnecting…':'Disconnected'):'Demo mode');$('badge').style.color=live?(d?'#69e1bb':'#ff8379'):'#ffc46b';
+ put('badge',connecting?'Connecting…':live?(d?'Connected':shown?'Reconnecting…':'Disconnected'):'Demo mode');$('badge').style.color=live?(d?'var(--mint)':'var(--offline,#ff8379)'):'var(--demo,#ffc46b)';
  $('mode').hidden=!installed||!!d||connecting;put('mode','Retry connection');$('mode').disabled=pending||!!d?.service;
  $('scenario').hidden=live;$('printer').hidden=!live;put('printer',live?(d?.print||(connecting?'Checking…':'Offline')):'Offline preview');
  put('subtitle',live?'Moonraker  /  '+location.host:'Try a simulated cycle. No printer commands will be sent.');
