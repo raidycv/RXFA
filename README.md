@@ -143,8 +143,8 @@ The installer detects supported dashboards in their default locations. If you on
 
 1. Refresh your printer dashboard. Open **Filament Autoloader** (RX logo / Autoloader in Mainsail).
 2. **Feeder sensor only?** Follow the [staging-only instructions](RXFA-Panel/PINS.md#choose-your-sensors) instead of the remaining standard setup steps. For two or three sensors, open **Set up Klipper** or **Pin setup**, then **Read printer**. Verify your board, MCU, driver socket, sensor pins and servo wiring against the [pin setup guide](RXFA-Panel/PINS.md).
-3. Review the generated configuration. Confirm the wiring checkbox and choose **Install RXFA.cfg + include**. Existing matching configurations/includes are preserved. Review any offered migration. Back up and compare custom configurations before making changes.
-4. Let Klipper restart only when idle. If a restart is deferred, do it after the print is completed. Check every installed sensor with and without filament before running the motor.
+3. Review the generated configuration. Confirm the wiring checkbox and choose **Save config & restart**. Existing matching configurations/includes are preserved. Review any offered migration. Back up and compare custom configurations before making changes.
+4. Klipper restarts automatically when idle. RXFA waits for Klipper to report the newly saved configuration as active, then refreshes to the main panel. If a restart is deferred, do it after the print is completed. Check every installed sensor with and without filament before running the motor.
 5. Open **Calibration**, check servo endpoints, direction and configured travel, then supervise the first load and unload cycles.
 
 [![RXFA pin setup — offline example](Media/RXFA-UI/pin-setup.png)](RXFA-Panel/PINS.md)

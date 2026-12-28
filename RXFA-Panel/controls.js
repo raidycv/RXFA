@@ -341,16 +341,17 @@ function arrivalOptions(){
  ensure(value!=='new-pin'||validArrivalPin(pin),'Enter a valid downstream sensor pin.');
  return {inlet,pin,advance:value?Number($('arrivalAdvance').value):0,invoke:value.startsWith('gcode_macro ')&&$('arrivalInvoke').checked}
 }
-async function restartAfterSave(allowed){
- const deferred='Saved only. Restart Klipper manually after the job when idle.';
+async function requestRestartAfterSave(allowed){
+ const deferred={state:'deferred',message:'Saved only. Restart Klipper manually after the job when idle.'};
  if(!allowed||document.hidden)return deferred;
  try{await beforeInstall()}catch{return deferred}
  if(document.hidden)return deferred;
  try{
   await request('/printer/restart',{});
-  return 'Klipper restart requested.'
- }catch{return 'Saved. Restart not confirmed. Check Klipper status before retrying.'}
+  return {state:'requested',message:'Klipper restart requested.'}
+ }catch{return {state:'unconfirmed',message:'Saved. Restart not confirmed. Check Klipper status before retrying.'}}
 }
+async function restartAfterSave(allowed){return (await requestRestartAfterSave(allowed)).message}
 
 const cycleKeys=['load_hook','unload_hook','cut_hook','park_hook'];
 function setupCycles(){

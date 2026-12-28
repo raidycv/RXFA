@@ -515,18 +515,73 @@ $('inspect').onclick=async()=>{
   const loaded=migrateStock(files.rx)??templateRX;hardware={...files,conf,stage};pmain=files.main;prx=loaded;pinLock(false);showPins()
  }catch(e){pinLock(false);finished=false;if(hardware){hardware=null;pmain=samplePrinter;prx=templateRX;openedRX=localMain=false;showPins()}else{$('feedSocket').onchange?.();previewPins()}put('pinNote','Printer read failed. Retry Read printer or preview motor pins offline. No changes saved.');put('pinError',e.message)}
 };
+// A saved setup revision is exposed by Klipper only after loading the new file.
+function stampPinSetup(plan,revision){
+ ensure(Number.isSafeInteger(revision)&&revision>0,'Invalid setup revision.');
+ const header=/^\[gcode_macro _AUTOLOADER\][ \t]*\r?$/gmi;
+ const matches=[...plan.out.matchAll(header)];
+ ensure(matches.length===1,'Missing or duplicate RXFA macro section.');
+ const start=matches[0].index+matches[0][0].length;
+ const remaining=plan.out.slice(start),nl=remaining.startsWith('\n')&&matches[0][0].endsWith('\r')?'\r\n':'\n';
+ const end=remaining.search(/^[ \t]*\[[^\r\n]+\]/m);
+ const body=end<0?remaining:remaining.slice(0,end);
+ const line='variable_rxfa_setup_revision: '+revision;
+ const updated=/^variable_rxfa_setup_revision: [^\r\n]*(?=\r?$)/m.test(body)?
+  body.replace(/^variable_rxfa_setup_revision: [^\r\n]*(?=\r?$)/m,line):'\n'+line+(nl==='\r\n'?'\r':'')+body;
+ const out=plan.out.slice(0,start)+updated+(end<0?'':remaining.slice(end));
+ return {...plan,out,update:out!==plan.rx}
+}
+async function waitForPinActivation(revision,report,attempts=30,wait=()=>new Promise(resolve=>setTimeout(resolve,1000))){
+ let last='Waiting for Klipper to reconnect.';
+ const deadline=Date.now()+60000;
+ for(let i=0;i<attempts&&Date.now()<deadline;i++){
+  if(i)await wait();
+  try{
+   const info=await request('/printer/info');
+   if(info.state==='error')return {ready:false,message:'Klipper configuration error: '+(info.state_message||'Check the printer console.')};
+   if(info.state==='ready'){
+    const result=await request('/printer/objects/query?webhooks&gcode_macro%20_AUTOLOADER');
+    if(result.status?.webhooks?.state==='ready'&&result.status?.[macro]?.rxfa_setup_revision===revision)
+     return {ready:true,message:'Klipper ready. RXFA configuration is active.'};
+    last='Waiting for the new RXFA configuration to become active.'
+   }else last='Waiting for Klipper ('+(info.state||'connecting')+').'
+  }catch{last='Waiting for Moonraker and Klipper to reconnect.'}
+  report(last)
+ }
+ return {ready:false,message:last+' Check the printer console. The files were saved. No additional restart was sent.'}
+}
 $('installPins').onclick=async()=>{
  if(writing||!hardware||finished||!$('ack').checked||pending)return;
- const plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions(),readActions());
+ let plan;
+ try{plan=makePlan(hardware.main,hardware.rx,pinDraft,selectedSwitch,arrivalChoice(),cycleOptions(),arrivalOptions(),readActions())}
+ catch(e){put('pinError',e.message);return}
  if(!plan.update&&!plan.add)return;
- if(!await confirmAction('Save printer files?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Klipper restarts when idle. During a print or pause, save only.','Install'))return;
+ if(!await confirmAction('Save configuration and restart?',location.host+'\n'+$('pinPreview').textContent+'\n'+Object.entries(plan.p).map(([k,v])=>wiringMap[k][0]+' '+v).join(' · ')+'\nBackups first. Klipper restarts when idle, then RXFA refreshes after activation. During a print or pause, save only.','Save config'))return;
  const id=Date.now();pinLock(true);
+ let saved=false;
  try{
+  plan=stampPinSetup(plan,id);
   const names=await deploy(plan,id,t=>put('pinError',t),hardware.stage);
-  put('saved','RXFA files verified. Backups: '+names.join(', ')+'. '+await restartAfterSave(!hardware.stage?.defer));
-  $('wiring').close();hardware=null;log('RXFA installation verified')
- }catch(e){put('pinError',e.message+' Check both files and backups in '+backupDir+' ending in '+id+'.bak before restarting. Read the printer again to continue.')}
- finally{finished=true;writing=false;$('pinSettings').disabled=false;$('motorOpen').disabled=false;$('pinClose').disabled=false;$('inspect').disabled=false}
+  saved=true;
+  const summary='RXFA files verified. Backups: '+names.join(', ')+'. ';
+  put('pinError','Configuration saved. Checking whether Klipper can restart…');
+  const restart=await requestRestartAfterSave(!hardware.stage?.defer);
+  if(restart.state==='deferred'){
+   put('saved',summary+restart.message);
+   $('wiring').close();hardware=null;
+   return
+  }
+  put('pinError','Restarting Klipper. Waiting for the new RXFA configuration…');
+  const activation=await waitForPinActivation(id,t=>put('pinError',t));
+  put('saved',summary+activation.message);
+  if(!activation.ready){put('pinError',activation.message);return}
+  put('pinError',activation.message+' Refreshing RXFA…');
+  $('wiring').close();hardware=null;log('RXFA configuration active');
+  location.reload()
+ }catch(e){
+  put('pinError',saved?'Configuration saved. '+e.message+' Check the printer console before retrying.':e.message+' Check both files and backups in '+backupDir+' ending in '+id+'.bak before restarting. Read the printer again to continue.')
+ }
+ finally{pinLock(false);finished=true;$('installPins').disabled=true;$('getRx').disabled=true;$('getMain').disabled=true}
 };
 
 $('ack').onchange=previewPins;

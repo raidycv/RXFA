@@ -40,7 +40,7 @@ git pull --ff-only &&
 python3 RXFA-Panel/setup.py install
 ```
 
-Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Install RXFA.cfg + include**. Keep the mechanism clear. Verified saves restart Klipper when idle. During an active or paused print, restart manually after the job. The installed panel reads Moonraker automatically. Check the hostname and sensor readings before moving filament.
+Refresh the dashboard and open **Filament Autoloader → Set up Klipper**. Verify the printer address and pins, check the wiring box, then select **Save config & restart**. Keep the mechanism clear. Verified saves restart Klipper when idle. RXFA automatically returns to the main panel after confirming the newly saved configuration is active. If activation fails, the setup stays open with the error. During an active or paused print, restart manually after the job. The installed panel reads Moonraker automatically. Check the hostname and sensor readings before moving filament.
 
 [Voyager UI](README.md#voyager-ui) · [Klipper setup](PINS.md) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](UNINSTALL.md)
 

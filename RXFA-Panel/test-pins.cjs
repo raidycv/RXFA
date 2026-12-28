@@ -4,11 +4,18 @@ const el=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],el()]));
 const files={},calls=[],conf={mcu:{},'mcu EBB36':{},respond:{},pause_resume:{},virtual_sdcard:{}};
 let lastMoment=false;let printAfterBackup=false;let mockMacro=null;let busyRead=false;let restarts=0;let active=false,change=false,bad=false;
-const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'file:',host:'test'},
+let reloads=0,activatedRevision=0,activationReplies=[],printerInfoReplies=[];
+const revisionOf=text=>Number(text?.match(/^variable_rxfa_setup_revision: (\d+)$/m)?.[1]||0);
+const withoutRevision=text=>text.replace(/^variable_rxfa_setup_revision: \d+\n/m,'');
+const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},AbortController,TextDecoder,Blob,FormData,location:{protocol:'file:',host:'test',reload(){reloads++}},
  fetch:async(url,opt)=>{
   const ok=result=>({ok:true,json:async()=>({result})});
-  if(url==='/printer/restart'){restarts++;return ok('ok')}
-  if(url==='/printer/info')return ok({state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
+  if(url==='/printer/restart'){restarts++;activatedRevision=revisionOf(files['RXFA.cfg']);return ok('ok')}
+  if(url==='/printer/info')return ok(printerInfoReplies.shift()||{state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
+  if(url==='/printer/objects/query?webhooks&gcode_macro%20_AUTOLOADER'){
+   const revision=activationReplies.length?activationReplies.shift():activatedRevision;
+   return ok({status:{webhooks:{state:'ready'},'gcode_macro _AUTOLOADER':{rxfa_setup_revision:revision}}})
+  }
   if(url.startsWith('/printer/objects/query?'))return ok({status:{extruder:{target:0},'gcode_macro _AUTOLOADER':mockMacro,configfile:{config:conf},idle_timeout:{state:busyRead?'Printing':'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active||(lastMoment&&url.includes('heater_bed'))?'printing':'standby'}}});
   if(url==='/server/files/list?root=config')return ok(Object.keys(files).map(path=>({path})));
   if(url.startsWith('/server/files/config/'))return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(files[decodeURIComponent(url.slice('/server/files/config/'.length))]).buffer};
@@ -188,11 +195,26 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert(!els.installPins.disabled,els.pinError.textContent);
  await els.installPins.onclick();
  assert.equal(files['printer.cfg'],after);
- assert.equal(files['RXFA.cfg'],out);
+ assert.equal(withoutRevision(files['RXFA.cfg']),out);
+ assert(revisionOf(files['RXFA.cfg'])>0);
+ assert.equal(activatedRevision,revisionOf(files['RXFA.cfg']));
  assert.equal(calls.length,3);
  assert(els.load.disabled);
-
+ assert.equal(reloads,1,'Reload once after Klipper activates the saved revision');
  assert.equal(restarts,1);
+ // A stale ready state must not count as activation.
+ env.revision=activatedRevision;
+ activationReplies=[activatedRevision-1,activatedRevision];
+ const recovered=await run('waitForPinActivation(revision,()=>{},3,async()=>{})');
+ assert.equal(recovered.ready,true);assert.equal(activationReplies.length,0);
+ activationReplies=[0,0];
+ const timeout=await run('waitForPinActivation(revision,()=>{},2,async()=>{})');
+ assert.equal(timeout.ready,false);assert(timeout.message.includes('No additional restart'));
+ printerInfoReplies=[{state:'error',state_message:'Bad pin'}];
+ const failed=await run('waitForPinActivation(revision,()=>{},2,async()=>{})');
+ assert.equal(failed.ready,false);assert(failed.message.includes('Bad pin'));
+ assert.equal(reloads,1);assert.equal(restarts,1);
+ console.log('PASS saved configuration activation, stale state, timeout and restart error checks');
  active=true;await run('restartAfterSave(true)');active=false;await run('restartAfterSave(false)');assert.equal(restarts,1);
  assert.equal(run("migrateStock(previousRX)"),src);
  assert.equal(run("migrateStock(previous70)"),src);
@@ -268,7 +290,7 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
   delete conf.fan;assert.equal(calls.length,0);
   await els.installPins.onclick();
   assert.equal(files['printer.cfg'],after.replace('[printer]',section+'[printer]'));
-  assert.equal(files['RXFA.cfg'],plan.out);
+  assert.equal(withoutRevision(files['RXFA.cfg']),plan.out);
   assert.equal(run('makePlan(reusePlan.text,reused,rxPins(reused).pins).update'),false);
   conf['filament_switch_sensor other']={switch_pin:'^EBB36:PD3'};
   await els.configureRX.onclick();
