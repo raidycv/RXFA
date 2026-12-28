@@ -287,3 +287,7 @@ header .rx-brand img{width:72px;height:auto}
  #cycleSettings .runoutRow,#pinFields,#wiring .boardGrid{grid-template-columns:minmax(0,1fr)}
  #cycleSettings .runoutRow:has(input[type=checkbox]){grid-template-columns:1fr auto}
 }
+
+#ptfeSettings .runoutRow{margin:12px 0}
+#ptfeSettings #ptfeLength{height:40px;border-radius:10px;font:15px system-ui}
+#ptfeSettings #ptfeLength:focus-visible{outline:2px solid #48afa9;outline-offset:2px}

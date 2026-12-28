@@ -440,6 +440,21 @@ function previewPins(){
   $('installPins').disabled=!hardware||!$('ack').checked||(!plan.add&&!plan.update)
  }catch(e){put('pinError',e.message)}
 }
+function setupRunoutMacros(conf){
+ const names=conf?printerMacroNames(conf).filter(n=>n!=='PAUSE'&&n.length<=64):[];
+ for(const key of runoutSources){
+  const input=$('action_'+key),pick=$('macroPick_'+key),saved=input.value;
+  input.hidden=!!conf;
+  pick.hidden=!conf;
+  $('actionLabel_'+key).htmlFor=(conf?'macroPick_':'action_')+key;
+  if(!conf)continue;
+  const options=[['',names.length?'Select macro':'No compatible macros found'],...names.map(n=>[n,n])];
+  if(saved&&!names.includes(saved))options.push([saved,'Saved · '+saved+' (not listed)']);
+  presetOptions(pick,options);
+  pick.value=saved;
+  pick.onchange=()=>{input.value=pick.value;input.oninput()};
+ }
+}
 function showPins(){
  restoreActions(prx||'',true);
  for(const key of runoutSources){
@@ -449,6 +464,7 @@ function showPins(){
   };
   $('action_'+key).oninput=()=>{$('ack').checked=false;previewPins()};
  }
+ setupRunoutMacros(hardware?.conf);
  $('manualPins').open=true;
  for(const id of ['runoutSettings','ptfeSettings','cycleSettings'])$(id).open=false;
  $('detectedHardware').hidden=!hardware?.conf;

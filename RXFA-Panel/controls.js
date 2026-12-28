@@ -354,11 +354,14 @@ async function requestRestartAfterSave(allowed){
 async function restartAfterSave(allowed){return (await requestRestartAfterSave(allowed)).message}
 
 const cycleKeys=['load_hook','unload_hook','cut_hook','park_hook'];
+function printerMacroNames(conf){
+ return Object.keys(conf).filter(k=>/^gcode_macro [a-z][a-z0-9_]*$/i.test(k)).map(k=>k.slice(12).toUpperCase()).filter(n=>!/^(RXFA|AUTOLOADER|FEEDER_|FINISH_FILAMENT_LOAD|A_RELOAD)/.test(n)).sort();
+}
 function setupCycles(){
  const box=$('cycleSettings');
  box.hidden=!hardware||!prx.includes('variable_load_hook:');
  if(box.hidden)return;
- const names=Object.keys(hardware.conf).filter(k=>/^gcode_macro [a-z][a-z0-9_]*$/i.test(k)).map(k=>k.slice(12).toUpperCase()).filter(n=>!/^(RXFA|AUTOLOADER|FEEDER_|FINISH_FILAMENT_LOAD|A_RELOAD)/.test(n)).sort();
+ const names=printerMacroNames(hardware.conf);
  for(const key of cycleKeys){
   const saved=prx.match(new RegExp("^variable_"+key+": '([^']*)'","m"))?.[1]||'';
   presetOptions($(key),[['',['park_hook','cut_hook'].includes(key)?'Off':'Built-in'],...names.map(n=>[n,n]),...(saved&&!names.includes(saved)?[[saved,'Missing · '+saved]]:[])]);

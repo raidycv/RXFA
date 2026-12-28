@@ -51,6 +51,27 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  assert.equal(els.action_toolhead.value,'CHANGE_SPOOL');
  assert.equal(els.actionMode_nozzle.value,'custom');
  assert(!els.actionWrap_nozzle.hidden);
+ for(const k of ['loader','toolhead','nozzle']){
+  const pick=els['macroPick_'+k];
+  pick.replaceChildren=()=>{pick.children=[]};
+  pick.append=o=>pick.children.push(o);
+ }
+ run("setupRunoutMacros({'gcode_macro SWAP':{},'gcode_macro change_spool':{},'gcode_macro RXFA_LOAD':{},'gcode_macro PAUSE':{}})");
+ for(const k of ['loader','toolhead','nozzle']){
+  const pick=els['macroPick_'+k];
+  assert(!pick.hidden&&els['action_'+k].hidden);
+  assert.deepEqual(pick.children.slice(0,3).map(o=>o.value),['','CHANGE_SPOOL','SWAP']);
+  assert(!pick.children.some(o=>['RXFA_LOAD','PAUSE'].includes(o.value)));
+ }
+ assert.equal(els.macroPick_toolhead.value,'CHANGE_SPOOL');
+ assert.equal(els.macroPick_nozzle.value,els.action_nozzle.value);
+ let changed=false;
+ els.action_toolhead.oninput=()=>{changed=true};
+ els.macroPick_toolhead.value='SWAP';els.macroPick_toolhead.onchange();
+ assert(changed);assert.equal(run('readActions()[1]'),'SWAP');
+ run('setupRunoutMacros(null)');
+ assert(els.macroPick_toolhead.hidden&&!els.action_toolhead.hidden);
+ run('restoreActions(custom,true)');
  els.actionMode_loader.value='none';els.actionMode_toolhead.value='none';els.actionMode_nozzle.value='pause';
  env.explicit=run("makePlan(samplePrinter,custom,rxPins(custom).pins,'',null,null,null,readActions()).out");
  assert(env.explicit.includes('# RXFA action loader @none'));

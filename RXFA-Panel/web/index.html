@@ -325,6 +325,10 @@ header .rx-brand img{width:72px;height:auto}
  #cycleSettings .runoutRow:has(input[type=checkbox]){grid-template-columns:1fr auto}
 }
 
+#ptfeSettings .runoutRow{margin:12px 0}
+#ptfeSettings #ptfeLength{height:40px;border-radius:10px;font:15px system-ui}
+#ptfeSettings #ptfeLength:focus-visible{outline:2px solid #48afa9;outline-offset:2px}
+
 .themePicker{display:inline-flex;gap:7px;align-items:center;font-size:13px;color:var(--dim)}
 .themePicker select{cursor:pointer;padding:7px 9px;min-height:35px}
 @media(max-width:680px){.themePicker span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
@@ -486,14 +490,14 @@ html[data-theme=light] .schematic svg>path:last-child{stroke:#485e70}
 <details id="runoutSettings"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12H7L10 4L14 20L17 12H22"/></svg>Runout actions</summary>
 <p>Choose what each RXFA-managed sensor does when filament runs out during a print. External switches keep their own Klipper settings. For feeder-only staging, only the feeder action applies.</p>
 <div class="runoutGrid">
-<div class="runoutRow"><label for="actionMode_loader">F · Feeder entry</label><select id="actionMode_loader"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_loader" class="runoutCustom" hidden>Macro name<input id="action_loader" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
-<div class="runoutRow"><label for="actionMode_toolhead">1 · Toolhead inlet</label><select id="actionMode_toolhead"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_toolhead" class="runoutCustom" hidden>Macro name<input id="action_toolhead" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
-<div class="runoutRow"><label for="actionMode_nozzle">2 · After the gears</label><select id="actionMode_nozzle"><option value="pause">Klipper PAUSE</option><option value="none" selected>No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_nozzle" class="runoutCustom" hidden>Macro name<input id="action_nozzle" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
+<div class="runoutRow"><label for="actionMode_loader">F · Feeder entry</label><select id="actionMode_loader"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><div id="actionWrap_loader" class="runoutCustom" hidden><label id="actionLabel_loader" for="action_loader">Macro name</label><select id="macroPick_loader" hidden></select><input id="action_loader" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></div></div>
+<div class="runoutRow"><label for="actionMode_toolhead">1 · Toolhead inlet</label><select id="actionMode_toolhead"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><div id="actionWrap_toolhead" class="runoutCustom" hidden><label id="actionLabel_toolhead" for="action_toolhead">Macro name</label><select id="macroPick_toolhead" hidden></select><input id="action_toolhead" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></div></div>
+<div class="runoutRow"><label for="actionMode_nozzle">2 · After the gears</label><select id="actionMode_nozzle"><option value="pause">Klipper PAUSE</option><option value="none" selected>No action</option><option value="custom">Custom macro</option></select><div id="actionWrap_nozzle" class="runoutCustom" hidden><label id="actionLabel_nozzle" for="action_nozzle">Macro name</label><select id="macroPick_nozzle" hidden></select><input id="action_nozzle" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></div></div>
 </div>
 </details>
 <details id="ptfeSettings"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7H22V17H2ZM7 7V12M12 7V10M17 7V12"/></svg>No toolhead sensor · measured PTFE travel</summary>
 <p>New installations only. Enter the six feeder pins below and measure from the starting filament tip to just before the extruder gears. Use a conservative distance. This separate config only stages on request. No automatic insertion, purge or unload.</p>
-<label>PTFE travel (mm) <input id="ptfeLength" type="number" min="1" max="620"></label>
+<div class="runoutRow"><label for="ptfeLength">PTFE travel (mm)</label><input id="ptfeLength" type="number" min="1" max="620"></div>
 <button id="ptfeDownload">Export staging-only RXFA.cfg</button></details>
 
 <details id="cycleSettings" hidden><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3V20M3 16L7 20L11 16M17 21V4M13 8L17 4L21 8"/></svg>Load, unload &amp; cooldown settings</summary>
@@ -1541,6 +1545,21 @@ function previewPins(){
   $('installPins').disabled=!hardware||!$('ack').checked||(!plan.add&&!plan.update)
  }catch(e){put('pinError',e.message)}
 }
+function setupRunoutMacros(conf){
+ const names=conf?printerMacroNames(conf).filter(n=>n!=='PAUSE'&&n.length<=64):[];
+ for(const key of runoutSources){
+  const input=$('action_'+key),pick=$('macroPick_'+key),saved=input.value;
+  input.hidden=!!conf;
+  pick.hidden=!conf;
+  $('actionLabel_'+key).htmlFor=(conf?'macroPick_':'action_')+key;
+  if(!conf)continue;
+  const options=[['',names.length?'Select macro':'No compatible macros found'],...names.map(n=>[n,n])];
+  if(saved&&!names.includes(saved))options.push([saved,'Saved · '+saved+' (not listed)']);
+  presetOptions(pick,options);
+  pick.value=saved;
+  pick.onchange=()=>{input.value=pick.value;input.oninput()};
+ }
+}
 function showPins(){
  restoreActions(prx||'',true);
  for(const key of runoutSources){
@@ -1550,6 +1569,7 @@ function showPins(){
   };
   $('action_'+key).oninput=()=>{$('ack').checked=false;previewPins()};
  }
+ setupRunoutMacros(hardware?.conf);
  $('manualPins').open=true;
  for(const id of ['runoutSettings','ptfeSettings','cycleSettings'])$(id).open=false;
  $('detectedHardware').hidden=!hardware?.conf;
@@ -2871,11 +2891,14 @@ async function requestRestartAfterSave(allowed){
 async function restartAfterSave(allowed){return (await requestRestartAfterSave(allowed)).message}
 
 const cycleKeys=['load_hook','unload_hook','cut_hook','park_hook'];
+function printerMacroNames(conf){
+ return Object.keys(conf).filter(k=>/^gcode_macro [a-z][a-z0-9_]*$/i.test(k)).map(k=>k.slice(12).toUpperCase()).filter(n=>!/^(RXFA|AUTOLOADER|FEEDER_|FINISH_FILAMENT_LOAD|A_RELOAD)/.test(n)).sort();
+}
 function setupCycles(){
  const box=$('cycleSettings');
  box.hidden=!hardware||!prx.includes('variable_load_hook:');
  if(box.hidden)return;
- const names=Object.keys(hardware.conf).filter(k=>/^gcode_macro [a-z][a-z0-9_]*$/i.test(k)).map(k=>k.slice(12).toUpperCase()).filter(n=>!/^(RXFA|AUTOLOADER|FEEDER_|FINISH_FILAMENT_LOAD|A_RELOAD)/.test(n)).sort();
+ const names=printerMacroNames(hardware.conf);
  for(const key of cycleKeys){
   const saved=prx.match(new RegExp("^variable_"+key+": '([^']*)'","m"))?.[1]||'';
   presetOptions($(key),[['',['park_hook','cut_hook'].includes(key)?'Off':'Built-in'],...names.map(n=>[n,n]),...(saved&&!names.includes(saved)?[[saved,'Missing · '+saved]]:[])]);
