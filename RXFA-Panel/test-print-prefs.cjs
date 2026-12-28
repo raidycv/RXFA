@@ -15,7 +15,7 @@ env.file=()=>disk;
 env.save=(name,value)=>{writes.push([name,value]);if(name==='RXFA.cfg')disk=value};
 let restarts=0,idleState='Ready';
 env.api=async(path,body)=>{
- if(path.startsWith('/printer/objects/query?idle_timeout'))return {status:{idle_timeout:{state:idleState},print_stats:{state:'standby'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},'gcode_macro _AUTOLOADER':{...printer.stats,active:printer.a}}};
+ if(path.startsWith('/printer/objects/query?idle_timeout'))return {status:{idle_timeout:{state:Array.isArray(idleState)?idleState.shift():idleState},print_stats:{state:'standby'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},'gcode_macro _AUTOLOADER':{...printer.stats,active:printer.a}}};
  if(path==='/printer/restart'){restarts++;return 'ok'}
  if(path==='/printer/info')return {state:'ready'};
  if(path==='/printer/objects/query?save_variables')return {status:{save_variables:{variables:{rxfa_prefs:stored}}}};
@@ -34,7 +34,7 @@ function reset(store=0){printer.stats={...printer.stats,...defaults,stats_store:
 (async()=>{
  assert.equal(els.applyRoute.disabled,false);
  select();printer.stats.arrival_check='';run('data=readPrinter();routeDraw(data)');
- await run('routeRun(5)');assert.match(els.routeResult.textContent,/reload manually/);assert.equal(posts.length,0);
+ els.promptBox.showModal=function(){this.returnValue='cancel';this.onclose()};await els.applyRoute.onclick();assert.match(els.routeResult.textContent,/reload manually/);assert.equal(posts.length,0);
  printer.stats.arrival_check='filament_switch_sensor downstream';run('data=readPrinter();routeDraw(data)');
  // Edits survive a status push even before Apply.
  select();printer.stats.cool_seconds=90;run('data=readPrinter();routeDraw(data)');assert.equal(els.routeDelay.value,'45');
@@ -63,6 +63,13 @@ function reset(store=0){printer.stats={...printer.stats,...defaults,stats_store:
  printer.a=0;env.setTimeout=f=>f();
  reset(1);await run('routeRun(5)');assert.equal(restarts,1);assert.match(els.routeResult.textContent,/preferences verified/);
  reset(1);idleState='Printing';await run('routeRun(5)');assert.equal(restarts,1);assert.match(els.routeResult.textContent,/deferred/);
+ reset(1);idleState=['Printing','Printing','Ready'];await els.applyRoute.onclick();assert.equal(restarts,2);assert.match(els.routeResult.textContent,/preferences verified/);
+ assert.equal(els.applyRoute.textContent,'Apply & restart');
+ reset();idleState='Ready';disk=original;
+ await els.applyRoute.onclick();assert.equal(restarts,3);assert.match(disk,/variable_start_mode: 3/);
+ reset();printer.stats.park_distance=0;els.routeEnd.value='1';run('data=readPrinter()');
+ await els.applyRoute.onclick();assert.match(els.title.textContent,/Park distance required/);assert.equal(restarts,3);
+ printer.running=true;run('data=readPrinter();routeDraw(data)');assert(!els.applyLockNote.hidden);assert.match(els.applyLockNote.textContent,/print to finish/);
  assert(run('parkAvailable({park_distance:50,unload_distance:400,max_travel:500})'));
  assert(!run('parkAvailable({park_distance:500,unload_distance:400,max_travel:500})'));
  console.log('PASS all four preferences, asynchronous live update, staged and print guards, config backup, restart, save_variables and unsuccessful saves');

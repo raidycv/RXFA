@@ -6,6 +6,7 @@ function parkAvailable(s){
  return !!s.park_hook||(!s.unload_hook&&!s.rxfa_inlet_off&&s.park_distance>0&&s.park_distance<Math.min(s.max_travel,s.unload_distance))
 }
 const routeIds=['destUnload','destPark','destPrepare','destGrip','destHot'];
+let applyingPrefs=false;
 let prefsKey='',purgeKey='',routePrefsDirty=false;
 function lastCoolDelay(){
  try{const v=Number(localStorage.getItem('rxfa.lastCoolDelay'));if(Number.isInteger(v)&&v>=10&&v<=3600)return v}catch{}
@@ -130,6 +131,31 @@ function showHookHelp(){
  put('hookHelp',mode==='3'&&live&&!hasSecond(data)?noSecond:start+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
 }
 for(const id of ['routeCool','routeDelay','routeEnd','routeStart','routeCancel']){$(id).onchange=routePrefsEdited;$(id).oninput=routePrefsEdited}
+function applyLock(d){
+ if(!live||!d?.ready)return 'Connect to a ready printer to save preferences.';
+ if(d.running||d.paused||d.sd)return 'Wait for the print to finish before saving.';
+ if(d.service)return 'Exit maintenance before saving.';
+ if(d.clamped)return 'Release the feeder grip before saving.';
+ if(d.stats?.destinations!==1)return 'Update RXFA.cfg in Macros & pins to save preferences.';
+ if(!d.enabled)return 'Check the entry and inlet sensors before saving.';
+ if(pending||busy||writing||routeIntent||heatUnloadIntent||!routePrefsIdle(d))return 'Wait until RXFA is idle before saving.';
+ return ''
+}
+async function restartWindow(prefs){
+ // A just-completed command can leave idle_timeout busy briefly.
+ for(let attempt=0;attempt<9;attempt++){
+  if(document.hidden||!live)return 'Keep the panel open and connected.';
+  const {status:o}=await request('/printer/objects/query?idle_timeout&print_stats&pause_resume&virtual_sdcard&gcode_macro%20_AUTOLOADER');
+  const m=o?.[macro];
+  if(!['standby','complete','cancelled'].includes(o?.print_stats?.state)||o.pause_resume?.is_paused!==false||o.virtual_sdcard?.is_active!==false)return 'Printer is not idle.';
+  if(m?.active!==0||m.service||m.clamped||m.heat_goal||m.parked)return 'Feeder is busy, staged or parked.';
+  if(!routePrefsMatch({stats:m},prefs))return 'Running preferences changed.';
+  if(['Idle','Ready'].includes(o.idle_timeout?.state))return '';
+  if(o.idle_timeout?.state!=='Printing'||attempt===8)return 'Klipper has not confirmed idle status.';
+  put('routeResult','Preferences saved. Waiting for Klipper to become idle…');
+  await new Promise(resolve=>setTimeout(resolve,500))
+ }
+}
 function routeDraw(d){
  const s=d?.stats||{},supported=s.destinations===1&&!s.ptfe_mm;
  $('routePanel').hidden=!!s.ptfe_mm;
@@ -154,8 +180,12 @@ function routeDraw(d){
  put('heatLabel','Heat · '+$('routeTemp').value+'°');
  put('routeNote',!supported?'Basic load/unload available on compatible configurations. Upgrade RXFA.cfg for separate Park, Prepare and handoff.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At the toolhead inlet sensor. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind the toolhead inlet sensor.':here===0?'Prepare moves to the toolhead inlet sensor without heating.':'Insert filament at the feeder.');
  const editingLocked=pending||busy||writing||!supported;
- put('applyRoute',d?.a===6||s.parked?'Apply · save only':'Apply & restart');
- $('applyRoute').disabled=editingLocked||!routePrefsIdle(d)||!!routeIntent||!!heatUnloadIntent;
+ const lockReason=applyLock(d);
+ const label=applyingPrefs?'Applying…':d?.a===6||s.parked?'Apply · save only':'Apply & restart';
+ if($('applyRoute').textContent!==label)put('applyRoute',label);
+ $('applyRoute').disabled=!!lockReason||applyingPrefs;
+ $('applyLockNote').hidden=!lockReason||applyingPrefs;
+ put('applyLockNote',lockReason);
  for(const id of ['routeCool','routeDelay','routeEnd','routeStart','routeCancel'])$(id).disabled=editingLocked;
  if(!supported)return;
  $('afterHeatOption').disabled=s.rxfa_preload!==2;
@@ -188,12 +218,26 @@ async function routeRun(i){
  let prefs;
  if(i===5){
   if(!routePrefsIdle(before)||busy||writing||heatUnloadIntent)return;
-  try{prefs=routePrefsFromForm(before)}catch(e){put('routeResult',e.message);return}
+  try{prefs=routePrefsFromForm(before)}catch(e){
+   put('routeResult','Not saved. '+e.message);
+   if(e.message===noSecond){
+    if(await confirmAction('Sensor 2 unavailable',noSecond+' Switch the selection to Require filament, then review and apply again?','Select Require filament')){
+     $('routeStart').value='0';routePrefsEdited()
+    }
+   }else if(e.message.startsWith('Set Park distance')&&!before.stats.unload_hook&&Object.hasOwn(before.stats,'park_distance')){
+    if(await confirmAction('Park distance required',e.message,'Open Unload settings')&&await $('openSet').onclick()){
+     group='Unload';drawSet()
+    }
+   }else await confirmAction('Preferences not saved',e.message,'Close');
+   return
+  }
+  applyingPrefs=true;
   routePrefsDirty=true;
   put('routeResult','Saving and verifying preferences…');
  }
- pending=true;session++;polling=false;render();
+ pending=true;session++;polling=false;
  try{
+  render();
   const d=await read();
   if(document.hidden||!routeReady(d)||d.a!==before.a||d.tool!==before.tool||d.entry!==before.entry)throw Error('State changed. Try again.');
   if(i===5){
@@ -225,10 +269,9 @@ async function routeRun(i){
    }else{
     put('routeResult','Preferences saved. Checking Klipper idle state…');
     try{
-     const result=await request('/printer/objects/query?idle_timeout&print_stats&pause_resume&virtual_sdcard&gcode_macro%20_AUTOLOADER');
-     const o=result.status,m=o?.[macro];
-     if(document.hidden||!live||!['Idle','Ready'].includes(o?.idle_timeout?.state)||!['standby','complete','cancelled'].includes(o.print_stats?.state)||o.pause_resume?.is_paused!==false||o.virtual_sdcard?.is_active!==false||m?.active!==0||m.service||m.clamped||m.heat_goal||m.parked||!routePrefsMatch({stats:m},prefs)){
-      put('routeResult','Preferences saved. Restart deferred until Klipper and RXFA are idle.');return
+     const reason=await restartWindow(prefs);
+     if(reason||document.hidden||!live){
+      put('routeResult','Preferences saved. Restart deferred. '+(reason||'Keep the panel open and connected.'));return
      }
      put('routeResult','Preferences saved. Restarting Klipper…');
      await request('/printer/restart',{});
@@ -253,7 +296,7 @@ async function routeRun(i){
    if(!routeAllows(d,i))throw Error('Destination unavailable.');
    await sendMotion(['','RXFA_PARK','RXFA_LOAD_FILAMENT PREPARE=1','RXFA_GRIP_TIP'][i],i===1?'back':'feed')
   }
- }catch(e){put('routeResult',e.message)}finally{pending=false;render();poll()}
+ }catch(e){put('routeResult',e.message)}finally{applyingPrefs=false;pending=false;render();poll()}
 }
 routeIds.forEach((id,i)=>$(id).onclick=()=>routeRun(i));
 $('applyRoute').onclick=()=>routeRun(5);
