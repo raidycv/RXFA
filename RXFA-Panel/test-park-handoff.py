@@ -133,3 +133,25 @@ def precut(clear_at):
 assert precut(10)==[5,5]+[40]*13
 assert precut(100)==[5]*10
 print('PASS full pre-cut pull, release, motor off and blocked inlet stop')
+
+s=dict(active=0, service=0, heat_goal=0, cut_hook='CUT', unload_shared=20, handoff_speed=10, handoff_accel=50, unload_distance=530, unload_speed=160, unload_accel=20, feed_mm=0, cold_retract=0, clamped=1)
+p={'gcode_macro _AUTOLOADER':s, 'extruder':dict(can_extrude=True, temperature=29), 'print_stats':dict(state='standby'), 'pause_resume':dict(is_paused=False), 'virtual_sdcard':dict(is_active=False), 'configfile':dict(settings={'gcode_macro cut':{},'extruder':dict(max_extrude_only_distance=50)}), 'filament_switch_sensor loader_entry':dict(enabled=True,filament_detected=True),'filament_switch_sensor material_0':dict(enabled=True,filament_detected=True)}
+lines=mac['_RXFA_REVERSE_HANDOFF'].render(printer=p,params={'PRECUT':'1'})
+assert '_RXFA_CUT_CHECK HOMED=0' in lines and 'RXFA_HOME ' not in lines and 'RXFA_CUT\n' not in lines
+assert re.findall(r'G1 E[^\n]+',lines)==['G1 E-20 R-20 F600.0']
+assert lines.index('G1 E-20')<lines.index('M400')<lines.index('ID=_RXFA_CUT_PULL')
+def denied(msg):
+    raise ValueError(msg)
+mac['_RXFA_CUT_CHECK'].render(printer=p,params={'HOMED':'0'},action_raise_error=denied)
+p['extruder']['can_extrude']=False
+try:
+    mac['_RXFA_CUT_CHECK'].render(printer=p,params={'HOMED':'0'},action_raise_error=denied)
+except ValueError as error:
+    assert 'permission' in str(error)
+else:
+    raise AssertionError('disallowed extruder motion')
+s['active']=2
+assert 'MOVE=' not in mac['_RXFA_CUT_PULL'].render(printer=p)
+p['filament_switch_sensor material_0']['filament_detected']=False
+assert 'MOVE=-530.0 SPEED=160' in mac['_RXFA_CUT_PULL'].render(printer=p)
+print('PASS shared pre-cut, no heat target, permission, sensor clearance and final pull')
