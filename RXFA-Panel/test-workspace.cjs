@@ -6,6 +6,26 @@ let queue=[],calls=[],sample;
 const env={document:{getElementById:i=>els[i],createElement:element,addEventListener(){}},location:{protocol:'file:',host:'test',origin:'http://test'},setInterval(){},setTimeout:(f,t)=>{queue.push(f);return f},clearTimeout:f=>queue=queue.filter(g=>g!==f),AbortController,fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>({result:opt.method==='POST'?'ok':{status:sample}})}}};
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
+// Simulate restored printer totals and two additional timed loads.
+run(`live=true; data={api:5,stats:{stats_store:1,loads:12,unloads:7,attempts:6,failures:2,feed_mm:3450,servo_cycles:20,load_seconds:110,timed_loads:12,
+ stats_base:{loads:10,unloads:6,attempts:4,failures:1,feed_mm:2000,servo_cycles:16,load_seconds:80,timed_loads:10}}};showStats()`);
+const metrics=()=>['loadCount','unloadCount','failCount','retryCount','meanTime','travelTotal','successRate','servoCount'].map(id=>String(els[id].textContent));
+assert.deepStrictEqual(metrics(),['2','1','1','2','15.0 s','1.450 m','75%','4']);
+els.statLifetime.onclick();
+assert.deepStrictEqual(metrics(),['12','7','2','6','9.2 s','3.450 m','90%','20']);
+run('data.stats.stats_base={...data.stats};');
+els.statSession.onclick();
+assert.deepStrictEqual(metrics(),['0','0','0','0','—','0.000 m','—','0']);
+run('delete data.stats.stats_base;showStats()');
+assert(els.statSession.disabled);
+let saved;
+env.localStorage={getItem:()=>saved,setItem:(k,v)=>saved=v};
+run('trackTotals({loads:6,unloads:3});localTotals=null;trackTotals({loads:6,unloads:3});trackTotals({loads:0,unloads:0});trackTotals({loads:1,unloads:0})');
+assert.equal(JSON.parse(saved).total.loads,7);
+assert.equal(JSON.parse(saved).total.unloads,3);
+run('live=false;data=null;localTotals=null;lifetimeView=false;demo()');
+delete env.localStorage;
+console.log('PASS session, lifetime, restart, legacy and browser counters');
 function flush(){while(queue.length)queue.shift()()}
 for(const e of Object.values(els))e.click=()=>e.onclick();
 const click=k=>{assert(!els[k].disabled,'Disabled: '+k);return els[k].onclick()};

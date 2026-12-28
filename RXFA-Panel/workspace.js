@@ -50,6 +50,7 @@ function observe(){
  lastFirmwareError=code;
  const d=data,s=statsFor(),m=d.stats;
  if(live&&d.api===5&&m){
+  trackTotals(m);
   if(m.loads<s.loads||m.unloads<s.unloads){s.seconds=s.timed=0;cycle=null}
   if(m.failures>s.failures)issue('Load failed','Check the tube for drag, then verify the toolhead switch and search distance.');
   for(const k of ['loads','unloads','attempts','failures','feed_mm'])if(Number.isFinite(m[k]))s[k]=m[k];
@@ -72,16 +73,55 @@ function observe(){
  if(snapshot!==snapshots.get(s)){keep();snapshots.set(s,snapshot)}
 }
 const errorNames={1:['Retry limit reached','Check PTFE drag, tip and toolhead sensor.'],2:['Toolhead filament lost','Inspect toolhead switch and filament path.'],3:['Heating timed out','Heat to the correct material temperature before finishing.'],4:['Retract safety stop','Verify sensors, grip and idle state.'],5:['Toolhead still occupied','Verify cut and release of the extruder gears.'],6:['Unload did not clear sensors','Check filament path and unload distance.'],7:['Grip switch did not confirm','Check servo angle, linkage and feedback switch.'],8:['Second arrival check failed','Check optional arrival sensor or macro.']};
+const counterKeys=['loads','unloads','failures','attempts','feed_mm','servo_cycles','load_seconds','timed_loads'];
+function counters(raw,base={}){
+ return Object.fromEntries(counterKeys.map(k=>[k,Number.isFinite(raw[k])?Math.max(0,raw[k]-(base[k]||0)):null]))
+}
+let lifetimeView=false,localTotals=null,localSaved=false;
+function trackTotals(m){
+ if(m.stats_store)return;
+ const now=counters(m);
+ if(now.loads===null||now.unloads===null)return;
+ const key='rxfa-observed-v1';
+ try{
+  const prev=JSON.parse(localStorage.getItem(key));
+  if(prev?.last&&prev?.total)localTotals=prev
+ }catch{}
+ const prev=localTotals;
+ if(prev&&counterKeys.every(k=>now[k]===prev.last[k]))return;
+ const reset=prev&&counterKeys.some(k=>now[k]!=null&&now[k]<prev.last[k]);
+ const delta=counters(m,reset?{}:prev?.last);
+ const total=Object.fromEntries(counterKeys.map(k=>[k,delta[k]==null?null:(prev?.total[k]||0)+delta[k]]));
+ localTotals={last:now,total};
+ try{localStorage.setItem(key,JSON.stringify(localTotals));localSaved=true}catch{localSaved=false}
+}
+$('statSession').onclick=()=>{lifetimeView=false;showStats()};
+$('statLifetime').onclick=()=>{lifetimeView=true;showStats()};
+function statRanges(m){
+ return {session:m.stats_store&&!m.stats_base?null:counters(m,m.stats_base),
+  lifetime:m.stats_store?counters(m):localTotals?.total,source:m.stats_store?'printer':'browser'}
+}
 function showStats(){
- const s=statsFor(),ok=!live||data?.api===5,m=data?.stats||{},total=s.loads+s.unloads+s.failures;
- for(const [id,k] of Object.entries({loadCount:'loads',unloadCount:'unloads',failCount:'failures',retryCount:'attempts'}))put(id,ok?s[k]:'—');
- put('meanTime',m.timed_loads>0?(m.load_seconds/m.timed_loads).toFixed(1)+' s':ok&&s.timed?(s.seconds/s.timed).toFixed(1)+' s':'—');
- put('successRate',ok&&total?Math.round(100*(s.loads+s.unloads)/total)+'%':'—');put('servoCount',Number.isFinite(m.servo_cycles)?m.servo_cycles:'—');
+ const m=data?.stats||{},ranges=statRanges(m),ok=live&&data?.api===5;
+ const lifetime=live&&(lifetimeView||!ranges.session);
+ const s=live?(lifetime?ranges.lifetime:ranges.session):{...demoStats,load_seconds:demoStats.seconds,timed_loads:demoStats.timed};
+ $('statPeriod').hidden=!live;
+ $('statSession').disabled=!ranges.session;
+ $('statSession').setAttribute('aria-pressed',String(!lifetime));
+ $('statLifetime').setAttribute('aria-pressed',String(lifetime));
+ const visible=(!live||ok)&&s;
+ const total=visible?s.loads+s.unloads+s.failures:0;
+ for(const [id,k] of Object.entries({loadCount:'loads',unloadCount:'unloads',failCount:'failures',retryCount:'attempts',servoCount:'servo_cycles'}))put(id,visible&&Number.isFinite(s[k])?s[k]:'—');
+ put('meanTime',visible&&s.timed_loads>0&&Number.isFinite(s.load_seconds)?(s.load_seconds/s.timed_loads).toFixed(1)+' s':'—');
+ put('successRate',total?Math.round(100*(s.loads+s.unloads)/total)+'%':'—');
+ put('travelTotal',visible&&Number.isFinite(s.feed_mm)?(s.feed_mm/1000).toFixed(3)+' m':'—');
+ put('scope',!live?'Demo · this browser':!ok?'Waiting for API 5':lifetime&&!m.stats_store?'Browser · estimated':'Printer');
+ const note=!live?'Demo only.':!ok?'Waiting for printer counters.':m.stats_store?
+  (ranges.session?'Lifetime totals are saved on the printer at cycle completion.':'Update RXFA.cfg through Macros & pins to separate this session from lifetime totals.'):
+  (localSaved?'Lifetime estimates use counters observed in this browser and can miss cycles across restarts.':'Browser storage unavailable. Estimates last only while this page is open.')+' Configure [save_variables] for permanent printer totals.';
+ put('metricNote','Travel is commanded distance. '+note);
  put('firmwareHistory',Array.isArray(m.history)?m.history.filter(x=>Array.isArray(x)&&x.length===4&&x.every(Number.isFinite)).slice().reverse().map(([event,error,retries,seconds])=>(['','Load','Unload','Failure'][event]||'Cycle')+' · '+(errorNames[error]?.[0]||'Complete')+' · '+retries+' retries'+(seconds?' · '+seconds.toFixed(1)+' s':'')).join('\n')||'No cycles recorded':'Upgrade RXFA.cfg for firmware history.');
- put('travelTotal',ok?(s.feed_mm/1000).toFixed(3)+' m':'—');
- put('scope',!live?'Demo · this browser':ok?m.stats_store?'Printer · persisted at cycle completion':'Printer · since Klipper start':'Waiting for API 5');
- put('metricNote','Travel is commanded distance, not a physical measurement. '+(m.stats_store?'Statistics survive restart when [save_variables] is configured.':live?'Add a verified [save_variables] section to retain firmware totals across restarts.':'Demo only.'));
- put('issues',s.errors.map(x=>new Date(x.at).toLocaleString()+'   ·   '+x.msg+'\n'+x.tip).join('\n\n')||'No issues recorded in this browser.')
+ put('issues',statsFor().errors.map(x=>new Date(x.at).toLocaleString()+'   ·   '+x.msg+'\n'+x.tip).join('\n\n')||'No issues recorded in this browser.')
 }
 const lessons=[
  ['Verify connection','Check the connected Moonraker hostname above. Start with an empty toolhead and an idle printer. Enter maintenance to suspend automatic loading.'],
@@ -294,7 +334,7 @@ for(const [id,op] of Object.entries(operations))$(id).onclick=()=>operate(op,id=
 $('stopJog').onclick=()=>{stopRequested=true;put('motionNote','Stopping after current step…')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRequested=true});
 
-$('diagnosticExport').onclick=()=>downloadConfig('RXFA-diagnostics-'+Date.now()+'.json',JSON.stringify({version:1,host:location.host,at:new Date().toISOString(),stats:statsFor(),firmware:data?.stats?Object.fromEntries(Object.entries(data.stats).filter(([k])=>['loads','unloads','failures','attempts','feed_mm','servo_cycles','load_seconds','timed_loads','last_duration','last_error','history','stats_store'].includes(k))):null},null,2));
+$('diagnosticExport').onclick=()=>downloadConfig('RXFA-diagnostics-'+Date.now()+'.json',JSON.stringify({version:1,host:location.host,at:new Date().toISOString(),stats:statsFor(),ranges:live&&data?.api===5?statRanges(data.stats):null,firmware:data?.stats?Object.fromEntries(Object.entries(data.stats).filter(([k])=>['loads','unloads','failures','attempts','feed_mm','servo_cycles','load_seconds','timed_loads','last_duration','last_error','history','stats_store'].includes(k))):null},null,2));
 
 function physicalSecond(d){
  return /^filament_switch_sensor [A-Za-z0-9_-]+$/.test(d?.stats?.arrival_check)

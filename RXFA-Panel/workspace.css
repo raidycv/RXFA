@@ -17,6 +17,9 @@
 #stopJog{color:#ffaca8;border-color:#a94141;background:#3c1e24}
 #metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
 #metrics b{font-size:25px}
+#statPeriod{gap:5px;flex-wrap:wrap}
+#statPeriod button{padding:8px 12px;font-size:14px}
+#statPeriod button[aria-pressed=true]{border-color:#499e92;background:#459f921f;color:inherit}
 #wiring,#motorDialog{height:min(820px,92vh);height:min(820px,92dvh);max-height:none;overflow:auto;scrollbar-gutter:stable}
 #motorDialog{height:min(630px,92dvh)}
 #fields label.edited,#fields label.edited .help,#compat{color:#75e1bf}
