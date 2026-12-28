@@ -266,3 +266,24 @@ header .rx-brand img{width:72px;height:auto}
 .runoutRow input,.runoutRow select{box-sizing:border-box;min-width:0;width:100%;height:36px;padding:6px 8px;border:1px solid #495769;background:#10141a;color:#fafafa;border-radius:6px;font:14px system-ui}
 .runoutRow .runoutCustom{grid-column:1/-1;display:grid;gap:5px}
 .runoutRow .runoutCustom[hidden]{display:none}
+
+/* Pin setup disclosure controls */
+.pinLeft,.pinRight,.pinLayout details{min-width:0;overflow-wrap:anywhere}
+.pinLayout details{margin:10px 0;background:#191e22;border:1px solid #3c4952;border-radius:12px}
+.pinLayout summary{display:flex;align-items:center;gap:12px;box-sizing:border-box;min-height:58px;padding:10px 16px;cursor:pointer;background:#232b31;border-radius:11px;color:#f2f6fa;font:600 17px/1.3 system-ui}
+.pinLayout summary::-webkit-details-marker{display:none}
+.pinLayout summary svg{flex:none;width:22px;height:22px;fill:none;stroke:#68ddd0;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.pinLayout summary::after{content:"";margin-left:auto;flex:none;width:9px;height:9px;border:solid #68ddd0;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.pinLayout details[open]>summary::after{transform:rotate(225deg)}
+.pinLayout summary:hover,.pinLayout details[open]>summary{background:#253538}
+.pinLayout summary:focus-visible{outline:2px solid #68ddd0}
+.pinLayout details[open]{padding:0 12px 12px;border-color:#47807c}
+.pinLayout details[open]>summary{margin:0 -12px 10px;border-radius:11px 11px 0 0}
+#hardwareSummary{box-sizing:border-box;max-width:100%;max-height:min(210px,30vh);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace}
+#cycleSettings .runoutRow{color:#c5d1df;font-size:13px}
+#cycleSettings input[type=checkbox]{order:1;justify-self:end;width:20px;height:20px;accent-color:#68ddd0}
+#wiring .boardGrid>* ,#pinFields>*{min-width:0}
+@media(max-width:480px){
+ #cycleSettings .runoutRow,#pinFields,#wiring .boardGrid{grid-template-columns:minmax(0,1fr)}
+ #cycleSettings .runoutRow:has(input[type=checkbox]){grid-template-columns:1fr auto}
+}

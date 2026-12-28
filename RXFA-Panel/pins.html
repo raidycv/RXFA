@@ -2,19 +2,6 @@
 <div class="row"><div><small id="pinSource">RXFA / Hardware</small><h2 id="pinTitle">Pin setup</h2></div><button id="pinClose" aria-label="Close pin setup">✕</button></div>
 <div class="pinLayout"><div class="pinLeft"><p>Use your board’s Klipper pin names. Keep <code>!</code> for inverted logic, <code>^</code> for pull-up or <code>~</code> for pull-down. Use the exact MCU prefix for a second board.</p>
 <div class="row choose"><button id="choosePrinter">Open printer.cfg</button><button id="chooseRX">Open RXFA.cfg</button><button id="inspect">Read printer</button><input type="file" id="localPinFile" accept=".cfg" hidden></div>
-<p id="pinNote"></p><details id="detectedHardware" hidden><summary>Detected printer hardware</summary><pre id="hardwareSummary"></pre><p>Socket matches are suggestions based on configured pins, not physical board identification. Confirm exact board revision and wiring.</p></details>
-<details id="runoutSettings"><summary>Runout actions</summary>
-<p>Choose what each RXFA-managed sensor does when filament runs out during a print. External switches keep their own Klipper settings. For feeder-only staging, only the feeder action applies.</p>
-<div class="runoutGrid">
-<div class="runoutRow"><label for="actionMode_loader">F · Feeder entry</label><select id="actionMode_loader"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_loader" class="runoutCustom" hidden>Macro name<input id="action_loader" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
-<div class="runoutRow"><label for="actionMode_toolhead">1 · Toolhead inlet</label><select id="actionMode_toolhead"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_toolhead" class="runoutCustom" hidden>Macro name<input id="action_toolhead" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
-<div class="runoutRow"><label for="actionMode_nozzle">2 · After the gears</label><select id="actionMode_nozzle"><option value="pause">Klipper PAUSE</option><option value="none" selected>No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_nozzle" class="runoutCustom" hidden>Macro name<input id="action_nozzle" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
-</div>
-</details>
-<details><summary>No toolhead sensor · measured PTFE travel</summary>
-<p>New installations only. Enter the six feeder pins below and measure from the starting filament tip to just before the extruder gears. Use a conservative distance. This separate config only stages on request. No automatic insertion, purge or unload.</p>
-<label>PTFE travel (mm) <input id="ptfeLength" type="number" min="1" max="620"></label>
-<button id="ptfeDownload">Export staging-only RXFA.cfg</button></details>
 <section class="boardPreset" id="feedPreset" hidden>
 <div class="boardGrid">
 <label>Feeder board &amp; revision<select id="feedBoard"></select></label>
@@ -24,20 +11,36 @@
 <p id="feedStatus" role="status"></p>
 <div class="row"><a id="feedSource" target="_blank" rel="noopener" hidden>Board reference ↗</a><button id="feedApply" type="button" disabled>Apply motor pins</button></div>
 </section>
-<details id="cycleSettings" hidden><summary>Load, unload &amp; cooldown settings</summary>
+<p id="pinNote"></p><details id="detectedHardware" hidden><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5H19V19H5ZM9 9H15V15H9ZM9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22"/></svg>Detected printer hardware</summary><pre id="hardwareSummary"></pre><p>Socket matches are suggestions based on configured pins, not physical board identification. Confirm exact board revision and wiring.</p></details>
+<details id="runoutSettings"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12H7L10 4L14 20L17 12H22"/></svg>Runout actions</summary>
+<p>Choose what each RXFA-managed sensor does when filament runs out during a print. External switches keep their own Klipper settings. For feeder-only staging, only the feeder action applies.</p>
+<div class="runoutGrid">
+<div class="runoutRow"><label for="actionMode_loader">F · Feeder entry</label><select id="actionMode_loader"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_loader" class="runoutCustom" hidden>Macro name<input id="action_loader" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
+<div class="runoutRow"><label for="actionMode_toolhead">1 · Toolhead inlet</label><select id="actionMode_toolhead"><option value="pause" selected>Klipper PAUSE</option><option value="none">No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_toolhead" class="runoutCustom" hidden>Macro name<input id="action_toolhead" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
+<div class="runoutRow"><label for="actionMode_nozzle">2 · After the gears</label><select id="actionMode_nozzle"><option value="pause">Klipper PAUSE</option><option value="none" selected>No action</option><option value="custom">Custom macro</option></select><label id="actionWrap_nozzle" class="runoutCustom" hidden>Macro name<input id="action_nozzle" placeholder="e.g. CHANGE_SPOOL" autocomplete="off" spellcheck="false"></label></div>
+</div>
+</details>
+<details id="ptfeSettings"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7H22V17H2ZM7 7V12M12 7V10M17 7V12"/></svg>No toolhead sensor · measured PTFE travel</summary>
+<p>New installations only. Enter the six feeder pins below and measure from the starting filament tip to just before the extruder gears. Use a conservative distance. This separate config only stages on request. No automatic insertion, purge or unload.</p>
+<label>PTFE travel (mm) <input id="ptfeLength" type="number" min="1" max="620"></label>
+<button id="ptfeDownload">Export staging-only RXFA.cfg</button></details>
+
+<details id="cycleSettings" hidden><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3V20M3 16L7 20L11 16M17 21V4M13 8L17 4L21 8"/></svg>Load, unload &amp; cooldown settings</summary>
 <p>Use synchronous macros only. Load replaces purge after hot handoff. Idle unload must release the gears and clear the toolhead sensor. The cutter runs first unless already cut. Only choose macros safe for your current nozzle temperature.</p>
-<label>Load macro <select id="load_hook"></select></label>
-<label>Unload macro <select id="unload_hook"></select></label>
-<label>After-print park macro<select id="park_hook"></select></label>
-<label><input type="checkbox" id="insertOn"> Auto load on insertion</label>
-<label><input type="checkbox" id="insertPrepare"> Prepare only at Sensor 1</label>
-<label>Auto-load delay (s)<input type="number" id="insertSec" min="0.1" max="60" step="0.1"></label>
-<label>Filament cut macro <select id="cut_hook"></select></label>
-<label><input type="checkbox" id="coolOn"> Cooldown extruder after load/unload</label>
-<label>Idle delay in seconds <input type="number" min="10" max="3600" id="coolDelay"></label>
+<div class="runoutGrid">
+<label class="runoutRow">Load macro <select id="load_hook"></select></label>
+<label class="runoutRow">Unload macro <select id="unload_hook"></select></label>
+<label class="runoutRow">After-print park macro<select id="park_hook"></select></label>
+<label class="runoutRow"><input type="checkbox" id="insertOn"> Auto load on insertion</label>
+<label class="runoutRow"><input type="checkbox" id="insertPrepare"> Prepare only at Sensor 1</label>
+<label class="runoutRow">Auto-load delay (s)<input type="number" id="insertSec" min="0.1" max="60" step="0.1"></label>
+<label class="runoutRow">Filament cut macro <select id="cut_hook"></select></label>
+<label class="runoutRow"><input type="checkbox" id="coolOn"> Cooldown extruder after load/unload</label>
+<label class="runoutRow">Idle delay in seconds <input type="number" min="10" max="3600" id="coolDelay"></label>
+</div>
 </details>
 
-</div><div class="pinRight"><div id="pinFields"></div>
+</div><div class="pinRight"><details id="manualPins" open><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7H8M13 7H21M3 17H13M18 17H21M8 4H13V10H8ZM13 14H18V20H13Z"/></svg>Manual pins</summary><div id="pinFields"></div></details>
 <div id="sensorControls" hidden>
 <label><input id="inletOn" type="checkbox" checked> Sensor 1 · toolhead inlet</label>
 <p id="inletHint"></p>

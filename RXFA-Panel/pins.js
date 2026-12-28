@@ -449,7 +449,10 @@ function showPins(){
   };
   $('action_'+key).oninput=()=>{$('ack').checked=false;previewPins()};
  }
+ $('manualPins').open=true;
+ for(const id of ['runoutSettings','ptfeSettings','cycleSettings'])$(id).open=false;
  $('detectedHardware').hidden=!hardware?.conf;
+ $('detectedHardware').open=!!hardware?.conf;
  if(hardware?.conf)put('hardwareSummary',hardwareInventory(hardware.conf));
 
  finished=false;$('feedPreset').inert=false;
