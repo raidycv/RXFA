@@ -90,7 +90,7 @@ Screenshots from offline demo mode. Click any image to enlarge.
 
 **[Watch the 15-second loading and grip-release demo](https://raidycv.github.io/RXFA/videos/#ui)** · Offline simulation; the camera preview uses a sample image.
 
-[![RXFA overview](Media/RXFA-UI/overview-new.jpg)](Media/RXFA-UI/overview-new.jpg)
+[![RXFA connected in Mainsail with the filament path, controls and live nozzle camera](Media/RXFA-UI/overview-mainsail.webp)](Media/RXFA-UI/overview-mainsail.webp)
 
 | Calibration | Diagnostics |
 |---|---|
