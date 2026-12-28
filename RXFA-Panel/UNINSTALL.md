@@ -1,4 +1,22 @@
-# Uninstall the RXFA panel
+# Uninstall RXFA
+
+[Remove everything for a fresh install](#complete-uninstall) · [Remove the panel only](#remove-the-panel)
+
+## Complete uninstall
+
+For the standard Git installation, finish all prints, exit maintenance and close RXFA. Review custom macros and remove calls to RXFA from print start, end, cancel and resume. Check any additional included files. Save anything you want to keep outside the RXFA folders.
+
+Run this on the printer host over SSH.
+
+```bash
+cd ~ && git -C "$HOME/RXFA" pull --ff-only && python3 -B "$HOME/RXFA/RXFA-Panel/remove_all.py"
+```
+
+Check the preview. Type `REMOVE RXFA` to confirm or press Enter to cancel. This permanently deletes RXFA.cfg and recognized RXFA backups. It removes the RXFA include from printer.cfg, the RXFA update manager section from moonraker.conf, managed dashboard and KlipperScreen integrations and the clean ~/RXFA checkout. Local changes cause the checkout to move to ~/RXFA-local-…/checkout. Either way ~/RXFA is free for a new clone. Unrecognized files are preserved. Custom installation paths require manual review.
+
+Restart Moonraker, Klipper and KlipperScreen if installed, then refresh your dashboard. [Fresh installation](../README.md#fresh-installation).
+
+## Partial removal
 
 If installed, run `python3 ~/RXFA/RXFA-Panel/screen.py remove` and restart KlipperScreen before deleting RXFA.
 
