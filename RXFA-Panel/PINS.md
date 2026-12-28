@@ -2,6 +2,28 @@
 
 The preview contains the original RXFA.cfg template. Open Pin setup in the header or in Settings. Save or undo numeric changes before opening the pin editor.
 
+## Choose your sensors
+
+Open **Settings → Pin setup → Read printer** before entering pins. The feeder entry switch counts toward the total. The panel numbers only the toolhead switches, so **Sensor 1** is at the toolhead inlet and **Sensor 2** is after the gears.
+
+### 1 sensor · Feeder only
+
+For a new installation, open **No toolhead sensor · measured PTFE travel**. Enter the six feeder pins, including the entry switch. Measure from the starting filament tip to just before the extruder gears. Enter a conservative **PTFE travel (mm)** and select **Export staging-only RXFA.cfg**. Use this file in place of the standard example.
+
+Request staging manually. RXFA cannot confirm toolhead arrival with this setup. Automatic insertion, purge and unload are unavailable.
+
+### 2 sensors · Automatic toolhead arrival
+
+Enter the feeder entry pin and enable **Sensor 1 · toolhead inlet**. Select the existing **Toolhead filament switch** or enter its pin name. Leave **Sensor 2** off. The inlet switch tells RXFA when to stop feeding before the gears.
+
+### 3 sensors · Verify the hotend handoff
+
+Complete the two-sensor setup, then enable **Sensor 2 · after extruder gears**. Under **Verification source**, select the existing downstream switch or enter its **Downstream sensor pin** for a new switch. Leave **Advance after gears (mm)** at zero unless you have calibrated the additional travel.
+
+During hot handoff, the third switch verifies arrival at its position near the hotend. It cannot tell whether filament is flowing through the nozzle.
+
+For two or three sensors, review the generated configuration and follow the installation checks below. Test every installed switch with the filament path empty and occupied before starting a load.
+
 ## Reuse a toolhead switch
 
 On a new install, **Pin setup → Read printer** lists active Klipper filament switches under **Toolhead filament switch**. If `material_0` already exists it is preselected. Verify it is the actual toolhead switch. The pin field is read-only when linked.
@@ -17,7 +39,7 @@ If no switch exists, enter the new toolhead pin to create `material_0`. Existing
 3. Select **Set up Klipper** or open **Pin setup → Read printer** **before** typing your pin names. Confirm the printer address. This can run before RXFA is loaded. It reads the config root printer.cfg and RXFA.cfg when present. New setups start with blank pin fields. Choose the exact [board revision and socket](BOARDS.md), confirm the MCU name, then select **Apply motor pins**. Enter the servo and entry switch pins. Choose an existing toolhead switch or enter a new pin.
 4. Verify every field against your board. Use the exact MCU name, for example ^EBB36:PD0 only for a board named EBB36 with the sensor on PD0. The entry pin is also used by loader_print_insert. The toolhead filament sensor is also the feeder endstop. The two bare pin names are synchronized in duplicate_pin_override. An existing independently managed override section requires manual integration.
 5. Keep the printer idle and unpaused. Review the preview and acknowledge the checks. Choose **Install RXFA.cfg + include** and confirm. The installer backs up printer.cfg and any existing RXFA.cfg in the config root with timestamped .bak names. It writes and verifies RXFA.cfg first, then updates printer.cfg if needed. Do not run another edit or start a job during this process.
-6. Keep clear. After verification, Klipper restarts automatically if idle. During a print or pause, restart manually once the job ends. Verify the two switches, release and grip with the linkage disconnected, then check motion direction under supervision. Insertion can cause automatic movement. A restart can move the servo.
+6. Keep clear. After verification, Klipper restarts automatically if idle. During a print or pause, restart manually once the job ends. Verify all installed switches, release and grip with the linkage disconnected, then check motion direction under supervision. Insertion can cause automatic movement. A restart can move the servo.
 
 The active include block in the example becomes
 

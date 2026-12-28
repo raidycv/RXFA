@@ -22,6 +22,18 @@ Slide the filament into the inlet and the sensor triggers the servo. The carriag
 
 I use RXFA on three of my DIY printers. V3 replaces the original compression-spring linkage with the redesigned servo-driven mechanism. If you’ve built my [RX Toolhead](https://makerworld.com/en/models/2816460-rx-toolhead-v5-5-using-bambu-h2s-a1-gear-hotend#profileId-3135684), you’ll recognize the blue and black!
 
+## Choose your sensors
+
+**You can start with just the feeder sensor.** Add a toolhead switch for automatic arrival detection, or a third switch to check that filament has passed the extruder gears.
+
+| Total | Sensor locations | What RXFA can confirm |
+| --- | --- | --- |
+| **1** | Feeder entry | Detects filament at the feeder. On request, RXFA stages it using measured PTFE travel. Arrival at the toolhead is unconfirmed. |
+| **2** | Feeder + toolhead inlet | Automatically detects arrival at the toolhead and stops the feeder before the extruder gears. |
+| **3** | Feeder + toolhead inlet + after the extruder gears | Also confirms that filament reached the sensor near the hotend during handoff. This does not verify flow through the nozzle. |
+
+Open **Settings → Pin setup → Read printer**. Enter your sensor pin names or select existing Klipper switches. For a feeder-only build, enter the measured travel and export the staging configuration. [Follow the setup for your sensor count →](RXFA-Panel/PINS.md#choose-your-sensors)
+
 ## Downloads
 
 **[Download RXFA · full project ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)** · [V3.3 hardware list and CSV](Hardware/README.md) · [RXFA.cfg · example Klipper setup](https://github.com/raidycv/RXFA/raw/refs/heads/main/Klipper/RXFA.cfg)
@@ -30,7 +42,7 @@ I use RXFA on three of my DIY printers. V3 replaces the original compression-spr
 
 **[Install stable v1.0.0 with SSH](#installation)** (recommended) · [Manual ZIP download](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v1.0.0.zip) · [Destination controls](RXFA-Panel/README.md#destination-controls)
 
-The example setup requires a toolhead filament sensor. Without one, export the [measured PTFE staging configuration](RXFA-Panel/README.md) from Pin setup.
+See [sensor setup](RXFA-Panel/PINS.md#choose-your-sensors) before installing. The example RXFA.cfg uses two sensors.
 
 [Download panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v1.0.0.zip) · **[Install RXFA](#installation)** · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Download panel-compatible RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg)
 
@@ -126,14 +138,14 @@ The installer detects supported dashboards in their default locations. If you on
 ### Configure RXFA in the web UI
 
 1. Refresh your printer dashboard. Open **Filament Autoloader** (RX logo / Autoloader in Mainsail).
-2. Open **Set up Klipper** or **Pin setup**, then **Read printer**. Verify your board, MCU, driver socket, sensor pins and servo wiring against the [pin setup guide](RXFA-Panel/PINS.md).
+2. **Feeder sensor only?** Follow the [staging-only instructions](RXFA-Panel/PINS.md#choose-your-sensors) instead of the remaining standard setup steps. For two or three sensors, open **Set up Klipper** or **Pin setup**, then **Read printer**. Verify your board, MCU, driver socket, sensor pins and servo wiring against the [pin setup guide](RXFA-Panel/PINS.md).
 3. Review the generated configuration. Confirm the wiring checkbox and choose **Install RXFA.cfg + include**. Existing matching configurations/includes are preserved. Review any offered migration. Back up and compare custom configurations before making changes.
-4. Let Klipper restart only when idle. If a restart is deferred, do it after the print is completed. Verify the entry and toolhead sensor readings before motion.
+4. Let Klipper restart only when idle. If a restart is deferred, do it after the print is completed. Check every installed sensor with and without filament before running the motor.
 5. Open **Calibration**, check servo endpoints, direction and configured travel, then supervise the first load and unload cycles.
 
 [![RXFA pin setup — offline example](Media/RXFA-UI/pin-setup.png)](RXFA-Panel/PINS.md)
 
-The normal configuration uses a toolhead filament sensor. If you build without one, follow the [measured PTFE staging setup](RXFA-Panel/README.md#getting-started-with-07); the staging-only variant does not support the full destination controls or standard KlipperScreen menu.
+The [feeder-only setup](RXFA-Panel/PINS.md#choose-your-sensors) uses a separate configuration with limited destination controls and no standard KlipperScreen menu.
 
 ### Update RXFA
 

@@ -1,5 +1,7 @@
 # RXFA Control Panel · v1.0.0 stable
 
+**[Choose your 1-, 2- or 3-sensor setup](PINS.md#choose-your-sensors)** — Stage by measured distance, detect toolhead arrival or verify the handoff after the gears. The standard example uses two sensors.
+
 **v1.0.0** enlarges the square nozzle camera preview to a maximum width of 420 px and keeps the full camera frame visible.
 
 The panel persists all print integration preferences, preserves unsaved selections during live updates, allows Apply while safely staged, and places the complete filament timeline beside the optional camera preview.

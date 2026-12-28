@@ -1,5 +1,7 @@
 # Klipper setup
 
+**[Choose your 1-, 2- or 3-sensor setup](../RXFA-Panel/PINS.md#choose-your-sensors)** — Stage by measured distance, detect toolhead arrival or verify the handoff after the gears. The standard example uses two sensors.
+
 Start with the comments at the top of [RXFA.cfg](RXFA.cfg). These values come from one printer. Back up your configuration and check for duplicate pins, sections and macro names.
 
 1. Confirm the prerequisites in the file, including support for manual stepper GCODE_AXIS and STOP_ON_ENDSTOP=try_home. Reserve R for the feeder. Update the MCU names and pins for your boards.
