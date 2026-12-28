@@ -58,7 +58,7 @@ function reset(store=0){printer.stats={...printer.stats,...defaults,stats_store:
  printer.clamped=false;printer.a=2;run('data=readPrinter();routeDraw(data)');assert(els.applyRoute.disabled);
  assert.throws(()=>run("printPrefFile('variable_start_mode: 0\\nvariable_start_mode: 1\\n',{start_mode:3})"),/Check variable/);
  assert.throws(()=>run("printPrefFile('variable_start_mode: 0',{start_mode:5})"),/Invalid/);
- assert.equal(run('migrateStock('+JSON.stringify(fs.readFileSync('v092.cfg','utf8'))+')'),fs.readFileSync('examples/RXFA.cfg','utf8'));
+ assert.equal(run('migrateStock('+JSON.stringify(fs.readFileSync('v092.cfg','utf8'))+')'),fs.readFileSync('examples/RXFA.cfg','utf8').replace('variable_unload_min: 150','variable_unload_min: 170'));
  assert.equal(restarts,0);
  printer.a=0;env.setTimeout=f=>f();
  reset(1);await run('routeRun(5)');assert.equal(restarts,1);assert.match(els.routeResult.textContent,/preferences verified/);
@@ -72,5 +72,9 @@ function reset(store=0){printer.stats={...printer.stats,...defaults,stats_store:
  printer.running=true;run('data=readPrinter();routeDraw(data)');assert(!els.applyLockNote.hidden);assert.match(els.applyLockNote.textContent,/print to finish/);
  assert(run('parkAvailable({park_distance:50,unload_distance:400,max_travel:500})'));
  assert(!run('parkAvailable({park_distance:500,unload_distance:400,max_travel:500})'));
+ let attempts=0;
+ env.fetch=async()=>{if(++attempts===1)throw new TypeError('offline');return {ok:true,json:async()=>({result:'ready'})}};
+ assert.equal(await run("moonRequest('/printer/info',undefined,true)"),'ready');assert.equal(attempts,2);
+ attempts=0;await assert.rejects(run("moonRequest('/printer/restart',{},true)"),/did not confirm/);assert.equal(attempts,1);
  console.log('PASS all four preferences, asynchronous live update, staged and print guards, config backup, restart, save_variables and unsuccessful saves');
 })().catch(e=>{console.error(e);process.exitCode=1})

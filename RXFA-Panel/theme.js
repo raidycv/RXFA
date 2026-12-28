@@ -35,7 +35,7 @@
  if(!pick||!document.documentElement?.setAttribute)return;
  const key='rxfa.driveStyle';
  function show(style){
-  pick.value=style==='original'?'original':'twin';
+  pick.value=style==='twin'?'twin':'original';
   document.documentElement.setAttribute('data-drive',pick.value);
  }
  let saved;

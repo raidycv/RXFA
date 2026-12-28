@@ -76,7 +76,7 @@ run(html.split('<script>')[1].split('</script>')[0]);
  assert.equal(run('configWrites.length'),2);assert.equal(run('cutterField(configOnDisk)'),'MY_CUT');assert(!els.cutEditor.open);
 
  env.oldHome=fs.readFileSync('v09home.cfg','utf8');
- assert.equal(run("migrateStock(oldHome)"),run("templateRX"));
+ assert.equal(run("migrateStock(oldHome)"),run("templateRX").replace('variable_unload_min: 150','variable_unload_min: 170'));
  run("Object.assign(data,{entry:true,tool:true,hot:false,temp:25,target:0});data.stats.rxfa_cut_unload=2;data.permitted=false;var dispatched=[];request=async(_,q)=>dispatched.push(q.script);openHeat()");
  assert(els.homeCutUnload.hidden);
  run("data.stats.cut_hook='MY_CUT';render()");

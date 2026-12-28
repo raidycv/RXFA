@@ -59,7 +59,7 @@ def load_command(macros, state):
     return None
 
 
-def cold_actions(status, macros, cut=False):
+def cold_actions(status, macros):
     m = status.get(STATE, {})
     entry = status.get(ENTRY, {})
     tool = status.get("filament_switch_sensor " + str(m.get("tool_sensor", "material_0")), {})
@@ -75,12 +75,6 @@ def cold_actions(status, macros, cut=False):
     if m.get("rxfa_cold_unload") == 1 and ("_RXFA_START_RETRACT" in macros or m.get("rxfa_screen_stage") == 1):
         if not present or (a == 6 and not m.get("gripped_tip") and (m.get("prepare_only") or m.get("hot_load") == 0)):
             actions["unload"] = "_RXFA_START_RETRACT"
-        elif a == 0 and not m.get("gripped_tip") and m.get("rxfa_precut") == 1 and COMMANDS["unload"] in macros:
-            if m.get("hot_load") != 0 and m.get("rxfa_screen_stage") != 1:
-                return actions, "Pre-cut unload requires Hot load off in RXFA settings"
-            if not cut:
-                return actions, "Use Unload cut only when filament is cut and free of gears"
-            actions["unload"] = "RXFA_UNLOAD_FILAMENT PRECUT=1" + (" FEEDER_ONLY=1" if m.get("rxfa_screen_stage") == 1 else "")
     return actions, "Feeder only · stops at inlet · no nozzle movement" if actions else "Check RXFA.cfg and filament position"
 
 
@@ -94,9 +88,6 @@ def extra_action(status, macros, key):
                 and extra_action(status, macros, "cut")):
             return "RXFA_HOME_CUT_UNLOAD"
         return None
-    if key == "precut":
-        cmd = cold_actions(status, macros, True)[0].get("unload", "")
-        return cmd if "PRECUT=1" in cmd else None
     tool = status.get("filament_switch_sensor " + str(m.get("tool_sensor", "material_0")), {})
     if (key == "cut" and heat_allowed(status) and m.get("active") == 0 and not m.get("rxfa_inlet_off")
             and m.get("cut_hook") and "RXFA_CUT" in macros and str(m["cut_hook"]).upper() in macros
@@ -104,7 +95,7 @@ def extra_action(status, macros, key):
         return "RXFA_CUT"
 
 
-def policy(status, macros, cold=False, cut=False):
+def policy(status, macros, cold=False):
     allowed = dict.fromkeys(COMMANDS, False)
     m = status.get(STATE, {})
     missing = [name for name in ("_AUTOLOADER", "RXFA_UNLOAD_FILAMENT", "AUTOLOADER_ABORT") if name not in macros]
@@ -128,7 +119,7 @@ def policy(status, macros, cold=False, cut=False):
     a = m["active"]
     allowed["abort"] = COMMANDS["abort"] in macros and bool(a or m.get("heat_goal")) and not m.get("service")
     if cold:
-        actions, info = cold_actions(status, macros, cut)
+        actions, info = cold_actions(status, macros)
         for key in actions:
             allowed[key] = True
         return allowed, info
@@ -205,10 +196,9 @@ class Panel(ScreenPanel):
         self.cold = Gtk.CheckButton(label="Feeder only · no heat")
         self.cold.set_active(True)
         grid.attach(self.cold, 0, 3, 8, 1)
-        for key, label, left, width in (("cut", "Cut", 8, 4), ("precut", "Unload cut & free", 12, 8)):
-            button = Gtk.Button(label=label)
-            self.add_button(button, key, "", "#70462a")
-            grid.attach(button, left, 3, width, 1)
+        button = Gtk.Button(label="Cut")
+        self.add_button(button, "cut", "", "#70462a")
+        grid.attach(button, 8, 3, 12, 1)
         self.homecut = Gtk.Button(label="G28 XY ✂️⏬")
         self.homecut.set_no_show_all(True)
         self.homecut.set_tooltip_text("Home XY, cut, reverse both drives and unload. Preheat if required.")
@@ -333,7 +323,7 @@ class Panel(ScreenPanel):
         self.cold.set_sensitive(not self.sending)
         allowed, note = policy(status, self.macros(), cold)
         self.homecut.set_visible(bool(status.get(STATE, {}).get("cut_hook")))
-        for key in ("cut", "precut", "homecut"):
+        for key in ("cut", "homecut"):
             allowed[key] = bool(extra_action(status, self.macros(), key))
         if cold and not status.get(STATE, {}).get("destinations"):
             note = "Update RXFA.cfg for feeder-only controls"

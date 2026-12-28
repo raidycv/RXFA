@@ -28,7 +28,7 @@ function boot(){
  assert.equal(root.style,pick.value);
  return pick;
 }
-let p=boot();assert.equal(p.value,'twin');
+let p=boot();assert.equal(p.value,'original');
 p.value='original';p.onchange();p=boot();assert.equal(p.value,'original');
 p.value='twin';p.onchange();assert.equal(boot().value,'twin');
 console.log('PASS centerline, grip travel, frame clearance and saved drive style');

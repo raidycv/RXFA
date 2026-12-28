@@ -171,21 +171,28 @@ function drawMotion(d){
  arrow.setAttribute('transform',sign<0?'rotate(180 440 173)':'rotate(0)');
  const retract=phase===2||shared;
  const parkX=555-245*Math.min(1,(d?.stats?.park_distance||0)/(d?.limit||620));
- let tip=d?.tip??(d?.tool?630:d?.stats?.parked?parkX:d?.entry?180:24);
+ let tip=d?.tip??(d?.tool?613:d?.stats?.parked?parkX:d?.entry?180:24);
  let speed=live?185:320;
- if(shared){tip=578;speed=65}
+ const length=d?.limit||620;
+ const forwardSpeed=390*(d?.speed||80)/length;
+ // Shared reverse is still at the gear nip. Only animate withdrawal after release.
+ if(shared||head&&phase===2){tip=613;speed=320}
  else if(live&&retract){
-  const mm=d?.stats?.unload_distance||d?.limit||540;
-  speed=Math.max(25,Math.min(220,450*(d?.stats?.cold_retract&&(d.tool||d.stats.rxfa_retract_limit!==2)?Math.min(20,d.stats.unload_speed||20):d?.stats?.unload_speed||80)/mm));
-  tip=d?.tool?Math.min(strandX??630,578):d?.entry?(d?.stats?.park_only?parkX:120):24
+  const rate=d.stats?.unload_speed||80;
+  const slow=d.stats?.cold_retract&&(d.tool||d.stats.rxfa_retract_limit!==2);
+  speed=493*(slow?Math.min(20,rate):rate)/length;
+  tip=d.stats?.park_only?parkX:d.entry?120:24
  }else if(live&&turning&&d?.entry&&!d.tool){
-  tip=sign>0?570:125;speed=450*(d.speed||80)/(d.limit||620)
+  tip=sign>0?570:125;speed=forwardSpeed
  }
  if(retryLeg){
   const span=Math.max(35,Math.min(140,450*(d.stats?.retry_retract||10)/(d.limit||620)));
   tip=retryLeg<0?570-span:570;
   speed=Math.max(20,Math.abs((strandX??570)-tip)/Math.max(.1,(retryVisual.end-Date.now())/1000));
- }else if(phase===4&&!d.tool)tip=570;
+ }else if(phase===4&&!d.tool){tip=570;speed=forwardSpeed}
+ if(shared||head&&!printing){
+  tip=613;strandX=613
+ }
  if(d||shared||!lastReading&&!pending)moveStrand(tip,speed,movingLine,!d&&!shared);
  else if(strandX!==null)moveStrand(strandX,speed,false,false);
  $('flow').setAttribute('class',movingLine?'moving'+(sign<0?' reverse':''):'');

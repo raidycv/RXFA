@@ -298,6 +298,7 @@ header .rx-brand img{width:72px;height:auto}
 
 .pathTitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .path>.row{flex-wrap:wrap}
+#measure:disabled{opacity:.45;cursor:not-allowed}
 #driveStyle{cursor:pointer;font-weight:600}
 .originalFrame,html[data-drive=original] .twinFrame{display:none}
 html[data-drive=original] .originalFrame{display:inline}
@@ -305,7 +306,8 @@ html[data-drive=original] .originalFrame{display:inline}
 .railLamp{fill:#778391}
 #roller.closed .railIndicator{stroke:#4cde87}
 #roller.confirmed .railLamp{fill:#60fa94;filter:drop-shadow(0 0 3px #38ed7f)}
-@media(max-width:600px){.pathTitle{gap:7px}.pathTitle h3{font-size:14px}#driveStyle{padding:6px}}
+@media(max-width:600px){.pathTitle{gap:7px}.pathTitle h3{font-size:14px}#measure:disabled{opacity:.45;cursor:not-allowed}
+#driveStyle{padding:6px}}
 
 /* Only the form scrolls. Header controls remain outside the scroll area. */
 #wiring[open],#motorDialog[open]{display:flex;flex-direction:column;overflow:hidden;scrollbar-gutter:auto}

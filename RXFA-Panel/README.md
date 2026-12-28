@@ -135,7 +135,11 @@ Compare the result with your original before installing. Keep a backup outside K
 
 Do not start a print from another interface while servicing. The firmware suspends automatic insertion during maintenance and exits after 90 seconds without a service command. Exit explicitly before loading or printing. Insertion can trigger loading again after timeout. A direction test with both switches clear is for an empty path only. With the inlet occupied, the nozzle must permit extrusion. Jogging is blocked when the toolhead switch is occupied. Use the normal unload procedure then.
 
-Stop jog prevents subsequent commands. Each command is at most 5 mm. For immediate shutdown use your printer emergency stop. Verify servo movement visually if there is no grip switch. The wizard uses your physical distance measurement. Live changes must be saved and Klipper restarted before the test cycle. The calibration test may purge hot filament.
+Stop jog prevents subsequent commands. Each command is at most 5 mm. For immediate shutdown use your printer emergency stop. Verify servo movement visually if there is no grip switch. In Step 5, leave the Sensor 2 limit at zero to measure to Sensor 1 with a cold nozzle. Check the inlet switch first. The feeder stops at the inlet or the search limit. Sensor 2 measurement also turns the extruder and requires preheating. Only a successful search fills the measured travel field. Use in Feed settings adds the tip offset once.
+
+After updating the panel, use Pin setup → Read printer to upgrade older stock macros for cold measurement. Review the proposed changes before saving and restarting. Existing unload targets are preserved. New setups default to 150 °C and heated moves still require Klipper extrusion permission. Use cold feeder-only retraction only when the cut filament is free of the extruder gears. Park distance is independent of the staging-only PTFE export.
+
+Live changes must be saved and Klipper restarted before the test cycle. The calibration test may purge hot filament.
 
 ### Overview: camera, filament color and quick actions
 
@@ -233,4 +237,4 @@ check cancels purge. Existing configurations must be upgraded through Macros & p
 
 ### KlipperScreen feeder-only mode
 
-**Feeder only · no heat** starts enabled. Load stages at the inlet sensor before the gears. Unload retracts staged filament until the feeder entry clears or the travel limit is reached. For previously cut filament still detected at the inlet, tap **Unload cut & free** only after checking the upstream filament is free of the gears. This immediately starts feeder retraction. **Cut** separately runs the configured cutter macro, which may move the printer or heat the nozzle. No automatic cut is assumed. Both commands require an idle printer. Turn off feeder-only mode for normal hot operation. Update RXFA.cfg and restart KlipperScreen after updating.
+**Feeder only · no heat** starts enabled. Load stages at the inlet sensor before the gears. Unload retracts staged filament until the feeder entry clears or the travel limit is reached. **Cut** separately runs the configured cutter macro, which may move the printer or heat the nozzle. No automatic cut is assumed. These controls require an idle printer. Turn off feeder-only mode for normal hot operation. Update RXFA.cfg and restart KlipperScreen after updating.

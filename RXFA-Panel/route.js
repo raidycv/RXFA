@@ -248,8 +248,15 @@ async function routeRun(i){
    if(document.hidden||!routePrefsIdle(fresh)||fresh.stats.stats_store!==d.stats.stats_store||('start_mode' in prefs)!==(fresh.stats.rxfa_profiles===1)||prefs.start_mode===3&&(fresh.stats.rxfa_preload!==2||!hasSecond(fresh))||prefs.after_job===1&&!parkAvailable(fresh.stats))throw Error('State changed before saving preferences.');
    const commands=['RXFA_OPTIONS COOL='+prefs.cool_seconds+' END='+prefs.after_job];
    if('start_mode' in prefs)commands.push('RXFA_PRINT_OPTIONS START='+prefs.start_mode+' CANCEL='+prefs.cancel_release);
-   await request('/printer/gcode/script',{script:commands.join('\n')});
+   let uncertain=false;
+   try{await request('/printer/gcode/script',{script:commands.join('\n')})}
+   catch(e){
+    if(!e.message.startsWith('Moonraker did not confirm'))throw e;
+    uncertain=true;
+    put('routeResult','Checking whether the printer received the preferences…')
+   }
    const applied=await read();
+   if(uncertain&&!routePrefsMatch(applied,prefs))throw Error('Connection interrupted. Preferences not verified. No restart sent.');
    if(!routePrefsMatch(applied,prefs))throw Error('Preference changes unconfirmed. Please retry while idle.');
    if(applied.stats.stats_store){
     const saved=await request('/printer/objects/query?save_variables');

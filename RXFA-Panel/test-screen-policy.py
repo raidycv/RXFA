@@ -89,26 +89,26 @@ tool=state['filament_switch_sensor material_0']={'enabled':True,'filament_detect
 assert cold(state,cm)[0]=={'load':'RXFA_LOAD_FILAMENT PREPARE=1','unload':'_RXFA_START_RETRACT'}
 tool['filament_detected']=True
 m=state[env['STATE']]
-assert not cold(state,cm,True)[0]
+assert not cold(state,cm)[0]
 m.update(active=6,prepare_only=1)
 assert cold(state,cm)[0]=={'unload':'_RXFA_START_RETRACT'}
 m.update(active=0,hot_load=0)
 assert not cold(state,cm)[0]
-assert cold(state,cm,True)[0]=={'unload':'RXFA_UNLOAD_FILAMENT PRECUT=1'}
+assert 'PRECUT=1' not in open('rxfa_ks_panel.py').read()
 for key in ['service','heat_goal','rxfa_inlet_off','gripped_tip']:
     m[key]=1
-    assert not cold(state,cm,True)[0]
+    assert not cold(state,cm)[0]
     del m[key]
 for job in ['printing','paused']:
     state['print_stats']['state']=job
-    assert not policy(state,cm,True,True)[0]['unload']
+    assert not policy(state,cm,True)[0]['unload']
 print('PASS cold staging, feeder-only retract, pre-cut, sensor and job gates')
 state['print_stats']['state']='complete'
 m.update(rxfa_screen_stage=1,hot_load=1,cut_hook='MY_CUT',prepare_only=0)
 cm.update({'RXFA_CUT','MY_CUT'})
 extra=env['extra_action']
 assert extra(state,cm,'cut')=='RXFA_CUT'
-assert extra(state,cm,'precut')=='RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1'
+assert not extra(state,cm,'precut')
 assert not extra(state,cm-{'MY_CUT'},'cut')
 assert not cold(state,cm)[0]
 tool['filament_detected']=False
@@ -118,7 +118,7 @@ tool['filament_detected']=True
 for job in ('printing','paused'):
     state['print_stats']['state']=job
     assert not extra(state,cm,'cut') and not extra(state,cm,'precut')
-print('PASS touchscreen cut and one-tap cold unload with Hot load on')
+print('PASS touchscreen cut and disabled pre-cut shortcut with Hot load on')
 state['print_stats']['state']='standby'
 state[env['STATE']]['rxfa_cut_unload']=2
 state['extruder']['can_extrude']=True

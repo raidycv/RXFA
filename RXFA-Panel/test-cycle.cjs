@@ -36,7 +36,7 @@ console.log('PASS five destinations, cold handoff permission, print lock and 0.8
 assert.equal(run('migrateStock(previousSensor82)'),run('templateRX'));
 env.clearTimeout=()=>{};
 run("data={...data,a:2,tool:false,grip:true,clamped:true};reverseEvent('AUTOLOADER Shared unload START: both motors')");
-assert.equal(els.hotUpper.class,'spin');assert.equal(els.hotLower.class,'spin reverse');
+assert.equal(run('strandGoal'),613);assert.equal(els.hotUpper.class,'spin');assert.equal(els.hotLower.class,'spin reverse');
 run("reverseEvent('Shared unload FINISHED: coordinated move completed.')");
 assert.equal(els.hotUpper.class,'');assert(els.drive.class.includes('spin'));
 let disk='variable_cool_seconds: 120 # delay\r\n',writes=[];

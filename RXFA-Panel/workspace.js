@@ -17,7 +17,7 @@ function unpackValues(txt){
  }
  const x=JSON.parse(txt);
  if(x?.values&&typeof x.values==='object'&&!Object.hasOwn(x.values,'park_distance'))x.values.park_distance=0;
- if(x?.values&&typeof x.values==='object'&&!Object.hasOwn(x.values,'unload_min'))x.values.unload_min=170;
+ if(x?.values&&typeof x.values==='object'&&!Object.hasOwn(x.values,'unload_min'))x.values.unload_min=150;
  if(x?.format!=='rxfa-values'||x.version!==1||Object.keys(x.values||{}).sort().join('|')!==Object.keys(defaults).sort().join('|'))throw Error('Use an RXFA values backup, format 1.');
  const err=check(x.values,cap);if(err)throw Error(err);
  return x.values
@@ -129,7 +129,7 @@ const lessons=[
  ['Check both sensors','With maintenance active, operate each switch separately using a short scrap of filament. Confirm both Detected and Clear for each switch, then remove the scrap. In demo, use the toggle buttons.'],
  ['Test the servo','Disconnect the linkage for the first test. Engage, then release the servo. Check for binding and verify the open and closed positions before reconnecting.'],
  ['Check direction','Keep both sensors clear. Engage the servo, feed 1 mm at low speed and check that the gears turn toward the toolhead. Release and exit maintenance. If reversed, correct direction in Pin setup before continuing.'],
- ['Set search distance','Enter an estimated search limit independent of Feed settings, or type measured travel below. The search ends at Sensor 1. Sensor 2 is a separate measurement.'],
+ ['Set search distance','Enter an estimated search limit independent of Feed settings, then select Measure travel. The search ends at Sensor 1. Sensor 2 is a separate measurement.'],
  ['Test a full cycle','Exit maintenance and reconnect the linkage. Load stops at Sensor 1. Unload to repeat, or choose Finish load and confirm the material temperature for handoff and purge. Insertion can trigger automatic loading.'],
  ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Klipper restarts automatically if idle.']
 ];
@@ -232,7 +232,7 @@ function wizard(){
   $('applyDistance').disabled=!!armed||pending||suggestion===null;
   put('distanceSuggestion',suggestion!==null?
    'Suggested search distance: '+$('measure').value+' mm travel + '+$('traceOffset').value+' mm tip = '+suggestion+' mm. '+(armed?'Release & exit maintenance first.':'Review and save in Feed settings.'):
-   $('measure').value?'Check travel and tip offset. Total must be 1–5000 mm.':'Enter measured travel or run Measure travel. Do not include the tip offset twice.')
+   $('measure').value?'Check travel and tip offset. Total must be 1–5000 mm.':'Measured travel will appear when Sensor 1 detects filament.')
  }
  const sensorPass=['intrue','infalse','outtrue','outfalse'].every(x=>seen.has(x));
  const hints=[live?'Host · '+location.host:'Simulation only · No printer commands',sensorPass?'Both switches changed state. Clear both to continue.':'Entry and toolhead must each change state.',seen.has('GRIP')?'Confirm release before continuing.':'Engage with the path empty.',seen.has('direction')?'Check direction, then release & exit.':'Use a 1 mm forward jog at 5 mm/s or less.','Running search distance · '+(d?.limit??'—')+' mm',step===5?drawTrial(d):'','Running distance · '+(d?.limit??'—')+' mm'];
@@ -343,14 +343,19 @@ function physicalSecond(d){
 function traceBlock(d,arrived=false){
  if(!live||d?.stats?.trace_api!==2)return 'Requires a connected printer with the updated RXFA.cfg.';
  if(!d.ready||!d.enabled||d.running||d.paused||d.sd||d.a!==0||!['standby','complete','cancelled'].includes(d.print)||d.stats.ptfe_mm)return 'Requires idle printer and enabled entry and inlet switches.';
- if(!d.hot||!(d.target>=170))return 'Preheat to your material temperature and wait for extrusion permission.';
+ if(!d.hot||!(d.target>=170)){
+  if(physicalSecond(d)&&Number($('traceSecond').value)>0)return 'Preheat for Sensor 2 or set its limit to 0 for Sensor 1 only.';
+  if(d.stats.cold_trace!==1)return 'Update RXFA.cfg in Pin setup for cold Sensor 1 measurement, or preheat.';
+ }
  if(!d.service||!d.entry||!d.clamped||d.grip===false)return 'Enter maintenance, insert filament and engage the servo.';
  if(physicalSecond(d)&&d.arrival!==arrived)return 'Sensor 2 must be enabled and clear.';
  return ''
 }
+$('traceSecond').oninput=()=>traceControls(data);
 function traceControls(d){
  $('traceExtra').hidden=!physicalSecond(d);
- for(const id of ['traceLimit','traceOffset','traceSecond','measure'])$(id).disabled=moving;
+ for(const id of ['traceLimit','traceOffset','traceSecond'])$(id).disabled=moving;
+ $('measure').disabled=moving||!$('measure').value;
  const reason=traceBlock(d)||(d.tool?'Sensor 1 must start clear.':'');
  $('traceStart').disabled=pending||!!reason;
  put('traceHint',reason||'Feeder: 20 mm/s in 5 mm steps. Sensor 2: 2 mm/s in 1 mm steps. Only physical switches support Sensor 2 measurement.')

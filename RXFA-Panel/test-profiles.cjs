@@ -24,7 +24,7 @@ assert.throws(()=>run("cleanProfiles([presetProfile('PLA')])"));
  assert(start.includes("s.arrival_check|default('')"));
  assert(start.includes('RXFA_PRINT_START AFTER_HEAT=1 after M109'));
  assert(start.includes('_RXFA_PRINT_READY'));
- assert.equal(run('migrateStock('+JSON.stringify(fs.readFileSync('v091.cfg','utf8'))+')'),cfg);
+ assert.equal(run('migrateStock('+JSON.stringify(fs.readFileSync('v091.cfg','utf8'))+')'),cfg.replace('variable_unload_min: 150','variable_unload_min: 170'));
  els.routeStart.value='3';run('showHookHelp()');
  assert.equal(els.hookStart.value,'RXFA_PRINT_START AFTER_HEAT=1');
  els.routeStart.value='0';run('showHookHelp()');

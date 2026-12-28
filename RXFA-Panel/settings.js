@@ -85,7 +85,7 @@ function parseConfig(text,changes={}){
  }
  if(!Object.hasOwn(fields,'unload_min')){
   if(Object.hasOwn(changes,'unload_min'))throw Error('Upgrade RXFA.cfg in Macros & pins before changing the unload minimum.');
-  fields.unload_min=170
+  fields.unload_min=150
  }
  for(const k of [...Object.keys(defaults),'maximum_servo_angle','initial_angle'])if(!Object.hasOwn(fields,k))throw Error('Missing or unsupported '+k+'. Use the published RXFA.cfg layout.');
  const v=Object.fromEntries(specs.map(([k])=>[k,fields[k]]));
@@ -158,20 +158,31 @@ function initSet(mode,text=''){
 const configName='RXFA.cfg';
 const backupDir='RXFA/backups';
 const backupPath=name=>backupDir+'/'+name;
-async function fileRequest(url,form){
- const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+async function fileRequest(url,form,retry=!form){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
  try{
  const res=await fetch(url,{method:form?'POST':'GET',body:form,credentials:'same-origin',cache:'no-store',redirect:'error',signal:ctl.signal});
  if(!res.ok)throw Error('Moonraker HTTP '+res.status+'. Check config access and the RXFA.cfg filename.');
  if(form){const j=await res.json();const item=(j.result||j).item;if(j.error||item?.root!=='config'||item.path!==((form.get('path')?form.get('path')+'/':'')+form.get('file').name))throw Error('Upload not confirmed.');return}
  return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await res.arrayBuffer())
+ }catch(e){
+  if(ctl.signal.aborted||e.name==='AbortError'||e.name==='TypeError'){
+   if(retry&&!form&&!document.hidden)return fileRequest(url,form,false);
+   throw Error(form?'Upload not confirmed.':'Could not read the configuration. Check the Moonraker connection.')
+  }
+  throw e
  }finally{clearTimeout(timer)}
 }
 const getFile=name=>fileRequest('/server/files/config/'+name.split('/').map(encodeURIComponent).join('/'));
 async function writeVerified(name,text){
  const pieces=name.split('/'),filename=pieces.pop();
  const form=new FormData();form.append('root','config');if(pieces.length)form.append('path',pieces.join('/'));form.append('file',new Blob([text],{type:'application/octet-stream'}),filename);
- await fileRequest('/server/files/upload',form);
+ try{await fileRequest('/server/files/upload',form)}
+ catch(e){
+  // Never repeat a write when only its response may have been lost.
+  if(e.message!=='Upload not confirmed.'||await getFile(name)!==text)throw e;
+  return
+ }
  if(await getFile(name)!==text)throw Error('Read-back mismatch for '+name+'.')
 }
 async function persist(text,next,backup,idleOnly=false,preferenceGate=null){
@@ -224,13 +235,18 @@ $('saveSet').onclick=async()=>{
  useDemo();render();log('Demo settings saved');$('settings').close()
  }catch{put('warning','Browser storage is unavailable. Demo settings were not saved.')}return
  }
- let next;
- try{next=parseConfig(sourceText,edits).text}catch(e){put('warning',e.message);return}
+ let next,upgrade=false;
+ try{
+  const base=Object.hasOwn(edits,'park_distance')&&!/^variable_park_distance:/m.test(sourceText)?migrateStock(sourceText):sourceText;
+  upgrade=base!==sourceText;
+  if(upgrade&&editing==='printer'&&!idle(data))throw Error('Wait until idle to upgrade the parking macros.');
+  next=parseConfig(base,edits).text
+ }catch(e){put('warning',e.message);return}
  if(editing==='file'&&!live){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([next],{type:'text/plain'}));a.download='RXFA.cfg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);put('warning','Download requested. Keep your original file as a backup.');return
  }
  if(!live||editing!=='printer'||!savable(data)||pending)return;
- if(!await confirmAction('Save RXFA.cfg?',location.host+'\n'+describe()+'\n\nA backup will be saved first. Klipper will restart if idle. During a job, save only.','Save config'))return;
+ if(!await confirmAction('Save RXFA.cfg?',location.host+'\n'+(upgrade?'Upgrade matching stock RXFA macros for adjustable parking.\n':'')+describe()+'\n\nA backup will be saved first. Klipper will restart if idle. During a job, save only.','Save config'))return;
  if(!live||!savable(data)||pending){put('warning','Printer state changed. Wait until idle and retry.');return}
  const restartAllowed=idle(data);
  const revision=Date.now(),backup=backupPath('RXFA-'+revision+'.bak');
@@ -238,7 +254,11 @@ $('saveSet').onclick=async()=>{
  busy=true;drawSet();
  try{
  next=stampPinSetup({out:next,rx:sourceText},revision).out;
- const safe=await persist(sourceText,next,backup);
+ if(upgrade){
+  const conf=await beforeInstall();
+  pinGuard(conf,rxPins(next).pins,true,linkedSwitch(next),next,sourceText)
+ }
+ const safe=await persist(sourceText,next,backup,upgrade);
  verified=true;
  const summary='Verified RXFA.cfg. Backup: '+backup+'. ';
  put('saveSet','Checking restart…');
