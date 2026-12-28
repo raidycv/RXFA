@@ -114,6 +114,7 @@ def run():
     ap.add_argument('--ui',choices=['auto','mainsail','fluidd','voyager-ui'],default='auto')
     ap.add_argument('--root',type=Path)
     ap.add_argument('--config',type=Path,default=Path.home()/'printer_data/config')
+    ap.add_argument('--moonraker-config',type=Path,help='Moonraker configuration file (default: <config>/moonraker.conf)')
     ap.add_argument('--no-auto-repair',action='store_true',help='Do not enable the optional Voyager user timer.')
     args=ap.parse_args()
     require(not args.root or args.ui!='auto','Specify --ui when using --root.')
@@ -197,6 +198,24 @@ def run():
                 print('Voyager installed. Automatic repair unavailable; rerun setup.py install --ui voyager-ui after future updates.')
         except (OSError,subprocess.TimeoutExpired):
             print('Voyager installed. Automatic repair unavailable; rerun setup.py install --ui voyager-ui after future updates.')
+    if args.action=='install':
+        moonraker_conf=args.moonraker_config or (args.config/'moonraker.conf')
+        if moonraker_conf.is_file():
+            try:
+                result=subprocess.run([sys.executable,str(BASE/'moonraker.py'),'--config',str(moonraker_conf)],
+                                      check=False,timeout=30)
+                if result.returncode:
+                    print('WARNING: RXFA panel installed, but Moonraker Update Manager registration needs attention.')
+                    print('Run: python3',BASE/'moonraker.py','--config',moonraker_conf)
+                else:
+                    print('Moonraker Update Manager: RXFA registered (or already present).')
+                    print('Restart Moonraker while idle to load the new Update Manager entry.')
+            except (OSError,subprocess.TimeoutExpired) as exc:
+                print('WARNING: RXFA panel installed, but Moonraker registration could not run:',exc)
+                print('Run: python3',BASE/'moonraker.py','--config',moonraker_conf)
+        else:
+            print('Moonraker config not found; skipped automatic Update Manager registration:',moonraker_conf)
+            print('If Moonraker uses another path, rerun setup.py install with --moonraker-config /path/to/moonraker.conf')
     print('No firmware files changed by this command.')
 
 if __name__=='__main__':
