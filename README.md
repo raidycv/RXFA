@@ -1,4 +1,4 @@
-# RXFA V3.3 · RX Filament Autoloader
+# RXFA V3.4 · RX Filament Autoloader
 
 **[▶ Original RXFA on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Previous MakerWorld print profile](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
@@ -56,16 +56,16 @@ See [sensor setup](RXFA-Panel/PINS.md#choose-your-sensors) before installing. Th
 
 Open `web/index.html` from the extracted panel ZIP to try calibration and diagnostics in demo mode. Live maintenance and counters require the included API 5 configuration. Review your wiring and servo limits before installation. Use only one RXFA configuration. Hardware testing is pending.
 
-## RXFA V3.3 · hardware update
+## RXFA V3.4 · hardware update
 
-I adjusted the hole sizes for better print tolerances and made small changes to most printed parts. The optional top cover now has a moving indicator so you can see whether the grip is engaged or released.
+V3.4 updates the enclosure (P01), optional top lid (P09) and grip indicator (P10) for both left and right mounts. P02–P08 and the hardware list are unchanged from V3.3.
 
-**Choose one mount and print the complete V3.3 set.** Use P01–P08 for the mechanism and enclosure. Include P09 and P10 for the optional lid and grip indicator. The V3.3 slicer profile is pending.
+**Choose one mount and print the complete V3.4 set.** Use P01–P08 for the mechanism and enclosure. Include P09 and P10 for the optional lid and grip indicator.
 
-| V3.3 downloads | Contents |
+| V3.4 downloads | Contents |
 |---|---|
-| [Named STEP](CAD/V3.3/RXFA-V3.3-Named-Assembly.step) · [CAD ZIP](CAD/RXFA-V3.3-CAD.zip) | Left and right assemblies with printed parts, hardware groups and reference filament |
-| [All STLs](STL/V3.3/RXFA-V3.3-STL.zip) · [Left mount](STL/V3.3/Left-Mount/) · [Right mount](STL/V3.3/Right-Mount/) | 10 separate STLs per side, exported from the V3.3 STEP |
+| [Named STEP](CAD/V3.4/RXFA-V3.4-Named-Assembly.step) · [CAD ZIP](CAD/RXFA-V3.4-CAD.zip) | Left and right assemblies with printed parts, hardware groups and reference filament |
+| [All STLs](STL/V3.4/RXFA-V3.4-STL.zip) · [Left mount](STL/V3.4/Left-Mount/) · [Right mount](STL/V3.4/Right-Mount/) | 10 separate STLs per side, exported from the V3.4 STEP |
 | [Hardware list](Hardware/README.md) · [CSV](Hardware/RXFA-V3.3.csv) · [Interactive checklist](https://raidycv.github.io/RXFA/) | Two Ø6 × 3 mm magnets per unit |
 | [Assembly reference](Assembly/V3.2/README.md) | The V3.2 illustrations show the earlier lid and omit P10. See the V3.3 cover above for the indicator. |
 

@@ -1,8 +1,8 @@
 # RXFA CAD
 
-## V3.3 hardware
+## V3.4 hardware
 
-[Named STEP](V3.3/RXFA-V3.3-Named-Assembly.step) · [CAD ZIP](RXFA-V3.3-CAD.zip) · [Print files](../STL/V3.3/)
+[Named STEP](V3.4/RXFA-V3.4-Named-Assembly.step) · [CAD ZIP](RXFA-V3.4-CAD.zip) · [Print files](../STL/V3.4/)
 
 Each mount has 10 printed parts, 44 hardware bodies and a reference filament. Hardware is grouped by function, including fasteners, magnets, rods and bearings, the drive and servo, and the filament path and sensor. P09 is the optional top cover and P10 is its moving grip indicator.
 
