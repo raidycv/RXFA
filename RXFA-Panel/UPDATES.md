@@ -38,6 +38,27 @@ Make sure the main `[update_manager]` section is enabled. Restart Moonraker whil
 
 The panel files link to the checkout. Refresh the browser after updating. If a dashboard update removes the links, run `python3 ~/RXFA/RXFA-Panel/setup.py install` again. A Git update does not replace your installed printer configuration.
 
+## Reduce an existing full clone
+
+The lightweight install command applies to new installations. Running sparse-checkout inside an existing full clone does **not** remove the large Git objects already downloaded, so it will not reclaim the original 142 MB. To replace a clean full clone with a partial clone, first check for local changes:
+
+```bash
+git -C ~/RXFA status --short
+```
+
+If the output is empty and you do not need local-only files, move the old checkout aside and clone the printer-only folders again:
+
+```bash
+cd ~ &&
+mv RXFA RXFA-full-backup &&
+git clone --filter=blob:none --sparse https://github.com/raidycv/RXFA.git &&
+cd RXFA &&
+git sparse-checkout set RXFA-Panel Klipper &&
+python3 RXFA-Panel/setup.py install
+```
+
+The checkout path remains `~/RXFA`, so the Moonraker Update Manager path and RXFA integration paths remain unchanged. Verify the dashboard, KlipperScreen (if installed), and Moonraker Update Manager before deleting `~/RXFA-full-backup`. Keep it until everything works; it contains the old full repository and local files. Do not run this migration during a print.
+
 ## Upgrade an existing checkout
 
 ```bash
