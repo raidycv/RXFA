@@ -346,13 +346,13 @@ function arrivalOptions(){
 }
 async function requestRestartAfterSave(allowed){
  const deferred={state:'deferred',message:'Saved only. Restart Klipper manually after the job when idle.'};
- if(!allowed||document.hidden)return deferred;
- try{await beforeInstall()}catch{return deferred}
+ if(!allowed)return deferred;
+ try{await beforeInstall()}catch(e){return {state:'deferred',message:'Saved only. '+e.message+' Restart Klipper when idle.'}}
  if(document.hidden)return deferred;
  try{
   await request('/printer/restart',{});
   return {state:'requested',message:'Klipper restart requested.'}
- }catch{return {state:'unconfirmed',message:'Saved. Restart not confirmed. Check Klipper status before retrying.'}}
+ }catch(e){return {state:'unconfirmed',message:'Saved. Restart not confirmed. '+e.message}}
 }
 async function restartAfterSave(allowed){return (await requestRestartAfterSave(allowed)).message}
 

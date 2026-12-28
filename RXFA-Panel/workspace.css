@@ -302,3 +302,15 @@ html[data-drive=original] .originalFrame{display:inline}
 #roller.closed .railIndicator{stroke:#4cde87}
 #roller.confirmed .railLamp{fill:#60fa94;filter:drop-shadow(0 0 3px #38ed7f)}
 @media(max-width:600px){.pathTitle{gap:7px}.pathTitle h3{font-size:14px}#driveStyle{padding:6px}}
+
+/* Only the form scrolls. Header controls remain outside the scroll area. */
+#wiring[open],#motorDialog[open]{display:flex;flex-direction:column;overflow:hidden;scrollbar-gutter:auto}
+.setupScroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:0 8px 8px 0}
+:is(#wiring,#motorDialog,#settings)>.row:first-child{flex:none;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+:is(#wiring,#motorDialog,#settings)>.row:first-child>:first-child{min-width:0;overflow-wrap:anywhere}
+:is(#pinClose,#motorClose,#closeSet){flex:none;min-width:40px;min-height:40px}
+#distanceSuggestion{font-weight:600;color:var(--mint)}
+@media(max-height:480px){
+ :is(#wiring,#motorDialog,#settings)>.row:first-child{padding-bottom:4px;margin-bottom:4px}
+ :is(#wiring,#motorDialog,#settings) h2{font-size:18px}
+}

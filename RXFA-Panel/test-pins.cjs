@@ -14,7 +14,7 @@ const env={document:{getElementById:i=>els[i],createElement:el,addEventListener(
   if(url==='/printer/info')return ok(printerInfoReplies.shift()||{state:'ready',config_file:'/home/pi/printer_data/config/printer.cfg'});
   if(url==='/printer/objects/query?webhooks&gcode_macro%20_AUTOLOADER'){
    const revision=activationReplies.length?activationReplies.shift():activatedRevision;
-   return ok({status:{webhooks:{state:'ready'},'gcode_macro _AUTOLOADER':{rxfa_setup_revision:revision}}})
+   return ok({status:{webhooks:{state:'ready'},'gcode_macro _AUTOLOADER':{rxfa_setup_revision:revision,max_travel:750}}})
   }
   if(url.startsWith('/printer/objects/query?'))return ok({status:{extruder:{target:0},'gcode_macro _AUTOLOADER':mockMacro,configfile:{config:conf},idle_timeout:{state:busyRead?'Printing':'Ready'},pause_resume:{is_paused:false},virtual_sdcard:{is_active:false},print_stats:{state:active||(lastMoment&&url.includes('heater_bed'))?'printing':'standby'}}});
   if(url==='/server/files/list?root=config')return ok(Object.keys(files).map(path=>({path})));
@@ -250,6 +250,8 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
  activationReplies=[activatedRevision-1,activatedRevision];
  const recovered=await run('waitForPinActivation(revision,()=>{},3,async()=>{})');
  assert.equal(recovered.ready,true);assert.equal(activationReplies.length,0);
+ assert((await run('waitForPinActivation('+activatedRevision+',()=>{},1,undefined,{max_travel:750})')).ready);
+ assert(!(await run('waitForPinActivation('+activatedRevision+',()=>{},1,undefined,{max_travel:620})')).ready);
  activationReplies=[0,0];
  const timeout=await run('waitForPinActivation(revision,()=>{},2,async()=>{})');
  assert.equal(timeout.ready,false);assert(timeout.message.includes('No additional restart'));

@@ -88,18 +88,18 @@ const lessons=[
  ['Check both sensors','With maintenance active, operate each switch separately using a short scrap of filament. Confirm both Detected and Clear for each switch, then remove the scrap. In demo, use the toggle buttons.'],
  ['Test the servo','Disconnect the linkage for the first test. Engage, then release the servo. Check for binding and verify the open and closed positions before reconnecting.'],
  ['Check direction','Keep both sensors clear. Engage the servo, feed 1 mm at low speed and check that the gears turn toward the toolhead. Release and exit maintenance. If reversed, correct direction in Pin setup before continuing.'],
- ['Set search distance','Measure automatically or enter feeder travel below. The search ends at Sensor 1. Sensor 2 is a separate measurement.'],
+ ['Set search distance','Enter an estimated search limit independent of Feed settings, or type measured travel below. The search ends at Sensor 1. Sensor 2 is a separate measurement.'],
  ['Test a full cycle','Reconnect the linkage. Heat the nozzle appropriately. Inserting filament outside maintenance can start loading automatically. Use Test load only if idle. Finish a staged load when hot and verify the purge.'],
  ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Klipper restarts automatically if idle.']
 ];
-function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase=-1;clearTimeout(timeoutDemo);put('motionNote','');$('measure').value=''}
+function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase=-1;clearTimeout(timeoutDemo);put('motionNote','');put('traceResult','');$('measure').value=''}
 function visit(name){view=name;refreshWork();drawCamera(data)}
 for(const id of ['overview','guide','historyPage'])$(id).onclick=()=>visit(id);
 $('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
 $('skipCheck').onclick=()=>{
  if(moving)stopRequested=true;
  if(step===6){
-  step=0;seen.clear();trialPassed=false;$('measure').value='';
+  step=0;seen.clear();trialPassed=false;$('measure').value='';put('traceResult','');
   visit('overview');return
  }
  seen.add('skipped'+step);
@@ -107,11 +107,20 @@ $('skipCheck').onclick=()=>{
  refreshWork()
 };
 $('advance').onclick=()=>{if(step===6){resetGuide();visit('overview');return}seen.delete('skipped'+step);step++;if(step===5){trialPassed=false;if(!live&&!data.tool){data.entry=true;data.tip=180;render()}}refreshWork()};
+function suggestedDistance(){
+ const travel=Number($('measure').value),offset=Number($('traceOffset').value);
+ if(!$('measure').value||$('traceOffset').value===''||!Number.isFinite(travel)||travel<1||
+    !Number.isFinite(offset)||offset<0||offset>500||travel+offset>5000)return null;
+ return Math.round((travel+offset)*1000)/1000
+}
 $('applyDistance').onclick=async()=>{
- const v=Number($('measure').value);if(!Number.isFinite(v)||v<1||v>5000)return put('guideHint','Enter a distance from 1 to 5000 mm.');
- if(await $('openSet').onclick()){draft.max_travel=v;drawSet()}
+ const v=suggestedDistance();
+ if(v===null||pending||data?.service)return;
+ if(await $('openSet').onclick()){
+  $('settingSearch').value='';draft.max_travel=v;drawSet()
+ }
 };
-$('measure').oninput=wizard;
+$('traceOffset').oninput=$('measure').oninput=wizard;
 $('reviewFinal').onclick=()=>$('openSet').click();
 for(const [id,k] of Object.entries({startTrial:'load',endTrial:'finish',cancelTrial:'abort',heatTrial:'demoHeat'}))$(id).onclick=()=>$(k).click();
 function wizard(){
@@ -123,10 +132,16 @@ function wizard(){
  $('heatTrial').hidden=live||d?.a!==6||d.hot;
  for(const [id,k] of Object.entries({startTrial:'load',endTrial:'finish',cancelTrial:'abort'}))$(id).disabled=pending||!allowed(d,k)||!!(live&&(d?.paused||d?.sd));
  if(step===1&&armed){seen.add('in'+d.entry);seen.add('out'+d.tool)}
- if(step===4){traceControls(d);$('applyDistance').disabled=!!armed||pending}
- if(step===4&&!$('measure').value&&d&&document.activeElement!==$('measure'))$('measure').value=d.limit;
+ const suggestion=suggestedDistance();
+ if(step===4){
+  traceControls(d);
+  $('applyDistance').disabled=!!armed||pending||suggestion===null;
+  put('distanceSuggestion',suggestion!==null?
+   'Suggested search distance: '+$('measure').value+' mm travel + '+$('traceOffset').value+' mm tip = '+suggestion+' mm. '+(armed?'Release & exit maintenance first.':'Review and save in Feed settings.'):
+   $('measure').value?'Check travel and tip offset. Total must be 1–5000 mm.':'Enter measured travel or run Measure travel. Do not include the tip offset twice.')
+ }
  const sensorPass=['intrue','infalse','outtrue','outfalse'].every(x=>seen.has(x));
- const gates=[armed,armed&&sensorPass&&!d.entry&&!d.tool,armed&&seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped,seen.has('direction')&&!armed,d&&!armed&&d.limit===Number($('measure').value),trialPassed&&d?.tool&&d.a===0,!armed];
+ const gates=[armed,armed&&sensorPass&&!d.entry&&!d.tool,armed&&seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped,seen.has('direction')&&!armed,d&&!armed&&d.limit===suggestion,trialPassed&&d?.tool&&d.a===0,!armed];
  const hints=[live?'Host · '+location.host:'Simulation only · No printer commands',sensorPass?'Both switches changed state. Clear both to continue.':'Entry and toolhead must each change state.',seen.has('GRIP')?'Confirm release before continuing.':'Engage with the path empty.',seen.has('direction')?'Check direction, then release & exit.':'Use a 1 mm forward jog at 5 mm/s or less.','Running search distance · '+(d?.limit??'—')+' mm',trialPassed?'Load completed. Confirm the purge.':pending?'Waiting for printer…':message(d),'Running distance · '+(d?.limit??'—')+' mm'];
  $('skipCheck').hidden=false;
  put('skipCheck',step===6?'Skip & close':'Skip');
@@ -242,7 +257,7 @@ function traceBlock(d,arrived=false){
 }
 function traceControls(d){
  $('traceExtra').hidden=!physicalSecond(d);
- if(!$('traceLimit').value&&document.activeElement!==$('traceLimit')&&d)$('traceLimit').value=Math.floor(d.limit);
+ for(const id of ['traceLimit','traceOffset','traceSecond','measure'])$(id).disabled=moving;
  const reason=traceBlock(d)||(d.tool?'Sensor 1 must start clear.':'');
  $('traceStart').disabled=pending||!!reason;
  put('traceHint',reason||'Feeder: 20 mm/s in 5 mm steps. Sensor 2: 2 mm/s in 1 mm steps. Only physical switches support Sensor 2 measurement.')
@@ -252,17 +267,18 @@ $('traceStart').onclick=async()=>{
  const offset=Number($('traceOffset').value),limit=Number($('traceLimit').value),extra=physicalSecond(data)?Number($('traceSecond').value):0;
  const report=t=>put('traceResult',t);
  if(pending||traceBlock(data)||data.tool)return;
- if(!Number.isFinite(data.limit)||!Number.isInteger(limit)||limit<1||limit>Math.min(5000,data.limit)||!Number.isInteger(extra)||extra<0||extra>50||!Number.isFinite(offset)||offset<0||offset>500)return report('Check limits. Maximum feed cannot exceed the current search distance.');
- const token=session,key=data.stats.arrival_check,target=data.target;
+ if(!Number.isFinite(data.limit)||!Number.isInteger(limit)||limit<1||limit>5000||$('traceOffset').value===''||!Number.isInteger(extra)||extra<0||extra>50||!Number.isFinite(offset)||offset<0||offset>500)return report('Check limits. Enter a search limit of 1–5000 mm, tip offset of 0–500 mm and Sensor 2 limit of 0–50 mm.');
+ const token=session,key=data.stats.arrival_check,target=data.target,startingLimit=data.limit;
  if(!await confirmAction('Measure filament travel?',location.host+' · Up to '+limit+' mm at 20 mm/s to Sensor 1'+(extra?', then up to '+extra+' mm with the hot extruder':'')+'. Watch the path. Stop cancels the next move.','Measure'))return;
  if(token!==session||pending||step!==4||view!=='guide')return;
  const id=++session;
  polling=false;pending=moving=true;jogDirection=1;stopRequested=false;
+ $('measure').value='';report('Starting measurement…');
  $('traceStop').hidden=false;render();
  let first='',total=0;
  function guard(d,arrived=false){
   if(stopRequested||document.hidden||session!==id||step!==4||view!=='guide')throw Error('Measurement stopped.');
-  if(traceBlock(d,arrived)||d.target!==target||d.stats.arrival_check!==key||limit>d.limit)throw Error('Printer or sensor state changed.')
+  if(traceBlock(d,arrived)||d.target!==target||d.stats.arrival_check!==key||startingLimit!==d.limit)throw Error('Printer or sensor state changed.')
  }
  try{
   for(const second of [false,true]){
@@ -272,7 +288,7 @@ $('traceStart').onclick=async()=>{
    while(mm<cap){
     const d=await read();guard(d);
     if(d.tool!==second)throw Error('Unexpected inlet state. Check the path.');
-    const n=second?1:Math.min(5,cap-mm);
+    const n=second||cap-mm<5?1:5;
     await request('/printer/gcode/script',{script:'RXFA_SERVICE OP='+(second?'TRACE2':'TRACE')+' MM='+n});
     mm+=n;
     data=await read();stamp=Date.now();
@@ -292,7 +308,7 @@ $('traceStart').onclick=async()=>{
     if(mm===cap)throw Error('Sensor '+(second?2:1)+' did not trigger within '+cap+' mm. Stop and inspect the path.')
    }
   }
-  report(first+'Release & exit, then review the feeder travel in Settings. No changes saved.')
+  report(first+'Release & exit, then review the suggested total in Feed settings. No changes saved.')
  }catch(e){report(first+e.message+' Check the grip and filament before continuing.')}
  finally{
   $('traceStop').hidden=true;pending=moving=false;jogDirection=0;render();if(live)poll()

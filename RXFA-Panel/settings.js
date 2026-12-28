@@ -227,12 +227,27 @@ $('saveSet').onclick=async()=>{
  if(!await confirmAction('Save RXFA.cfg?',location.host+'\n'+describe()+'\n\nA backup will be saved first. Klipper will restart if idle. During a job, save only.','Save config'))return;
  if(!live||!savable(data)||pending){put('warning','Printer state changed. Wait until idle and retry.');return}
  const restartAllowed=idle(data);
- const backup=backupPath('RXFA-'+Date.now()+'.bak');
+ const revision=Date.now(),backup=backupPath('RXFA-'+revision+'.bak');
+ let verified=false;
  busy=true;drawSet();
  try{
+ next=stampPinSetup({out:next,rx:sourceText},revision).out;
  const safe=await persist(sourceText,next,backup);
- put('saved','Verified RXFA.cfg. Backup: '+backup+'. '+await restartAfterSave(restartAllowed&&safe));
- log('Config verified');$('settings').close()
- }catch(e){lock=true;put('saved','Save not verified. Check RXFA.cfg and look for '+backup+' before restarting.');put('warning',e.message+' Check the printer files before retrying.')}
+ verified=true;
+ const summary='Verified RXFA.cfg. Backup: '+backup+'. ';
+ put('saveSet','Checking restart…');
+ const restart=await requestRestartAfterSave(restartAllowed&&safe);
+ log('Config verified');$('settings').close();
+ put('saved',summary+restart.message);
+ if(restart.state!=='deferred'){
+  const result=await waitForPinActivation(revision,t=>put('saved',summary+t),60,undefined,edits);
+  put('saved',summary+(!result.ready&&restart.state==='unconfirmed'?restart.message+' ':'')+result.message);
+  if(result.ready&&live)await poll()
+ }
+ }catch(e){
+  lock=true;
+  put('saved',(verified?'Configuration saved. Check Klipper activation. ':'Save not verified. Check RXFA.cfg and '+backup+' before restarting. ')+e.message);
+  put('warning',e.message+' Check the printer files before retrying.')
+ }
  finally{busy=false;$('closeSet').disabled=false;$('pinSettings').disabled=false;put('saveSet','Save config');$('saveSet').disabled=true}
 };

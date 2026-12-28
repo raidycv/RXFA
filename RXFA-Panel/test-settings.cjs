@@ -39,5 +39,21 @@ run(html.split('<script>')[1].split('</script>')[0]);
  otherEdit=true;await assert.rejects(save);assert(files['RXFA.cfg'].endsWith('outside edit'));otherEdit=false;
  files['RXFA.cfg']=src;calls.length=0;await save();assert.deepEqual(calls,['RXFA/backups/RXFA-123.bak','RXFA.cfg']);assert.equal(files['RXFA.cfg'],next);assert.equal(files['RXFA/backups/RXFA-123.bak'],src);
  files['RXFA.cfg']=src;failReadback=true;await assert.rejects(save);
+ failReadback=false;files['RXFA.cfg']=src;
+ env.location={host:'test'};env.config=()=>files['RXFA.cfg'];
+ run(`live=true;data=idleState();initSet('printer',src);draft.max_travel=750;
+  confirmAction=async()=>true;poll=async()=>{};beforeInstall=async()=>({});
+  var restarts=0;
+  request=async path=>{
+   if(path==='/printer/restart'){restarts++;return 'ok'}
+   if(path==='/printer/info')return {state:'ready'};
+   if(path.includes('webhooks&gcode_macro'))return {status:{webhooks:{state:'ready'},[macro]:{
+    max_travel:750,rxfa_setup_revision:Number(config().match(/variable_rxfa_setup_revision: (\\d+)/)[1])}}};
+   throw Error(path)
+  }`);
+ await els.saveSet.onclick();
+ assert.equal(run('restarts'),1,els.saved.textContent);
+ assert.match(files['RXFA.cfg'],/variable_max_travel: 750/);
+ assert.match(els.saved.textContent,/configuration is active/);
  console.log('PASS 21 settings, local persistence, config preservation, servo sync, validation, idle guards, backup and read-back checks')
 })().catch(e=>{console.error(e);process.exitCode=1})

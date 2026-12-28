@@ -550,18 +550,22 @@ function stampPinSetup(plan,revision){
  const out=plan.out.slice(0,start)+updated+(end<0?'':remaining.slice(end));
  return {...plan,out,update:out!==plan.rx}
 }
-async function waitForPinActivation(revision,report,attempts=30,wait=()=>new Promise(resolve=>setTimeout(resolve,1000))){
+async function waitForPinActivation(revision,report,attempts=60,wait=()=>new Promise(resolve=>setTimeout(resolve,1000)),expected={}){
  let last='Waiting for Klipper to reconnect.';
  const deadline=Date.now()+60000;
  for(let i=0;i<attempts&&Date.now()<deadline;i++){
   if(i)await wait();
   try{
    const info=await request('/printer/info');
-   if(info.state==='error')return {ready:false,message:'Klipper configuration error: '+(info.state_message||'Check the printer console.')};
+   if(['error','shutdown'].includes(info.state))return {ready:false,message:'Klipper configuration error: '+(info.state_message||'Check the printer console.')};
    if(info.state==='ready'){
     const result=await request('/printer/objects/query?webhooks&gcode_macro%20_AUTOLOADER');
-    if(result.status?.webhooks?.state==='ready'&&result.status?.[macro]?.rxfa_setup_revision===revision)
-     return {ready:true,message:'Klipper ready. RXFA configuration is active.'};
+    const running=result.status?.[macro];
+    if(result.status?.webhooks?.state==='ready'&&running?.rxfa_setup_revision===revision){
+     const mismatch=Object.keys(expected).filter(k=>k!=='initial_angle'&&Number(running[k])!==expected[k]);
+     if(mismatch.length)return {ready:false,message:'Saved, but these running values differ: '+mismatch.join(', ')+'. Check Klipper configuration and startup macros.'};
+     return {ready:true,message:'Klipper ready. RXFA configuration is active.'}
+    }
     last='Waiting for the new RXFA configuration to become active.'
    }else last='Waiting for Klipper ('+(info.state||'connecting')+').'
   }catch{last='Waiting for Moonraker and Klipper to reconnect.'}
@@ -593,7 +597,7 @@ $('installPins').onclick=async()=>{
   put('pinError','Restarting Klipper. Waiting for the new RXFA configuration…');
   const activation=await waitForPinActivation(id,t=>put('pinError',t));
   put('saved',summary+activation.message);
-  if(!activation.ready){put('pinError',activation.message);return}
+  if(!activation.ready){put('pinError',(restart.state==='unconfirmed'?restart.message+' ':'')+activation.message);return}
   put('pinError',activation.message+' Refreshing RXFA…');
   $('wiring').close();hardware=null;log('RXFA configuration active');
   location.reload()

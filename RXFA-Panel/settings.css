@@ -5,7 +5,7 @@
 #settingsBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 6px;margin:0 -6px}
 #settings #tabs{position:sticky;top:0;background:#171a1f;z-index:1;padding:6px 0}
 #settings #fields{scroll-margin-top:110px}
-@media(max-height:480px){#settings[open]{display:block;overflow:auto;scrollbar-gutter:stable}#settingsBody{overflow:visible}#settings #tabs{position:static}}
+@media(max-height:480px){#settings #actions{max-height:25vh;overflow:auto}#settings #tabs{position:static}}
 #settings h2{font-size:26px}#settings small{color:#ff8279}#settings p{margin:10px 0}#settings button{font-size:14px;padding:10px 14px}
 #settings #closeSet{background:transparent;border:0;font-size:18px}
 #tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}#tabs button{border-radius:8px;color:#c6ccd5}
