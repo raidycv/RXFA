@@ -126,7 +126,7 @@ header .rx-brand img{width:72px;height:auto}
 #idler{transform-origin:310px 191px}
 #hotUpper,#hotLower{transform-origin:0 0;animation-duration:1.1s}
 #roller{transition:transform var(--servo-time,350ms) ease-in-out}
-#roller.closed{transform:translateY(-14px)}
+/* The engaged idler center is 191 - 15 = 176, mirroring 106 about y=141. */
 .rxPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .controls .rxPair button{align-items:center;justify-content:center;gap:7px;padding:11px 5px;font-size:14px}
 .controls .rxPair span{font-size:22px;line-height:1}
@@ -291,3 +291,14 @@ header .rx-brand img{width:72px;height:auto}
 #ptfeSettings .runoutRow{margin:12px 0}
 #ptfeSettings #ptfeLength{height:40px;border-radius:10px;font:15px system-ui}
 #ptfeSettings #ptfeLength:focus-visible{outline:2px solid #48afa9;outline-offset:2px}
+
+.pathTitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.path>.row{flex-wrap:wrap}
+#driveStyle{cursor:pointer;font-weight:600}
+.originalFrame,html[data-drive=original] .twinFrame{display:none}
+html[data-drive=original] .originalFrame{display:inline}
+.railIndicator{stroke:#576777}
+.railLamp{fill:#778391}
+#roller.closed .railIndicator{stroke:#4cde87}
+#roller.confirmed .railLamp{fill:#60fa94;filter:drop-shadow(0 0 3px #38ed7f)}
+@media(max-width:600px){.pathTitle{gap:7px}.pathTitle h3{font-size:14px}#driveStyle{padding:6px}}

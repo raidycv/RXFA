@@ -158,7 +158,10 @@ function drawMotion(d){
  if(d||!live||!lastReading)moveRoller(d&&live?(servoTarget??gripping):gripping,d?.stats?.settle_ms);
  if(d&&d.grip==null)put('grip',gripping?'Grip commanded':'No switch');
  const failure=d?.stats?.last_error||(phase===5?1:0);
- $('feederBody').setAttribute('stroke',failure&&[1,4,6,7].includes(failure)?'#ff6b63':'#616b79');
+ const feederFault=failure&&[1,4,6,7].includes(failure);
+ $('feederBody').setAttribute('stroke',feederFault?'#ff6b63':'#616b79');
+ $('railFrame').setAttribute('stroke',feederFault?'#ff6b63':'#51606d');
+ $('roller').classList.toggle('confirmed',d?.grip===true);
  $('toolBody').setAttribute('stroke',failure&&[1,2,3,5,8].includes(failure)?'#ff6b63':'#788392');
  const mm=d?.stats?.feed_mm;
  put('cycleProgress',d&&cycle?'Cycle · '+Math.max(0,Math.round((Date.now()-cycle.at)/1000))+' s'+(Number.isFinite(mm)?' · '+Math.max(0,Math.round(mm-(cycle.mm??mm)))+' mm commanded':''):'');

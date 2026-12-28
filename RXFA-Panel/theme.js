@@ -29,3 +29,20 @@
   try{localStorage.setItem(key,pick.value)}catch{}
  };
 })();
+
+;(()=>{
+ const pick=document.getElementById('driveStyle');
+ if(!pick||!document.documentElement?.setAttribute)return;
+ const key='rxfa.driveStyle';
+ function show(style){
+  pick.value=style==='original'?'original':'twin';
+  document.documentElement.setAttribute('data-drive',pick.value);
+ }
+ let saved;
+ try{saved=localStorage.getItem(key)}catch{}
+ show(saved);
+ pick.onchange=()=>{
+  show(pick.value);
+  try{localStorage.setItem(key,pick.value)}catch{}
+ };
+})();
