@@ -1,4 +1,4 @@
-const noSecond='Sensor 2 cannot confirm handoff. Complete unload and try again. With one sensor, load manually, select Require filament and use RXFA_PRINT_START without AFTER_HEAT=1.';
+const noSecond='Sensor 2 cannot confirm handoff. Unload any remaining filament and reload manually. With one sensor, select Require filament and use RXFA_PRINT_START without AFTER_HEAT=1.';
 function hasSecond(d){
  return d?.stats?.arrival_check?.startsWith('filament_switch_sensor ')&&typeof d.arrival==='boolean'
 }

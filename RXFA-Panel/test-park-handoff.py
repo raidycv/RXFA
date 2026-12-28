@@ -79,18 +79,28 @@ assert park(39, True, 40) == (0, 3)
 print('PASS park')
 
 def blocked(key, enabled):
-    s = dict(service=0, start_mode=3, arrival_check=key)
-    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True), 'filament_switch_sensor material_0': dict(enabled=True), key: dict(enabled=enabled)}
+    s = dict(service=0, start_mode=3, arrival_check=key, manual_reload=0)
+    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=False), 'filament_switch_sensor material_0': dict(enabled=True), key: dict(enabled=enabled)}
 
     def error(msg):
         raise ValueError(msg)
     try:
-        mac['RXFA_PRINT_START'].render(printer=p, params={}, action_raise_error=error)
+        output = mac['RXFA_PRINT_START'].render(printer=p, params={}, action_raise_error=error)
+        assert 'VARIABLE=manual_reload VALUE=1' in output and '_RXFA_SEEK_ERROR' in output
+        assert 'MOVE=' not in output and 'RXFA_LOAD_FILAMENT' not in output
+        mac['_RXFA_SEEK_ERROR'].render(printer=p, params={}, action_raise_error=error)
     except ValueError as ex:
-        assert 'Complete unload and try again' in str(ex)
+        assert 'select Load manually' in str(ex)
     else:
         raise AssertionError('unconfirmed handoff allowed')
 blocked('', False)
 blocked('filament_switch_sensor second', False)
 blocked('gcode_macro verify', True)
 print('PASS no physical Sensor 2')
+blocked('filament_switch_sensor second', True)  # no filament at entry
+state = dict(active=0, service=0, manual_reload=1, auto_insert=1, remove_tip=0, auto_prepare=0)
+printer = {'gcode_macro _AUTOLOADER': state, 'print_stats': dict(state='standby'), 'pause_resume': dict(is_paused=False), 'virtual_sdcard': dict(is_active=False), 'filament_switch_sensor loader_entry': dict(filament_detected=True)}
+assert 'RXFA_LOAD_FILAMENT' not in mac['_RXFA_INSERT'].render(printer=printer)
+state['manual_reload'] = 0
+assert 'RXFA_LOAD_FILAMENT' in mac['_RXFA_INSERT'].render(printer=printer)
+print('PASS manual recovery prevents automatic reinsertion')

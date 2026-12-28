@@ -121,7 +121,7 @@ function allowed(d,k){
  if((d.paused||d.print==='paused')&&k!=='unload')return false;
  switch(k){
  case 'load':return !d.paused&&d.print!=='paused'&&d.a===0&&d.entry&&!d.tool;
- case 'retry':return d.a===5&&d.entry;
+ case 'retry':return d.a===5&&d.entry&&!d.stats?.manual_reload;
  case 'finish':return (d.a===3||(d.a===6&&d.entry))&&d.tool&&d.hot;
  case 'unload':if(d.stats?.remove_tip&&d.entry&&!d.tool)return false;return (d.a===6&&!!d.stats?.gripped_tip&&d.tool&&d.entry&&(unloadHot(d)||!!d.stats.unload_hook&&!d.paused))||externalUnload(d)||feederOnlyUnload(d)||[0,5].includes(d.a)&&unloadHot(d)&&(d.tool||d.entry);
  default:return false}
@@ -132,6 +132,7 @@ function message(d){
  if(!d)return 'Waiting for a fresh printer reading. Controls are locked.';
  if(d.service)return 'Maintenance active. Exit before starting a cycle.';
  if(d.running)return 'Print active. Can’t load or unload. Pause to unload.';
+ if(d.stats?.manual_reload&&[0,5].includes(d.a))return d.entry&&!d.tool&&!d.a&&!d.stats.remove_tip?'Filament detected. Select Load manually.':d.entry||d.tool?'Unload any remaining filament, then reinsert it and select Load manually.':d.a===5?'Select Abort to clear the failed cycle, then insert filament and select Load manually.':'Insert filament and select Load manually. Automatic insertion is paused.';
  if(externalUnload(d))return 'Unload runs '+[$('skipCut').checked?'':d.stats.cut_hook,d.stats.unload_hook,'feeder'].filter(Boolean).join(' → ');
  if(precut(d))return 'Unload retracts only the feeder. No cutter or extruder movement.';
  if(cutEligible(d)&&!d.hot)return 'For cold unload, select the option below only if the cut filament moves freely.';

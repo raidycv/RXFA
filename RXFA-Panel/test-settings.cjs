@@ -24,6 +24,8 @@ run(html.split('<script>')[1].split('</script>')[0]);
  assert.match(run('check({...defaults,park_distance:defaults.unload_distance})'),/Park distance/);
  assert.match(run('check({...defaults,park_distance:defaults.max_travel,unload_distance:900})'),/Park distance/);
  assert.equal(run('parseConfig(parseConfig(src,{park_distance:45.5}).text).v.park_distance'),45.5);
+ env.beforeManual=fs.readFileSync("vbeforemanual.cfg","utf8");
+ assert.equal(run("migrateStock(beforeManual)"),src);
  env.beforePark=fs.readFileSync('vprepark.cfg','utf8');
  assert.equal(run('migrateStock(beforePark)'),src);
  assert.equal(run("migrateStock(beforePark+'# custom')"),env.beforePark+'# custom');

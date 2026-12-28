@@ -34,7 +34,7 @@ function reset(store=0){printer.stats={...printer.stats,...defaults,stats_store:
 (async()=>{
  assert.equal(els.applyRoute.disabled,false);
  select();printer.stats.arrival_check='';run('data=readPrinter();routeDraw(data)');
- await run('routeRun(5)');assert.match(els.routeResult.textContent,/Complete unload and try again/);assert.equal(posts.length,0);
+ await run('routeRun(5)');assert.match(els.routeResult.textContent,/reload manually/);assert.equal(posts.length,0);
  printer.stats.arrival_check='filament_switch_sensor downstream';run('data=readPrinter();routeDraw(data)');
  // Edits survive a status push even before Apply.
  select();printer.stats.cool_seconds=90;run('data=readPrinter();routeDraw(data)');assert.equal(els.routeDelay.value,'45');

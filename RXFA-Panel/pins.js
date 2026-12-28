@@ -212,13 +212,13 @@ async function getExisting(){
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(raw){
- if(!raw||raw.includes('variable_park_distance:'))return raw;
+ if(!raw||raw.includes('variable_manual_reload:'))return raw;
  const rx=raw.replaceAll('\r\n','\n');
  const migrated=migrateKnown(rx);
  return migrated===rx?raw:migrated
 }
 function migrateKnown(rx,checkCurrent=false){
- if(!rx||(!checkCurrent&&rx.includes('variable_park_distance:')))return rx;
+ if(!rx||(!checkCurrent&&rx.includes('variable_manual_reload:')))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -251,7 +251,7 @@ function migrateKnown(rx,checkCurrent=false){
  if(rx.includes('variable_rxfa_print_prefs: 1')){
   const beforePark=__PREPARK__;
   const prior=beforePark.replace(/^.*(?:variable_stats_base:|set baseline = |baseline\.update\(|VARIABLE=stats_base ).*\n/gm,'');
-  return [beforePark,prior].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
+  return [__BEFOREMANUAL__,beforePark,prior].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
  }
  return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82,previousSensor82,__STAGE82__,__MIN82__,__TRACE82__,__HOME82__,__HOME09__,__CUT09__,__REV09__,__PRELOAD09__,__BEFORELIMIT__,__SLOW09__,__V091__,__V092__].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
 }
