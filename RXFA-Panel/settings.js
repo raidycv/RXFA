@@ -1,7 +1,7 @@
 // Only these numeric settings can be edited. Bounds are UI limits, not calibrated travel.
 const groups={
  'Feed':[
- ['max_travel','Search distance','mm',1,5000,'Initial travel limit before retries. Measure the filament path.'],
+ ['max_travel','Search distance','mm',1,5000,'Hard limit for print-start travel to Sensor 2, including handoff. Normal loading uses this limit before retries.'],
  ['load_speed','Fast feed','mm/s',1,200,'Speed along the main section of the tube.'],
  ['approach_distance','Slow section','mm',1,1000,'Last part of the search, included in the total.'],
  ['approach_speed','Approach speed','mm/s',0.1,100,'Speed near the toolhead sensor.']],
@@ -24,6 +24,7 @@ const groups={
  'Unload':[
  ['unload_pre_distance','Initial retract','mm',0.1,50,'Extruder-only pull before the feeder engages.'],
  ['unload_shared','Shared retract','mm',0.1,50,'Distance the two motors pull together.'],
+ ['park_distance','Park distance','mm',0,5000,'Extra pull toward the feeder after Sensor 1 reads clear. Keep the tip inside the PTFE tube. Zero stops at clearance.'],
  ['unload_distance','Final retract','mm',1,5000,'Maximum feeder-only pull. Stops here even if the entry sensor stays triggered.'],
  ['unload_min','Minimum target','°C',150,350,'Minimum nozzle target for heated unload. Klipper must also permit extrusion.'],
  ['unload_speed','Unload speed','mm/s',1,200,'Speed of the final retract.']]
@@ -46,6 +47,7 @@ function check(v,angle=180){
  for(const [k,name,u,min,max,,int] of specs)
   if(!Number.isFinite(v[k])||v[k]<min||v[k]>max||(int&&!Number.isInteger(v[k]))||Math.abs(v[k]*1000-Math.round(v[k]*1000))>1e-7)
    return name+' must be '+(int?'a whole number ':'')+'between '+min+' and '+max+' '+u+(int?'.':' (up to 3 decimal places).');
+ if(v.park_distance>=Math.min(v.max_travel,v.unload_distance))return 'Park distance must be shorter than Search distance and Final retract.';
  if(v.approach_distance>=v.max_travel)return 'Slow section must be shorter than the search distance.';
  if(v.approach_speed>v.load_speed)return 'Approach speed cannot exceed fast feed speed.';
  if(v.grip_angle===v.release_angle)return 'Grip and release angles must differ.';
@@ -53,7 +55,7 @@ function check(v,angle=180){
  return ''
 }
 function demoValues(){
- try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&!check({hot_load:1,...v}))return {hot_load:1,...v}}catch{}
+ try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&!check({hot_load:1,park_distance:0,...v}))return {hot_load:1,park_distance:0,...v}}catch{}
  return defaults
 }
 function useDemo(){
@@ -77,6 +79,10 @@ function parseConfig(text,changes={}){
  });
  const legacy=!Object.hasOwn(fields,'hot_load');
  if(legacy)fields.hot_load=1;
+ if(!Object.hasOwn(fields,'park_distance')){
+  if(Object.hasOwn(changes,'park_distance'))throw Error('Update RXFA.cfg in Macros & pins before changing Park distance.');
+  fields.park_distance=0
+ }
  if(!Object.hasOwn(fields,'unload_min')){
   if(Object.hasOwn(changes,'unload_min'))throw Error('Upgrade RXFA.cfg in Macros & pins before changing the unload minimum.');
   fields.unload_min=170
@@ -120,7 +126,7 @@ function updateSet(){
  $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));
  $('resetSet').disabled=busy||lock||!edits;
 }
-const basicFields=new Set(['max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','unload_distance','unload_min','unload_speed']);
+const basicFields=new Set(['max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','park_distance','unload_distance','unload_min','unload_speed']);
 $('settingSearch').oninput=drawSet;$('advancedSettings').onchange=drawSet;
 function drawSet(){
  $('tabs').replaceChildren();$('fields').replaceChildren();

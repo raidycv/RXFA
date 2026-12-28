@@ -166,6 +166,7 @@ function pinGuard(conf,p,existing,sensor='',output=templateRX,previous=null){
   const name=section.toLowerCase();
   if(planned.has(name)&&!(sensor&&name===switchPrefix+'material_0')){
    if(name===arrivalSection&&arrivalPin){ensure(previous&&arrivalPinIn(previous),'Preserving existing downstream switch.');continue}
+   if(['gcode_macro _rxfa_print_step','gcode_macro _rxfa_seek_failed','gcode_macro _rxfa_seek_error'].includes(name))ensure(previous&&previous.toLowerCase().includes('['+name+']'),'Conflicting print handoff macro.');
    if(['gcode_macro _rxfa_evaluate_second','gcode_macro _rxfa_second_failed'].includes(name))ensure(previous&&previous.toLowerCase().includes('['+name+']'),'Conflicting downstream verification macro.');
    const newCommand=['rxfa_load_filament','rxfa_jog','_rxfa_jog_step','_rxfa_verify_second'].some(k=>name==='gcode_macro '+k);
    const upgrading=Object.entries(conf).some(([k,v])=>k.toLowerCase()==='gcode_macro _autoloader'&&v.variable_rxfa_controls==null);
@@ -211,13 +212,13 @@ async function getExisting(){
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(raw){
- if(!raw||raw.includes('variable_stats_base:'))return raw;
+ if(!raw||raw.includes('variable_park_distance:'))return raw;
  const rx=raw.replaceAll('\r\n','\n');
  const migrated=migrateKnown(rx);
  return migrated===rx?raw:migrated
 }
 function migrateKnown(rx,checkCurrent=false){
- if(!rx||(!checkCurrent&&rx.includes('variable_stats_base:')))return rx;
+ if(!rx||(!checkCurrent&&rx.includes('variable_park_distance:')))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -248,8 +249,9 @@ function migrateKnown(rx,checkCurrent=false){
  const comparable=normalize(rx);
  if(checkCurrent)return normalize(reproduce(templateRX))===comparable;
  if(rx.includes('variable_rxfa_print_prefs: 1')){
-  const prior=templateRX.replace(/^.*(?:variable_stats_base:|set baseline = |baseline\.update\(|VARIABLE=stats_base ).*\n/gm,'');
-  return normalize(reproduce(prior))===comparable?reproduce(templateRX):rx
+  const beforePark=__PREPARK__;
+  const prior=beforePark.replace(/^.*(?:variable_stats_base:|set baseline = |baseline\.update\(|VARIABLE=stats_base ).*\n/gm,'');
+  return [beforePark,prior].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
  }
  return [previousRX,previous70,previous71,previous72,previous73,previous80,previous81,previous82,previousSensor82,__STAGE82__,__MIN82__,__TRACE82__,__HOME82__,__HOME09__,__CUT09__,__REV09__,__PRELOAD09__,__BEFORELIMIT__,__SLOW09__,__V091__,__V092__].some(t=>normalize(reproduce(t))===comparable)?reproduce(templateRX):rx
 }

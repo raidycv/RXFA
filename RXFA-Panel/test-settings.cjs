@@ -19,7 +19,14 @@ const env={src,document:{getElementById:i=>els[i],createElement:element,addEvent
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
 (async()=>{
- assert.equal(run('specs.length'),22);
+ assert.equal(run('specs.length'),23);
+ assert.equal(run('check({...defaults,park_distance:80})'),'');
+ assert.match(run('check({...defaults,park_distance:defaults.unload_distance})'),/Park distance/);
+ assert.match(run('check({...defaults,park_distance:defaults.max_travel,unload_distance:900})'),/Park distance/);
+ assert.equal(run('parseConfig(parseConfig(src,{park_distance:45.5}).text).v.park_distance'),45.5);
+ env.beforePark=fs.readFileSync('vprepark.cfg','utf8');
+ assert.equal(run('migrateStock(beforePark)'),src);
+ assert.equal(run("migrateStock(beforePark+'# custom')"),env.beforePark+'# custom');
  assert.equal(run('check(parseConfig(src).v)'),'');
  assert.equal(run('parseConfig(src).text'),src);
  assert.throws(()=>run("parseConfig(src.replace('variable_grip_angle','missing'))"));

@@ -1,0 +1,96 @@
+"""Offline Klipper template tests. Requires Jinja2. Simulates command delivery, not hardware."""
+import jinja2, re, pathlib
+E = jinja2.Environment('{%', '%}', '{', '}', undefined=jinja2.StrictUndefined)
+cfg = (pathlib.Path(__file__).parent / 'examples/RXFA.cfg').read_text()
+mac = {}
+for name, src in re.findall('^\\[(?:gcode_macro|delayed_gcode) (.+?)\\]\\n([^\\[]*?^gcode:\\n(?:[ \\t].*\\n|\\n)*)', cfg, re.M):
+    try:
+        mac[name] = E.from_string(src.split('gcode:\n')[1])
+    except Exception as ex:
+        raise AssertionError(name) from ex
+print(len(mac))
+import ast
+
+def simulate(limit, first, second, fail=False):
+    s = {k: ast.literal_eval(v) for k, v in re.findall('^variable_(\\w+): (.*)$', cfg, re.M) if not v.startswith('{%')}
+    key = 'filament_switch_sensor second'
+    s.update(start_mode=3, arrival_check=key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
+    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=True), 'filament_switch_sensor material_0': dict(enabled=True, filament_detected=first == 0), key: dict(enabled=True, filament_detected=second == 0), 'extruder': dict(target=210, temperature=210, can_extrude=True), 'print_stats': dict(state='printing'), 'pause_resume': dict(is_paused=False), 'configfile': dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
+
+    def error(msg):
+        raise ValueError(msg)
+    mm = 0
+
+    def call(name, params):
+        nonlocal mm
+        for cmd in mac[name].render(printer=p, params=params, action_raise_error=error).splitlines():
+            cmd = cmd.strip()
+            if not cmd or cmd.startswith('#'):
+                continue
+            op = cmd.split()[0]
+            if op == 'SET_GCODE_VARIABLE':
+                k, v = re.search('VARIABLE=(\\w+) VALUE=(.+)', cmd).groups()
+                s[k] = ast.literal_eval(v)
+            elif op == 'FEEDER_SERVO_GRIP':
+                s['clamped'] = 1
+            elif op == 'FEEDER_SERVO_RELEASE':
+                s['clamped'] = 0
+            elif op == 'AUTOLOADER_ABORT':
+                s.update(active=0, clamped=0)
+            elif op == '_RXFA_RECORD':
+                pass
+            elif op in mac:
+                call(op, dict((x.split('=') for x in cmd.split()[1:])))
+            elif op == 'G1' or ' MOVE=' in cmd:
+                assert not p[key]['filament_detected']
+                mm += float(re.search('(?:MOVE=| E)([.0-9]+)', cmd)[1])
+                assert mm <= limit + 1e-06
+                p['filament_switch_sensor material_0']['filament_detected'] = mm >= first
+                p[key]['filament_detected'] = mm >= second
+    try:
+        call('RXFA_PRINT_START', {})
+    except ValueError as ex:
+        assert fail and s['active'] == 5 and (not s['clamped']), ex
+    else:
+        assert not fail and mm == second and (not s['active']) and (not s['clamped'])
+    print('travel', mm, 'limit', limit, 'failed', fail)
+simulate(620, 0, 0)
+simulate(620, 0, 4)
+simulate(620, 25, 36)
+simulate(31.5, 25, 40, True)
+simulate(620, 0, 100, True)
+simulate(620, 999, 1000, True)
+
+def park(distance, entry=True, limit=540):
+    s = dict(active=2, cold_retract=2, clamped=1, park_only=1, park_origin=-1, travel=0, unload_speed=80, unload_accel=20, unload_distance=limit, park_distance=distance, max_travel=620, feed_mm=0)
+    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=entry), 'filament_switch_sensor material_0': dict(enabled=True, filament_detected=True), 'print_stats': dict(state='complete'), 'pause_resume': dict(is_paused=False), 'virtual_sdcard': dict(is_active=False)}
+    for i in range(100):
+        p['filament_switch_sensor material_0']['filament_detected'] = s['travel'] < 3
+        lines = mac['_RXFA_RETRACT_TICK'].render(printer=p)
+        for k, v in re.findall('VARIABLE=(\\w+) VALUE=(.+)', lines):
+            s[k] = ast.literal_eval(v)
+        if 'AUTOLOADER_ABORT' in lines:
+            return (s.get('parked', 0), s['travel'])
+    raise AssertionError('unbounded park')
+assert park(0) == (1, 3)
+assert park(46.5) == (1, 49.5)
+assert park(40, False) == (0, 0)
+assert park(39, True, 40) == (0, 3)
+print('PASS park')
+
+def blocked(key, enabled):
+    s = dict(service=0, start_mode=3, arrival_check=key)
+    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True), 'filament_switch_sensor material_0': dict(enabled=True), key: dict(enabled=enabled)}
+
+    def error(msg):
+        raise ValueError(msg)
+    try:
+        mac['RXFA_PRINT_START'].render(printer=p, params={}, action_raise_error=error)
+    except ValueError as ex:
+        assert 'Complete unload and try again' in str(ex)
+    else:
+        raise AssertionError('unconfirmed handoff allowed')
+blocked('', False)
+blocked('filament_switch_sensor second', False)
+blocked('gcode_macro verify', True)
+print('PASS no physical Sensor 2')

@@ -170,13 +170,14 @@ function drawMotion(d){
  arrow.setAttribute('visibility',movingLine&&!printing&&(phase===1||phase===2||shared||retryLeg)?'visible':'hidden');
  arrow.setAttribute('transform',sign<0?'rotate(180 440 173)':'rotate(0)');
  const retract=phase===2||shared;
- let tip=d?.tip??(d?.tool?630:d?.stats?.parked?555:d?.entry?180:24);
+ const parkX=555-245*Math.min(1,(d?.stats?.park_distance||0)/(d?.limit||620));
+ let tip=d?.tip??(d?.tool?630:d?.stats?.parked?parkX:d?.entry?180:24);
  let speed=live?185:320;
  if(shared){tip=578;speed=65}
  else if(live&&retract){
   const mm=d?.stats?.unload_distance||d?.limit||540;
   speed=Math.max(25,Math.min(220,450*(d?.stats?.cold_retract&&(d.tool||d.stats.rxfa_retract_limit!==2)?Math.min(20,d.stats.unload_speed||20):d?.stats?.unload_speed||80)/mm));
-  tip=d?.tool?Math.min(strandX??630,578):d?.entry?(d?.stats?.park_only?555:120):24
+  tip=d?.tool?Math.min(strandX??630,578):d?.entry?(d?.stats?.park_only?parkX:120):24
  }else if(live&&turning&&d?.entry&&!d.tool){
   tip=sign>0?570:125;speed=450*(d.speed||80)/(d.limit||620)
  }

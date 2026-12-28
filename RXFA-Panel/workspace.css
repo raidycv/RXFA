@@ -255,6 +255,7 @@ header .rx-brand img{width:72px;height:auto}
 #homeView .hookCopies button.copied{color:#80dfcb}
 .hookCopies button.copied svg{display:none}
 .hookCopies button.copied:after{content:"✓"}
+#routeResult:not(:empty){padding:10px 12px;margin:8px 0;background:#459f921a;border-left:3px solid #459f92;border-radius:6px;font-size:14px}
 #hookHelp,#hookFeedback,#routeResult{-webkit-user-select:text;user-select:text;text-transform:none}
 #hookFeedback:not(:empty){display:block;color:#80dfcb;margin:6px 0}
 
