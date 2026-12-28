@@ -57,10 +57,10 @@ class Button:
     def set_opacity(self,value): self.opacity=value
 b=Button()
 env['set_button_enabled'](b,False)
-assert b.sensitive is False and b.opacity==0.5
+assert b.sensitive is False and b.opacity==0.35
 env['set_button_enabled'](b,True)
 assert b.sensitive is True and b.opacity==1.0
-print('PASS disabled buttons retain 50% opacity without unlocking controls')
+print('PASS disabled buttons retain 35% opacity without unlocking controls')
 
 choices=env["profile_choices"]([{"name":"My PLA","temp":215},{"name":"PLA","temp":220},{"name":"Bad","temp":900}])
 assert choices[0]==("PLA",210) and choices[-1]==("Unload",150) and ("My PLA",215) in choices and ("Bad",900) not in choices

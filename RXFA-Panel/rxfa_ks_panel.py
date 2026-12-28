@@ -319,7 +319,7 @@ class Panel(ScreenPanel):
     @staticmethod
     def set_button_enabled(button, enabled):
         button.set_sensitive(enabled)
-        button.set_opacity(1.0 if enabled else 0.5)
+        button.set_opacity(1.0 if enabled else 0.35)
 
     def macros(self):
         configured = {x[12:].strip().upper() for x in self._printer.get_config_section_list("gcode_macro ")}
