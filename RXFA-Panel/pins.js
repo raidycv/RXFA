@@ -216,7 +216,7 @@ async function getExisting(){
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(raw){
- if(!raw||raw.includes('variable_cold_trace:'))return raw;
+ if(!raw||raw.includes('variable_retract_direction_fix:'))return raw;
  const rx=raw.replaceAll('\r\n','\n');
  // Generated metadata and runout choices are outside the stock macro template.
  const rev=rx.match(/^variable_rxfa_setup_revision: (\d+)$/m);
@@ -231,7 +231,7 @@ function migrateStock(raw){
  return rev?stampPinSetup({out:migrated,rx},Number(rev[1])).out:migrated
 }
 function migrateKnown(rx,checkCurrent=false){
- if(!rx||(!checkCurrent&&rx.includes('variable_cold_trace:')))return rx;
+ if(!rx||(!checkCurrent&&rx.includes('variable_retract_direction_fix:')))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -263,7 +263,9 @@ function migrateKnown(rx,checkCurrent=false){
  if(checkCurrent)return normalize(reproduce(templateRX))===comparable;
  if(rx.includes('variable_rxfa_print_prefs: 1')){
   if(rx.includes('variable_manual_reload:')){
-   const previous=templateRX.replace('variable_cold_trace: 1\n','').replace("or (op == 'TRACE2' and (not e.can_extrude","or not e.can_extrude").replace('e.target)|abs > 4)) %}\n            {action_raise_error("Check grip','e.target)|abs > 4 %}\n            {action_raise_error("Check grip');
+   const priorDirection=templateRX.replace('variable_retract_direction_fix: 1\n','').replace('MOVE={0 - n} SPEED={speed} ACCEL={s.unload_accel}', 'MOVE={-n} SPEED={speed} ACCEL={s.unload_accel}');
+   if(rx.includes('variable_cold_trace:'))return normalize(reproduce(priorDirection))===comparable?reproduce(templateRX):rx;
+   const previous=priorDirection.replace('variable_cold_trace: 1\n','').replace("or (op == 'TRACE2' and (not e.can_extrude","or not e.can_extrude").replace('e.target)|abs > 4)) %}\n            {action_raise_error("Check grip','e.target)|abs > 4 %}\n            {action_raise_error("Check grip');
    return normalize(reproduce(previous))===comparable?reproduce(templateRX):rx
   }
   const beforePark=__PREPARK__;
@@ -404,7 +406,7 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=n
   if(out.match(pattern)[0]!==line)changes.push(line);
   out=out.replace(pattern,line)
  }
- if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros · cold Sensor 1 search, parking and print handoff');
+ if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros · correct feeder retract direction for cold unload and Park');
  if(arrivalOpts?.inlet===false)changes.unshift('Sensor 1 off · automatic motion locked');
  if(arrivalOpts?.preserveOff)changes.unshift('Sensor 2 off · verification skipped');
  if(arrival)changes.unshift('Before purge · '+arrival);

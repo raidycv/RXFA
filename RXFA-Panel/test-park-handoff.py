@@ -104,3 +104,32 @@ assert 'RXFA_LOAD_FILAMENT' not in mac['_RXFA_INSERT'].render(printer=printer)
 state['manual_reload'] = 0
 assert 'RXFA_LOAD_FILAMENT' in mac['_RXFA_INSERT'].render(printer=printer)
 print('PASS manual recovery prevents automatic reinsertion')
+
+def precut(clear_at):
+    s = {k: ast.literal_eval(v) for k, v in re.findall(r'^variable_(\w+): (.*)$', cfg, re.M) if not v.startswith('{%')}
+    s.update(unload_distance=530, unload_speed=160, hot_load=1, clamped=1)
+    tool = dict(enabled=True, filament_detected=True)
+    p = {'gcode_macro _AUTOLOADER':s,'filament_switch_sensor loader_entry':dict(enabled=True,filament_detected=True),'filament_switch_sensor material_0':tool,'print_stats':dict(state='standby'),'pause_resume':dict(is_paused=False),'virtual_sdcard':dict(is_active=False)}
+    def render(name):
+        lines = mac[name].render(printer=p,params=dict(PRECUT='1',FEEDER_ONLY='1'))
+        assert 'G1 E' not in lines and 'RXFA_CUT' not in lines.replace('_RXFA_CUT_PULL','')
+        for k,v in re.findall(r'VARIABLE=(\w+) VALUE=(.+)', lines):
+            s[k] = ast.literal_eval(v)
+        return lines
+    assert '_RXFA_START_RETRACT PRECUT=1' in render('RXFA_UNLOAD_FILAMENT')
+    render('_RXFA_START_RETRACT')
+    assert s['cold_retract']==2
+    moves=[]
+    for i in range(20):
+        tool['filament_detected']=s['travel']<clear_at
+        lines=render('_RXFA_RETRACT_TICK')
+        assert not re.search(r'MOVE=[0-9]',lines)
+        moves.extend(map(float,re.findall(r'MOVE=-([.0-9]+)',lines)))
+        if 'AUTOLOADER_ABORT' in lines:
+            stop=render('AUTOLOADER_ABORT')
+            assert not s['active'] and 'FEEDER_SERVO_RELEASE' in stop and 'ENABLE=0' in stop
+            return moves
+    raise AssertionError('precut did not stop')
+assert precut(10)==[5,5]+[40]*13
+assert precut(100)==[5]*10
+print('PASS full pre-cut pull, release, motor off and blocked inlet stop')

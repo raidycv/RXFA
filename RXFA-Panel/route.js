@@ -57,6 +57,7 @@ function routeReady(d){return routeIdle(d)&&d.stats?.destinations===1}
 function routePrefsIdle(d){return !!(routeReady(d)&&!d.clamped&&(d.a===0||d.a===6&&d.stats.rxfa_print_prefs===1&&d.entry&&d.tool))}
 function routeLegacy(d){return routeIdle(d)&&(d.stats?.rxfa_controls===1||d.api===5||d.stats?.panel_api===5)}
 function routeAllows(d,i){
+ if(needsRetractFix(d)&&(i===1||i===0&&feederOnlyUnload(d)))return false;
  if(!routeIdle(d))return false;
  const modern=routeReady(d),known=modern||routeLegacy(d),staged=d.a===6&&d.entry&&d.tool,atEntry=d.a===0&&d.entry&&!d.tool;
  return [known&&(allowed(d,'unload')||autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]

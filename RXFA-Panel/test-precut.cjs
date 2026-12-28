@@ -15,6 +15,10 @@ assert(run("allowed(data,'unload')"));
 assert.equal(run("panelCommand('unload',data)"),'RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1');
 assert(!run("coldSkip({...data,running:true})"));
 assert(!run("coldSkip({...data,stats:{...data.stats,gripped_tip:1}})"));
+run("data.stats.rxfa_retract_limit=2");
+assert(!run("allowed(data,'unload')"));
+run("data.stats.retract_direction_fix=1");
+assert(run("allowed(data,'unload')"));
 els.skipCut.checked=false;
 run("data.stats.cut_hook='';data.hotLoad=false;data.stats.hot_load=0");
 els.precut.checked=true;
@@ -25,3 +29,4 @@ for(const x of [{print:'printing',running:true},{paused:true},{sd:true},{service
 }
 assert(run("allowed({...data,tool:false},'load')"));
 run("let reads=0;read=async()=> (reads++,({...data,print:'printing',running:true}));poll=()=>{};act('unload')").then(()=>{assert.equal(run("reads"),2);assert(!calls.length);console.log('PASS pre-cut and print race')});
+assert.equal(run('migrateStock('+JSON.stringify(run('templateRX').replace('variable_retract_direction_fix: 1\n','').replace('MOVE={0 - n} SPEED={speed} ACCEL={s.unload_accel}','MOVE={-n} SPEED={speed} ACCEL={s.unload_accel}'))+')'),run('templateRX'));

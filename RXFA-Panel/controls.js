@@ -1,4 +1,24 @@
 let strandX=null, strandFrame=null, strandGoal=24, strandSpeed=100, strandLast=0, strandFlow=false;
+// Distance along a rest-to-rest trapezoidal move, including short triangular moves.
+function feedPosition(mm,rate,accel,t){
+ if(!(accel>0))return Math.min(mm,t*rate);
+ const peak=Math.min(rate,Math.sqrt(mm*accel)),ramp=peak/accel,end=mm/peak+ramp;
+ if(t>=end)return mm;
+ if(t<ramp)return accel*t*t/2;
+ return t>end-ramp?mm-accel*(end-t)**2/2:peak*(t-ramp/2)
+}
+let loadLeg=null;
+function feedLeg(d,slow,length){
+ const approach=Math.max(0,Math.min(length,d.stats?.approach_distance||0));
+ const start=slow?length-approach:0,mm=slow?approach:length-approach;
+ const rate=(slow?d.stats?.approach_speed:d.speed)||d.stats?.load_speed||80;
+ const scale=390/length;
+ if(!loadLeg||loadLeg.slow!==slow){
+  loadLeg={slow,start,mm,rate,scale,accel:d.stats?.load_accel,at:performance.now()};
+  strandX=180+start*scale
+ }
+ return 180+(start+mm)*scale
+}
 function paintStrand(){
  for(const id of ['strand','flow']){
   $(id).setAttribute('x2',strandX);
@@ -9,7 +29,10 @@ function advanceStrand(now){
  strandFrame=null;
  const step=strandSpeed*Math.min(.08,Math.max(0,(now-strandLast)/1000));
  strandLast=now;
- strandX+=Math.sign(strandGoal-strandX)*Math.min(step,Math.abs(strandGoal-strandX));
+ if(loadLeg){
+  const l=loadLeg;
+  strandX=Math.min(strandGoal,180+l.scale*(l.start+feedPosition(l.mm,l.rate,l.accel,Math.max(0,now-l.at)/1000)))
+ }else strandX+=Math.sign(strandGoal-strandX)*Math.min(step,Math.abs(strandGoal-strandX));
  paintStrand();
  if(strandX!==strandGoal)strandFrame=requestAnimationFrame(advanceStrand)
 }
@@ -147,7 +170,8 @@ function drawMotion(d){
  const sign=shared?-1:retryLeg||(phase===2||motionIntent==='back'||motionIntent==='unload'||jogDirection<0||d?.stats?.jog_dir<0?-1:1);
  const engaged=d?.grip??(d?.stats?.rxfa_controls===1?!!d?.clamped:!!(d?.clamped||[1,2,3,4].includes(phase)));
  const gripping=!!d&&engaged&&!printing;
- const turning=shared||!!(gripping&&(phase===1||phase===2||retryLeg||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
+ const approaching=phase===4&&d?.stats?.approach_pending===0&&!d.tool&&!d.retries;
+ const turning=shared||!!(gripping&&(phase===1||phase===2||approaching||retryLeg||jogDirection||d?.stats?.jog_dir||['feed','back'].includes(motionIntent)));
  if(!printing||paused||!Number.isFinite(d?.extrusion)){lastExtrusion=null;extrusionUntil=0}
  else if(lastExtrusion!==d.extrusion){if(lastExtrusion!==null){extrusionSign=Math.sign(d.extrusion-lastExtrusion)||1;extrusionUntil=Date.now()+1600}lastExtrusion=d.extrusion}
  const printExtruding=printing&&!paused&&Date.now()<extrusionUntil;
@@ -167,7 +191,7 @@ function drawMotion(d){
  put('cycleProgress',d&&cycle?'Cycle · '+Math.max(0,Math.round((Date.now()-cycle.at)/1000))+' s'+(Number.isFinite(mm)?' · '+Math.max(0,Math.round(mm-(cycle.mm??mm)))+' mm commanded':''):'');
  const movingLine=turning||head;
  const arrow=$('travelArrow');
- arrow.setAttribute('visibility',movingLine&&!printing&&(phase===1||phase===2||shared||retryLeg)?'visible':'hidden');
+ arrow.setAttribute('visibility',movingLine&&!printing&&(phase===1||phase===2||approaching||shared||retryLeg)?'visible':'hidden');
  arrow.setAttribute('transform',sign<0?'rotate(180 440 173)':'rotate(0)');
  const retract=phase===2||shared;
  const parkX=555-245*Math.min(1,(d?.stats?.park_distance||0)/(d?.limit||620));
@@ -185,11 +209,20 @@ function drawMotion(d){
  }else if(live&&turning&&d?.entry&&!d.tool){
   tip=sign>0?570:125;speed=forwardSpeed
  }
- if(retryLeg){
+ const search=live&&gripping&&d.entry&&!d.tool&&!retryLeg&&!shared&&sign>0&&(phase===1||approaching)&&!d.stats?.print_seek&&typeof requestAnimationFrame==='function'&&typeof performance!=='undefined';
+ if(!search)loadLeg=null;
+ if(search){
+  tip=feedLeg(d,approaching,length);
+  speed=loadLeg.rate*loadLeg.scale
+ }else if(retryLeg){
   const span=Math.max(35,Math.min(140,450*(d.stats?.retry_retract||10)/(d.limit||620)));
   tip=retryLeg<0?570-span:570;
   speed=Math.max(20,Math.abs((strandX??570)-tip)/Math.max(.1,(retryVisual.end-Date.now())/1000));
- }else if(phase===4&&!d.tool){tip=570;speed=forwardSpeed}
+ }else if(phase===4&&!d.tool){
+  tip=d.stats?.approach_pending===1?570-390*(d.stats.approach_distance||0)/length:570;
+  speed=forwardSpeed
+ }
+ if(live&&phase===0&&d?.stats?.remove_tip&&d.entry&&!d.tool)tip=112;
  if(shared||head&&!printing){
   tip=613;strandX=613
  }
