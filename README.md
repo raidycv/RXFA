@@ -4,7 +4,7 @@
 
 **[Lightweight RXFA installer · SSH](#installation)** · [Update RXFA](#update-rxfa) · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager)
 
-[KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
+[Web UI guide](#web-ui-guide) · [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
 [![RXFA V3.3 with grip indicator on the optional lid](Media/V3.3/RXFA-V3.3-Grip-Indicator.webp)](Media/V3.3/RXFA-V3.3-Grip-Indicator.webp)
 
@@ -82,29 +82,39 @@ The cutaway video shows the earlier V3 mechanism. The [previous V3 files](STL/V3
 
 **🌐 Multilingual web panel** — Choose English, Português, Español or 简体中文 (Simplified Chinese) using the globe before **Pin setup** on the main page. Your browser remembers your choice. The main controls and settings are translated. Some help text and diagnostic messages remain in English.
 
-### Web interface preview
+<a id="web-interface-preview"></a>
 
-Screenshots from offline demo mode. Click any image to enlarge.
+### Web UI guide
 
-**Overview** — Animated filament path and servo grip, nozzle temperature and cooldown in Controls, cutter and homing shortcuts, material presets, print-cycle options and an optional square camera preview. The filament color can follow supported G-code metadata.
+**Overview** shows RXFA connected to Mainsail with a live nozzle camera. The five examples below it use the offline panel. Click any image to enlarge it.
 
-**[Watch the 15-second loading and grip-release demo](https://raidycv.github.io/RXFA/videos/#ui)** · Offline simulation; the camera preview uses a sample image.
+[![Connected Mainsail dashboard with the Original drive, green filament and live nozzle camera](Media/RXFA-UI/overview-mainsail.webp)](Media/RXFA-UI/overview-mainsail.webp)
 
-[![RXFA connected in Mainsail with the filament path, controls and live nozzle camera](Media/RXFA-UI/overview-mainsail.webp)](Media/RXFA-UI/overview-mainsail.webp)
+- **Filament path** starts in **Original** view. Choose **Twin Rail** from the dropdown to switch designs. Check the sensor readings below the animation to confirm filament position.
+- **Controls** shows nozzle temperature and provides loading, unloading, cutting and homing shortcuts. Select **Already cut** to skip the cutter on the next unload.
+- **Filament actions** lets you choose a material, set cooldown and select what happens before a print, after a print or on cancellation. Choose **Apply & restart** while idle and wait for Klipper to reconnect.
 
-| Calibration | Diagnostics |
+[Watch the 15-second loading and grip-release demo](https://raidycv.github.io/RXFA/videos/#ui) · Offline simulation with a sample camera image.
+
+#### Pin setup
+
+On a connected printer, select **Read printer**. Verify the board revision, MCU, motor socket and sensor pins against your wiring. The offline example shows the manual fields. **No toolhead sensor** is a separate staging-only setup.
+
+[![Manual feeder, servo and filament sensor pins](Media/RXFA-UI/pin-setup.webp)](Media/RXFA-UI/pin-setup.webp)
+
+#### Calibration and unload settings
+
+| Calibration · Step 5 | Settings → Unload |
 |---|---|
-| [![Calibration wizard](Media/RXFA-UI/calibration.png)](Media/RXFA-UI/calibration.png) | [![Diagnostics](Media/RXFA-UI/diagnostics.png)](Media/RXFA-UI/diagnostics.png) |
-| Guided setup, servo and sensor checks, motor direction and travel calibration. | Cycle statistics, retry counts, error history and diagnostic report export. |
+| [![Set search distance and measure feeder travel](Media/RXFA-UI/calibration.webp)](Media/RXFA-UI/calibration.webp) | [![Unload settings with shared retract, park distance and speed](Media/RXFA-UI/settings.webp)](Media/RXFA-UI/settings.webp) |
+| Enter the **Tip past entry switch** and an independent **Search limit**. Select **Measure travel**. When Sensor 1 triggers, review the result and choose **Use in Feed settings**. RXFA adds the tip offset once. | **Park distance** sets how far to pull toward the feeder after Sensor 1 clears. Keep the tip inside the PTFE tube. You can set this without entering a staging-only PTFE distance. |
 
-| Material profiles | Settings |
+#### Material profiles and diagnostics
+
+| My profiles | Diagnostics |
 |---|---|
-| [![Material profile editor](Media/RXFA-UI/material-profiles.png)](Media/RXFA-UI/material-profiles.png) | [![Autoloader settings](Media/RXFA-UI/settings.png)](Media/RXFA-UI/settings.png) |
-| Save custom materials, filament colors, temperatures, speeds and purge distances. | Tune the autoloader, search parameters, back up or restore configuration. |
-
-**Pin setup** — Board and motor socket presets, MCU selection, sensors and macro configuration.
-
-[![RXFA pin setup](Media/RXFA-UI/pin-setup.png)](Media/RXFA-UI/pin-setup.png)
+| [![Material profile editor with color, nozzle temperature, feed speed, grip and purge](Media/RXFA-UI/material-profiles.webp)](Media/RXFA-UI/material-profiles.webp) | [![Cycle statistics, recent issues and diagnostic report export](Media/RXFA-UI/diagnostics.webp)](Media/RXFA-UI/diagnostics.webp) |
+| Save a material’s color, temperature, feed speed, grip and purge length. Use **Apply tuning** to apply its tuning values. | Review loads, unloads, retries and estimated travel. The demo shows browser totals. On a connected printer, check totals since Klipper started and lifetime totals when persistence is configured. Select **Export diagnostic report** for troubleshooting. |
 
 [Panel ZIP](https://github.com/raidycv/RXFA/raw/refs/heads/main/Downloads/RXFA-Panel-v1.0.0.zip) · **[Install RXFA](#installation)** · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager) · [Uninstall](RXFA-Panel/UNINSTALL.md) · [Complete uninstall](RXFA-Panel/UNINSTALL.md#complete-uninstall) · [Panel RXFA.cfg](https://github.com/raidycv/RXFA/raw/refs/heads/main/RXFA-Panel/examples/RXFA.cfg) · [Full RXFA ZIP](https://github.com/raidycv/RXFA/archive/refs/heads/main.zip)
 
@@ -149,7 +159,7 @@ The installer detects supported dashboards in their default locations. If you on
 4. Klipper restarts automatically when idle. RXFA waits for Klipper to report the newly saved configuration as active, then refreshes to the main panel. If a restart is deferred, do it after the print is completed. Check every installed sensor with and without filament before running the motor.
 5. Open **Calibration**, check servo endpoints, direction and configured travel, then supervise the first load and unload cycles.
 
-[![RXFA pin setup — offline example](Media/RXFA-UI/pin-setup.png)](RXFA-Panel/PINS.md)
+[View the Pin setup example](#pin-setup) · [Full wiring and sensor guide](RXFA-Panel/PINS.md)
 
 The [feeder-only setup](RXFA-Panel/PINS.md#choose-your-sensors) uses a separate configuration with limited destination controls and no standard KlipperScreen menu.
 
@@ -169,9 +179,11 @@ Refresh the dashboard, open Pin setup and review any configuration upgrade promp
 
 ### KlipperScreen installation
 
-[![RXFA KlipperScreen touchscreen controls — illustrative v1.0.0 preview](Media/RXFA-V3-KlipperScreen-UI.png)](Media/RXFA-V3-KlipperScreen-UI.png)
+[![RX Autoloader touchscreen with Load, Unload, Retry, Abort cycle, Cut and temperature controls](Media/RXFA-UI/klipperscreen.webp)](Media/RXFA-UI/klipperscreen.webp)
 
-*Illustrative preview of the stable touchscreen panel. Available controls depend on printer state and your RXFA configuration.*
+*Illustration of the current KlipperScreen layout. Available controls depend on printer state and configuration.*
+
+Check the entry sensor, toolhead sensor and nozzle temperature at the top. **Cut** runs the cutter separately. **Feeder only · no heat** is for filament already free of the extruder gears. The combined **G28 XY** shortcut appears when configured.
 
 Install the optional touchscreen panel after the web UI and compatible RXFA.cfg are configured, and while the printer is idle.
 
