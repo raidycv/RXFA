@@ -24,12 +24,14 @@ The panel persists all print integration preferences, preserves unsaved selectio
 
 ### Mainsail · Voyager UI · Fluidd
 
-SSH into the printer host. For a new install, run
+SSH into the printer host. For a new install, use a partial clone with sparse checkout. It downloads only `RXFA-Panel/` and `Klipper/`; CAD, STL, assembly guides, videos and other project media are excluded.
 
 ```bash
 cd ~ &&
-git clone https://github.com/raidycv/RXFA.git &&
-python3 RXFA/RXFA-Panel/setup.py install
+git clone --filter=blob:none --sparse https://github.com/raidycv/RXFA.git &&
+cd RXFA &&
+git sparse-checkout set RXFA-Panel Klipper &&
+python3 RXFA-Panel/setup.py install
 ```
 
 Already have `~/RXFA`? Upgrade instead.
