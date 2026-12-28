@@ -179,7 +179,7 @@ Refresh the dashboard, open Pin setup and review any configuration upgrade promp
 
 ### KlipperScreen installation
 
-[![RX Autoloader touchscreen with Load, Unload, Retry, Abort cycle, Cut and temperature controls](Media/RXFA-UI/klipperscreen-preview.png)](Media/RXFA-UI/klipperscreen-preview.png)
+[![RX Autoloader touchscreen with Load, Unload, Retry, Abort cycle, Cut and temperature controls](Media/RXFA-UI/klipperscreen-bezel.png)](Media/RXFA-UI/klipperscreen-bezel.png)
 
 *Illustration of the current KlipperScreen layout. Available controls depend on printer state and configuration.*
 
