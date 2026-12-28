@@ -238,6 +238,7 @@ function checkHeatUnload(d){
 $('cancelHeatUnload').onclick=e=>{e?.stopPropagation();cancelHeatUnload()};
 function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
+ $('heatSet').hidden=false;
  routeHeatChoice=null;$('heatRoute').hidden=true;$('heatUnload').hidden=false;drawCutUnload(data);
  $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
@@ -268,7 +269,12 @@ async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnl
   }
   if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
   if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target+(inline?' PURGE='+mm:''):(heatState.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
-  else {data.target=target;if(autoUnload){data.temp=target;data.hot=target>=170}}
+  else {
+   if(finish&&(data.a!==6||!data.entry||!data.tool||target<170))throw Error('Stage filament and choose at least 170 °C.');
+   data.target=target;
+   if(autoUnload||finish){data.temp=target;data.hot=target>=170}
+   if(finish)simulate('finish')
+  }
   if(autoUnload&&document.hidden){put('heatUnloadStatus','Automatic unload cancelled: page hidden. Heater target unchanged.')}
   else if(autoUnload){heatUnloadIntent=unloadSnapshot(heatState,target);$('cancelHeatUnload').hidden=false;put('heatUnloadStatus','Waiting for '+target+' ±4 °C · keep this page open.')}
   if(quickCool)put('coolStatus',live?'Cooldown requested · target 0 °C':'Demo · target 0 °C');
@@ -396,7 +402,13 @@ for(const [name,temp] of Object.entries({PLA:210,PETG:240,ABS:250,ASA:255,PA:260
  const b=document.createElement('button');b.textContent=name+' '+temp+'°';if(temp===150)b.title='Preheat only; normal extrusion temperature limits still apply';b.onclick=()=>{$('heatTarget').value=temp};$('profiles').append(b)
 }
 $('stageHeat').onclick=()=>openHeat('Choose a profile and verify the target for your filament.');
-$('heatFinish').onclick=()=>setTarget($('heatTarget').value,true);
+$('heatFinish').onclick=()=>{
+ if(live&&data?.a===6&&data.stats?.heat_goal===undefined){
+  if(!trialFinishable(data))return;
+  return routeBegin(4,$('heatTarget').value,true)
+ }
+ return setTarget($('heatTarget').value,true)
+};
 $('cutNow').onclick=async()=>{
  if(!data?.stats?.cut_hook)return $('editCut').onclick();
  if(pending||!hookIdle(data)||!data.stats?.cut_hook||precut(data))return;

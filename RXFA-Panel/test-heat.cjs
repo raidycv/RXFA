@@ -38,6 +38,26 @@ run(html.split('<script>')[1].split('</script>')[0]);
  run("heatUnloadIntent=unloadSnapshot(data,210);checkHeatUnload({...data,target:220})");assert.equal(run('heatUnloadIntent'),null);
  run("heatUnloadIntent=unloadSnapshot(data,210);read=async()=>({...data,running:true,print:'printing'})");await run('checkHeatUnload(data)');assert.equal(calls.length,2);
  console.log('PASS queued unload at ±4°C, target and active-print cancellation, fresh recheck, and cold limit');
+ // Calibration can repeat a cold stage and retract without running a hot handoff.
+ calls.length=0;
+ run("demo();live=true;step=5;view='guide';Object.assign(data,{paused:false,sd:false,running:false,print:'standby',tool:false,entry:true,temp:25,target:0,hot:false,stats:{destinations:1,rxfa_controls:1,rxfa_cold_unload:1,rxfa_unload:1,heat_goal:0}});render();read=async()=>({...data})");
+ assert(!els.startTrial.disabled);await els.startTrial.onclick();
+ assert.deepEqual(calls,['RXFA_LOAD_FILAMENT PREPARE=1']);
+ run("Object.assign(data,{tool:true,a:6});data.stats.prepare_only=1;render()");
+ assert(!els.unloadTrial.disabled);await els.unloadTrial.onclick();
+ assert.equal(calls[1],'RXFA_UNLOAD_FILAMENT');
+ run("Object.assign(data,{tool:false,a:0});render()");
+ await els.startTrial.onclick();assert.equal(calls[2],'RXFA_LOAD_FILAMENT PREPARE=1');
+ run("Object.assign(data,{tool:true,a:6});render()");
+ assert(!els.endTrial.disabled);els.endTrial.onclick();
+ assert(els.heatBox.open&&!els.heatFinish.hidden);assert.equal(calls.length,3);
+ els.heatTarget.value='150';await els.heatFinish.onclick();assert.equal(calls.length,3);
+ els.heatTarget.value='210';run("read=async()=>({...data,paused:true})");await els.heatFinish.onclick();assert.equal(calls.length,3);
+ run("read=async()=>({...data})");await els.heatFinish.onclick();
+ assert.equal(calls[3],'RXFA_PREHEAT_FINISH TARGET=210');
+ run("data.stats.heat_goal=210;render()");assert(els.endTrial.disabled&&els.unloadTrial.disabled);
+ run("data.stats.heat_goal=0;data.running=true;render()");assert(els.endTrial.disabled&&els.unloadTrial.disabled);
+ console.log('PASS calibration repeat, staged cold finish, temperature prompt and paused interlock');
  // New destination flow from the entry sensor, including a cold prompt.
  calls.length=0;
  run("demo();live=true;Object.assign(data,{paused:false,sd:false,running:false,print:'standby',tool:false,entry:true,temp:25,target:0,hot:false,hotLoad:false,stats:{destinations:1,rxfa_controls:1,heat_goal:0,purge_distance:24}});render();read=async()=>({...data});$('routeTemp').value=240");

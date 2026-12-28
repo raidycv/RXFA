@@ -63,3 +63,11 @@ Enter the tip offset from the entry switch and an estimated maximum feeder movem
 The measured travel field starts empty. Measure travel fills it with the commanded distance when Sensor 1 triggers. This is an estimate in steps of up to 5 mm. You can enter a measured value yourself. Exclude the tip offset and any Sensor 2 travel from this field.
 
 For example, 742 mm of travel plus an 8 mm tip offset gives a suggested search distance of 750 mm. Release and exit maintenance, select **Use in Feed settings**, review the change and save. The panel checks the active configuration after an idle restart.
+
+## Step 6 · Test a full cycle
+
+**Done** advances each calibration prompt without certifying the checks or sending a printer command. Leave maintenance using **Release & exit** before testing. Filament insertion can start auto-loading if enabled.
+
+With a compatible RXFA configuration, **Load to handoff** stages filament at Sensor 1 without starting the extruder. **Unload** lets you repeat the test. A staged feeder-only retract can run cold when supported. Filament already in the extruder may require heating.
+
+For staged filament, choose **Finish load**, select the correct material temperature and confirm **Heat & finish**. Klipper waits for extrusion permission and a nozzle temperature within 4 °C of the target. Check the purge before moving on. **Done** does not cancel a pending heat or motion command. Use **Abort cycle** to cancel a pending handoff and check the heater target separately.

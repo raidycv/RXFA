@@ -89,7 +89,7 @@ const lessons=[
  ['Test the servo','Disconnect the linkage for the first test. Engage, then release the servo. Check for binding and verify the open and closed positions before reconnecting.'],
  ['Check direction','Keep both sensors clear. Engage the servo, feed 1 mm at low speed and check that the gears turn toward the toolhead. Release and exit maintenance. If reversed, correct direction in Pin setup before continuing.'],
  ['Set search distance','Enter an estimated search limit independent of Feed settings, or type measured travel below. The search ends at Sensor 1. Sensor 2 is a separate measurement.'],
- ['Test a full cycle','Reconnect the linkage. Heat the nozzle appropriately. Inserting filament outside maintenance can start loading automatically. Use Test load only if idle. Finish a staged load when hot and verify the purge.'],
+ ['Test a full cycle','Exit maintenance and reconnect the linkage. Load stops at Sensor 1. Unload to repeat, or choose Finish load and confirm the material temperature for handoff and purge. Insertion can trigger automatic loading.'],
  ['Verify configuration','Check the running distance and back up your values in Settings. Save any remaining edits there. A printer save creates a verified configuration backup. Klipper restarts automatically if idle.']
 ];
 function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase=-1;clearTimeout(timeoutDemo);put('motionNote','');put('traceResult','');$('measure').value=''}
@@ -106,7 +106,7 @@ $('skipCheck').onclick=()=>{
  step++;
  refreshWork()
 };
-$('advance').onclick=()=>{if(step===6){resetGuide();visit('overview');return}seen.delete('skipped'+step);step++;if(step===5){trialPassed=false;if(!live&&!data.tool){data.entry=true;data.tip=180;render()}}refreshWork()};
+$('advance').onclick=()=>{if(moving)stopRequested=true;if(step===6){resetGuide();visit('overview');return}seen.delete('skipped'+step);step++;if(step===5){trialPassed=false;if(!live&&!data.tool){data.entry=true;data.tip=180;render()}}refreshWork()};
 function suggestedDistance(){
  const travel=Number($('measure').value),offset=Number($('traceOffset').value);
  if(!$('measure').value||$('traceOffset').value===''||!Number.isFinite(travel)||travel<1||
@@ -122,15 +122,68 @@ $('applyDistance').onclick=async()=>{
 };
 $('traceOffset').oninput=$('measure').oninput=wizard;
 $('reviewFinal').onclick=()=>$('openSet').click();
-for(const [id,k] of Object.entries({startTrial:'load',endTrial:'finish',cancelTrial:'abort',heatTrial:'demoHeat'}))$(id).onclick=()=>$(k).click();
+function trialAvailable(d){
+ return !!(d&&d.ready&&d.enabled&&!d.service&&!d.running&&!d.paused&&!d.sd&&!d.stats?.ptfe_mm&&
+  !pending&&!routeIntent&&!heatUnloadIntent&&!d.stats?.heat_goal&&(!live||routeIdle(d)))
+}
+function trialFinishable(d){
+ return trialAvailable(d)&&d.tool&&d.entry&&d.a===6
+}
+$('startTrial').onclick=()=>{
+ if(!trialAvailable(data)||!allowed(data,'load'))return;
+ trialPassed=false;
+ if(!live)return simulate('prepare');
+ if(routeAllows(data,2)){
+  put('routeResult','');
+  return routeRun(2).then(()=>{if($('routeResult').textContent)put('motionNote',$('routeResult').textContent)})
+ }
+};
+$('unloadTrial').onclick=()=>{
+ if(!trialAvailable(data))return;
+ trialPassed=false;
+ if(allowed(data,'unload'))return act('unload');
+ if(autoUnloadEligible(data,300)){
+  openHeat('Select the material temperature, then Set target & unload.');
+  $('heatFinish').hidden=true
+ }
+};
+$('endTrial').onclick=()=>{
+ if(!trialFinishable(data))return;
+ openHeat('Confirm the material temperature. Handoff and purge start only when the nozzle is ready.');
+ if(!$('heatBox').open)return;
+ $('heatTarget').value=data.target>=170?Math.round(data.target):'';
+ $('heatUnload').hidden=$('homeCutUnload').hidden=true;
+ $('heatSet').hidden=true;
+ $('heatFinish').hidden=false;
+};
+$('cancelTrial').onclick=()=>act('abort');
+$('cancelTrialWait').onclick=()=>{
+ cancelHeatUnload();cancelRoute();wizard()
+};
+function drawTrial(d){
+ const ready=trialAvailable(d);
+ $('startTrial').disabled=!ready||!allowed(d,'load')||(live&&!routeAllows(d,2));
+ $('unloadTrial').disabled=!ready||!(allowed(d,'unload')||autoUnloadEligible(d,300));
+ $('endTrial').disabled=!trialFinishable(d);
+ $('cancelTrial').disabled=pending||!allowed(d,'abort')||!!(d?.running||d?.paused||d?.sd);
+ $('cancelTrialWait').hidden=!routeIntent&&!heatUnloadIntent;
+ if(!d)return message(d);
+ if(d.stats?.heat_goal)return 'Heating to '+d.stats.heat_goal+' °C · '+Math.round(d.temp)+' °C. Finish is queued. Abort cancels the cycle but leaves the heater target unchanged.';
+ if(heatUnloadIntent||routeIntent)return 'Heating to '+(heatUnloadIntent||routeIntent).target+' °C · '+Math.round(d.temp)+' °C. Keep the panel open.';
+ if(pending)return 'Waiting for printer…';
+ if(d.service)return 'Use Release & exit before testing a cycle.';
+ if(!trialPassed&&d.a===0&&d.tool&&ready)return 'Toolhead occupied. Unload before starting another test.';
+ if(trialFinishable(d))return 'Staged at Sensor 1. Unload to repeat or select Finish load.';
+ if(trialPassed&&d.tool&&d.a===0)return 'Load completed. Verify the purge or unload to repeat.';
+ if(live&&ready&&d.a===0&&!d.tool&&!routeReady(d))return 'Update RXFA.cfg to enable staging at Sensor 1.';
+ return message(d)
+}
 function wizard(){
  const d=data,armed=d?.service;
  put('stepNo','Step '+(step+1)+' / 7');$('stepMeter').value=step+1;
  put('stepTitle',lessons[step][0]);put('stepCopy',lessons[step][1]);
  $('previous').disabled=!step||pending;
  $('distanceForm').hidden=step!==4;$('reviewFinal').hidden=step!==6;$('trial').hidden=step!==5;
- $('heatTrial').hidden=live||d?.a!==6||d.hot;
- for(const [id,k] of Object.entries({startTrial:'load',endTrial:'finish',cancelTrial:'abort'}))$(id).disabled=pending||!allowed(d,k)||!!(live&&(d?.paused||d?.sd));
  if(step===1&&armed){seen.add('in'+d.entry);seen.add('out'+d.tool)}
  const suggestion=suggestedDistance();
  if(step===4){
@@ -141,23 +194,22 @@ function wizard(){
    $('measure').value?'Check travel and tip offset. Total must be 1–5000 mm.':'Enter measured travel or run Measure travel. Do not include the tip offset twice.')
  }
  const sensorPass=['intrue','infalse','outtrue','outfalse'].every(x=>seen.has(x));
- const gates=[armed,armed&&sensorPass&&!d.entry&&!d.tool,armed&&seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped,seen.has('direction')&&!armed,d&&!armed&&d.limit===suggestion,trialPassed&&d?.tool&&d.a===0,!armed];
- const hints=[live?'Host · '+location.host:'Simulation only · No printer commands',sensorPass?'Both switches changed state. Clear both to continue.':'Entry and toolhead must each change state.',seen.has('GRIP')?'Confirm release before continuing.':'Engage with the path empty.',seen.has('direction')?'Check direction, then release & exit.':'Use a 1 mm forward jog at 5 mm/s or less.','Running search distance · '+(d?.limit??'—')+' mm',trialPassed?'Load completed. Confirm the purge.':pending?'Waiting for printer…':message(d),'Running distance · '+(d?.limit??'—')+' mm'];
+ const hints=[live?'Host · '+location.host:'Simulation only · No printer commands',sensorPass?'Both switches changed state. Clear both to continue.':'Entry and toolhead must each change state.',seen.has('GRIP')?'Confirm release before continuing.':'Engage with the path empty.',seen.has('direction')?'Check direction, then release & exit.':'Use a 1 mm forward jog at 5 mm/s or less.','Running search distance · '+(d?.limit??'—')+' mm',step===5?drawTrial(d):'','Running distance · '+(d?.limit??'—')+' mm'];
  $('skipCheck').hidden=false;
  put('skipCheck',step===6?'Skip & close':'Skip');
  const skipped=lessons.filter((_,i)=>seen.has('skipped'+i)).map(x=>x[0]);
  let hint=hints[step];
  if(step===6&&skipped.length)hint+=' · Skipped: '+skipped.join(', ');
  if(step>=1&&step<=3&&d){
-  if(!armed&&step<3)hint='Enter maintenance to continue.';
+  if(!armed&&step<3)hint='Enter maintenance before testing.';
   else if(armed&&step===3)hint=seen.has('direction')?'Check direction, then release & exit.':'Test with the path empty or skip this check.';
   else if(armed&&d.clamped)hint='Release the servo to verify this step, or skip.';
-  else if(step===2&&armed&&d.grip==null)hint=gates[2]?'Confirm the servo opened and closed visually.':'No grip switch required. Engage and release with the path empty, or skip.';
+  else if(step===2&&armed&&d.grip==null)hint=seen.has('GRIP')&&seen.has('RELEASE')&&!d.clamped?'Confirm the servo opened and closed visually.':'No grip switch required. Engage and release with the path empty, or skip.';
   if(armed&&(d.entry||d.tool)&&step>=2)hint+=' Clear the filament path before testing.';
  }
- if(armed&&step>=3)hint+=' Skipping leaves maintenance on.';
- put('guideHint',hint);$('advance').disabled=pending||!d||!gates[step]||d.running||d.paused||d.sd||!d.ready||!d.enabled;
- put('advance',['Continue →','Sensors verified →','Servo verified →','Direction verified →','Distance verified →','Purge verified →','Finish calibration'][step])
+ if(armed&&step>=3)hint+=' Changing steps leaves maintenance on.';
+ put('guideHint',hint);
+ put('advance','Done')
 }
 function permit(d,op){
  if(!d||d.api!==5||d.a!==0)return false;

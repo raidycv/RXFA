@@ -116,6 +116,8 @@ Refresh cameras|Atualizar câmeras|Actualizar cámaras|刷新摄像头
 Save display settings|Salvar exibição|Guardar visualización|保存显示设置
 Feeder checks|Testes do alimentador|Pruebas del alimentador|供料器检查
 Measure travel|Medir percurso|Medir recorrido|测量行程
+Done|Concluído|Listo|完成
+Load to handoff|Carregar até a transferência|Cargar hasta la transferencia|送料至交接点
 Skip|Pular|Omitir|跳过
 Continue →|Continuar →|Continuar →|继续 →
 ← Back|← Voltar|← Volver|← 返回

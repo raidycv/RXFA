@@ -314,3 +314,7 @@ html[data-drive=original] .originalFrame{display:inline}
  :is(#wiring,#motorDialog,#settings)>.row:first-child{padding-bottom:4px;margin-bottom:4px}
  :is(#wiring,#motorDialog,#settings) h2{font-size:18px}
 }
+
+#trial:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#wizard #advance{background:#20574f;color:#ecfffa;border:1px solid #41877c;min-width:90px}
+#heatBox #heatFinish{width:100%;margin:10px 0;background:#20574f;color:#ecfffa;border-color:#41877c}

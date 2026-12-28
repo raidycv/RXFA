@@ -16,7 +16,10 @@ const tick=()=>new Promise(setImmediate);
  assert.throws(()=>run("unpackValues(JSON.stringify({format:'rxfa-values',version:2,values:defaults}))"));
  assert.throws(()=>run("compatibility('variable_panel_api: 6')"));
  assert(run("compatibility(templateRX).includes('API 5')"));
- click('guide');assert(els.advance.disabled);
+ click('guide');assert(!els.advance.disabled);assert.equal(els.advance.textContent,'Done');
+ for(let i=0;i<7;i++){assert.equal(run('step'),i);click('advance')}
+ assert.equal(run('view'),'overview');assert.equal(calls.length,0);
+ click('guide');
  for(let i=0;i<7;i++){
   assert.equal(run('step'),i);assert(!els.skipCheck.hidden);click('skipCheck')
  }
@@ -28,14 +31,17 @@ const tick=()=>new Promise(setImmediate);
  assert(!run("seen.has('skipped2')"));
  await click('engage');els.jogSize.value='1';els.jogRate.value='5';
  const m=click('forwardJog');queue.pop()();await m;await click('leave');click('advance');
- assert.equal(run('step'),4);assert(els.advance.disabled);assert(!els.measure.value);
+ assert.equal(run('step'),4);assert(!els.advance.disabled);assert(!els.measure.value);
  els.traceOffset.value='8';els.measure.value=String(run('data.limit')-8);els.measure.oninput();
  els.settings.showModal=function(){this.open=true};
  els.measure.value='742';els.measure.oninput();assert(!els.applyDistance.disabled);await click('applyDistance');
  assert(els.settings.open);assert.equal(run('draft.max_travel'),750);els.settings.open=false;
  els.measure.value=String(run('data.limit')-8);els.measure.oninput();
  click('advance');await click('startTrial');flush();
- assert.equal(run('step'),5);assert(run('trialPassed'));click('advance');click('advance');
+ assert.equal(run('step'),5);assert.equal(run('data.a'),6);
+ els.heatBox.showModal=function(){this.open=true};els.heatBox.close=function(){this.open=false};
+ await click('endTrial');assert(els.heatBox.open);els.heatTarget.value='210';
+ await click('heatFinish');flush();assert(run('trialPassed'));click('advance');click('advance');
  assert.equal(run('view'),'overview');assert.equal(run('demoStats.loads'),1);await click('unload');flush();assert.equal(run('demoStats.unloads'),1);
  assert.equal(calls.length,0);
  for(const key of ['paused:true','sd:true','running:true','enabled:false','tool:true','hot:false','grip:false','clamped:false','a:1','api:4','ready:false'])assert(!run("permit({...data,hot:true,service:true,grip:true,clamped:true,"+key+"},'JOG')"),key);

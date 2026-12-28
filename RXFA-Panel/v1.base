@@ -212,13 +212,13 @@ $('scenario').onchange=()=>{
 $('demoHeat').onclick=()=>{if(!live&&data.a===6){Object.assign(data,{hot:true,temp:205,target:205});render()}};
 function simulate(k){
  $('scenario').value='ready';
- if(k==='finish'){timers.forEach(clearTimeout);Object.assign(data,{a:1,grip:true,temp:205});render();timers=[setTimeout(()=>{Object.assign(data,{a:0,grip:false});render()},1200)];return}
+ if(k==='finish'){timers.forEach(clearTimeout);Object.assign(data,{a:1,grip:true,temp:data.target||205});render();timers=[setTimeout(()=>{Object.assign(data,{a:0,grip:false});render()},1200)];return}
  if(k==='retry')data.retries=0;
  let step=(ms,patch)=>timers.push(setTimeout(()=>{Object.assign(data,patch);render()},ms));
  if(k==='abort'){cycle=null;demo();log('Simulated cycle cleared');return}
  if(k==='unload'){
  timers.forEach(clearTimeout);timers=[];Object.assign(data,{a:2,grip:true,feederRetracting:feederOnlyUnload(data)});render();step(700,{tool:false,tip:390});step(1600,{tip:112});step(2300,{a:0,entry:false,grip:false,tip:24,feederRetracting:false});step(3700,{entry:true,tip:180});return}
- Object.assign(data,{a:1,grip:true});render();step(550,{tip:310});step(1200,{tip:460});step(1850,{tip:613});step(2350,{a:4,tool:true});if(!data.hotLoad){step(3150,{a:6,grip:false});return}step(3150,{a:1});step(4100,{a:0,grip:false});
+ Object.assign(data,{a:1,grip:true});render();step(550,{tip:310});step(1200,{tip:460});step(1850,{tip:613});step(2350,{a:4,tool:true});if(k==='prepare'||!data.hotLoad){step(3150,{a:6,grip:false});return}step(3150,{a:1});step(4100,{a:0,grip:false});
 }
 const entryKey='filament_switch_sensor loader_entry',toolKey='filament_switch_sensor material_0',gripKey='gcode_button feeder_grip_confirm',macro='gcode_macro _AUTOLOADER';
 function toolObject(status){
