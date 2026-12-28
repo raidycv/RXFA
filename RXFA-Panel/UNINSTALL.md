@@ -1,6 +1,26 @@
 # Uninstall RXFA
 
-[Remove everything for a fresh install](#complete-uninstall) · [Remove the panel only](#remove-the-panel)
+[Clean up pre-v1 files without uninstalling](#clean-up-pre-v1-files) · [Remove everything for a fresh install](#complete-uninstall) · [Remove the panel only](#remove-the-panel)
+
+## Clean up pre-v1 files
+
+**Keep RXFA installed and free up disk space.** If you installed RXFA before v1.0.0 using a full Git clone, run this once over SSH while the printer is idle, even if you already updated through Moonraker. Moonraker downloads the cleanup code but does not run it. New lightweight installations can skip this step.
+
+For a standard panel installation in `~/RXFA`, run:
+
+```bash
+cd ~/RXFA &&
+git pull --ff-only &&
+python3 RXFA-Panel/setup.py install
+```
+
+For KlipperScreen-only installations, replace the last line with `python3 RXFA-Panel/screen.py install`. Reuse any custom installation options.
+
+To verify cleanup, run `git -C ~/RXFA sparse-checkout list`. Normally you will see `Klipper` and `RXFA-Panel`, which includes KlipperScreen. Git keeps its history and top-level files. Clean copies of CAD, STL, Media, Assembly, Downloads, Hardware and docs are removed from the working folder and stay out of future normal updates.
+
+Folders containing local edits, personal files or ignored files are retained. Staged changes prevent cleanup. [See storage and recovery details](UPDATES.md#storage-on-older-installs).
+
+**Stop here if you want to keep RXFA installed.** The instructions below remove software or configuration.
 
 ## Complete uninstall
 
