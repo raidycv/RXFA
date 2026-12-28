@@ -61,3 +61,17 @@ html[data-theme=light] .schematic svg>path:last-child{stroke:#485e70}
   ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background:var(--scroll-hover)}
  }
 }
+
+/* Default native widgets and otherwise unstyled entry fields to the panel palette. */
+html:not([data-theme=light]){color-scheme:dark}
+:where(input:not([type]),input[type=text],input[type=search],input[type=number],textarea){
+ background:#10141a;color:#f2f6fa;border:1px solid #495769;border-radius:7px;
+ padding:8px 10px;min-width:0;max-width:100%;font:14px system-ui
+}
+html[data-theme=light] :where(input:not([type]),input[type=text],input[type=search],input[type=number],textarea){
+ background:var(--surface);color:var(--ink);border-color:#9db0bf
+}
+.sensorChoice input:not([type=checkbox]){width:100%;min-height:38px}
+#arrivalWrap label+label{margin-top:9px}
+:where(input,textarea)::placeholder{color:var(--dim);opacity:1}
+html:not([data-theme=light]) :where(input,select,textarea):focus-visible{outline:2px solid #68bdb6;outline-offset:1px}
