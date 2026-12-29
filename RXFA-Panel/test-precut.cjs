@@ -158,3 +158,6 @@ env.prevPark=fs.readFileSync('vbeforecontinuouspark.cfg','utf8');assert.equal(ru
 env.prevGuard=fs.readFileSync('vbeforerunoutguard.cfg','utf8');
 assert.equal(run('migrateStock(prevGuard)'),run('templateRX'));
 assert.equal(run("migrateStock(applyActions(prevGuard,['MY_PAUSE','PAUSE',''],[],false))"),run("applyActions(templateRX,['MY_PAUSE','PAUSE',''],[],false)"));
+env.prevDiag=fs.readFileSync('vbeforehandoffdiagnostics.cfg','utf8');
+assert.equal(run('migrateStock(prevDiag)'),run('templateRX'));
+assert.equal(run("migrateStock(applyActions(prevDiag,['MY_PAUSE','PAUSE',''],[],false))"),run("applyActions(templateRX,['MY_PAUSE','PAUSE',''],[],false)"));

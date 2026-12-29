@@ -207,7 +207,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
-p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1,direct_start=1,immediate_end=1,after_job=1,park_distance=150)
+p['gcode_macro _AUTOLOADER'].update(remove_tip=0,parked=0,gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1,direct_start=1,immediate_end=1,after_job=1,park_distance=150)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
@@ -394,3 +394,17 @@ def runout_tests():
     assert 'suppress_runout VALUE=0' in cfg.split('[gcode_macro RXFA_PRINT_START]')[1].split('[gcode_macro')[0]
 runout_tests()
 print('PASS runout during print, reverse handoff and delayed reset')
+
+def check_blocks():
+    s={k:ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}
+    sensor=dict(enabled=True,filament_detected=True)
+    p={'gcode_macro _AUTOLOADER':s,'print_stats':dict(state='printing'),'pause_resume':dict(is_paused=False),'extruder':dict(temperature=245,target=245,can_extrude=True),'filament_switch_sensor loader_entry':sensor,'filament_switch_sensor material_0':sensor}
+    def error(msg): raise ValueError(msg)
+    for obj,key,value,reason in [(s,'active',2,'busy'),(s,'clamped',1,'grip'),(s,'heat_goal',200,'pending'),(s,'remove_tip',1,'previous unload'),(p['pause_resume'],'is_paused',True,'job state'),(p['print_stats'],'state','error','job state')]:
+        old=obj[key]
+        obj[key]=value
+        try: mac['RXFA_PRINT_START'].render(printer=p,params={'AFTER_HEAT':'1'},action_raise_error=error)
+        except ValueError as ex: assert reason in str(ex) and 'clamped=' in str(ex),ex
+        else: raise AssertionError(key)
+        obj[key]=old
+check_blocks()
