@@ -134,3 +134,6 @@ assert.equal(run("migrateStock(previousFinalWait+'# custom')"),env.previousFinal
 env.previousStepWait=fs.readFileSync('vbeforestepwait.cfg','utf8');
 assert.equal(run('migrateStock(previousStepWait)'),run('templateRX'));
 assert.equal(run("migrateStock(previousStepWait+'# custom')"),env.previousStepWait+'# custom');
+
+env.oldSmooth=fs.readFileSync('vbeforesmooth.cfg','utf8');
+assert.equal(run('migrateStock(oldSmooth)'),run('templateRX'));

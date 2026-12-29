@@ -19,7 +19,8 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
 
     def error(msg):
         raise ValueError(msg)
-    if fault=='mid': s.update(handoff=20); p['extruder'].update(target=245,temperature=245)
+    if fault in ('mid','smooth'): s.update(handoff=20); p['extruder'].update(target=245,temperature=245)
+    shared_moves=[]
     mm = 0
     waits = 0
 
@@ -61,6 +62,8 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
             elif op == 'G1' or ' MOVE=' in cmd:
                 assert inlet_only or not p[key]['filament_detected']
                 mm += float(re.search('(?:MOVE=| E)([.0-9]+)', cmd)[1])
+                if ' MOVE=' in cmd and 'STOP_ON_ENDSTOP' in cmd: mm=min(mm,first)
+                if op=='G1' and ' R' in cmd: shared_moves.append(cmd)
                 assert mm <= limit + 1e-06
                 p['filament_switch_sensor material_0']['filament_detected'] = mm >= first
                 p[key]['filament_detected'] = mm >= second
@@ -85,6 +88,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
     else:
         assert not reject and not fail and mm == second and (not s['active']) and (not s['clamped'])
     if expected_wait is not None: assert waits == expected_wait, waits
+    if fault=='smooth': assert len(shared_moves)==1 and 'E20 R20' in shared_moves[0],shared_moves
     print('travel', mm, 'limit', limit, 'failed', fail)
 simulate(620, 0, 10, True, inlet_only=True, fault='heat')
 simulate(620, 0, 10, True, inlet_only=True, fault='inlet')
@@ -201,7 +205,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
-p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1)
+p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
@@ -312,6 +316,9 @@ def cold_handoff_tests():
 cold_handoff_tests()
 print('PASS cold handoff, blocked permission, and heated finish without repeated advance')
 
-simulate(580,0,20,inlet_only=True,fault='mid',heat_trace=[248.4],expected_wait=1)
-simulate(580,0,20,True,inlet_only=True,fault='mid',timeout=3)
+simulate(580,0,20,fault='mid',heat_trace=[248.4],expected_wait=1)
+simulate(580,0,20,True,fault='mid',timeout=3)
 print('PASS mid-handoff recovery at 8 mm and bounded timeout')
+
+simulate(580,0,20,inlet_only=True,fault='smooth')
+simulate(580,80,100,inlet_only=True,fault='smooth')
