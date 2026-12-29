@@ -99,7 +99,7 @@ function createRXFAVoyagerDock(menu,button){
   const {item,label,logo}=branded;
   logo.remove();
   item.removeAttribute('data-rxfa-native');
-  if(label.textContent==='RX Autoloader')label.textContent='Autoloader';
+  if(label.textContent==='Filament Autoloader')label.textContent='Autoloader';
   branded=null
  }
  async function verifyLink(check){
@@ -129,7 +129,7 @@ function createRXFAVoyagerDock(menu,button){
   if(!candidate?.verified||!item.offsetHeight)return false;
   const label=item.querySelector(':scope > span:first-of-type');
   const icon=item.querySelector(':scope > svg:not([data-rxfa-logo])');
-  if(!icon||!label||!['Autoloader','RX Autoloader'].includes(label.textContent.trim())){
+  if(!icon||!label||!['Autoloader','Filament Autoloader'].includes(label.textContent.trim())){
    restoreNative();
    return false
   }
@@ -142,9 +142,9 @@ function createRXFAVoyagerDock(menu,button){
    icon.before(logo);
    branded={item,label,logo}
   }
-  if(label.textContent.trim()==='Autoloader')label.textContent='RX Autoloader';
+  if(label.textContent.trim()==='Autoloader')label.textContent='Filament Autoloader';
   const rect=branded.logo.getBoundingClientRect();
-  return label.textContent==='RX Autoloader'&&rect.width>0&&rect.height>0&&
+  return label.textContent==='Filament Autoloader'&&rect.width>0&&rect.height>0&&
    getComputedStyle(branded.logo).visibility==='visible'&&getComputedStyle(icon).display==='none'
  }
  function place(){

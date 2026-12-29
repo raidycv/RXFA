@@ -18,7 +18,7 @@ async function check(href,match){
    assert(d.querySelector('#rxfa-sidebar'));
    return
   }
-  assert.equal(item.textContent,'RX Autoloader');
+  assert.equal(item.textContent,'Filament Autoloader');
   assert.equal(item.querySelectorAll('[data-rxfa-logo] path').length,2);
   assert.equal(d.querySelector('#rxfa-sidebar'),null);
   item.click();assert.equal(w.location.hash,'#/link-autoloader');
