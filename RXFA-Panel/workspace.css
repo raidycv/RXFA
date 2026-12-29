@@ -324,3 +324,8 @@ html[data-drive=original] .originalFrame{display:inline}
 #trial:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 #wizard #advance{background:#20574f;color:#ecfffa;border:1px solid #41877c;min-width:90px}
 #heatBox #heatFinish{width:100%;margin:10px 0;background:#20574f;color:#ecfffa;border-color:#41877c}
+
+/* Measured staging supports only the print-start preference. */
+#routePanel.measuredOnly .routeTuning > :is(.routeLine,#routeNote,.profileActions,#profileStatus,.routeFields:has(#routeTemp)),
+#routePanel.measuredOnly label:not(:has(#routeStart)),
+#routePanel.measuredOnly .hookCopies > div:not(:first-child){display:none}

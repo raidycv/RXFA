@@ -86,6 +86,9 @@ state.update(print_stats={'state':'standby'},extruder={'temperature':22,'target'
 state[env['STATE']]={'active':0,'destinations':1,'rxfa_cold_unload':1,'rxfa_precut':1,'hot_load':1}
 state[env['ENTRY']]={'enabled':True,'filament_detected':True}
 tool=state['filament_switch_sensor material_0']={'enabled':True,'filament_detected':False}
+assert not cold(state,cm)[0].get('unload')
+assert not policy(state,cm)[0]['unload']
+state[env['STATE']]['retract_direction_fix']=1
 assert cold(state,cm)[0]=={'load':'RXFA_LOAD_FILAMENT PREPARE=1','unload':'_RXFA_START_RETRACT'}
 tool['filament_detected']=True
 m=state[env['STATE']]

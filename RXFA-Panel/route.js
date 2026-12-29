@@ -1,6 +1,5 @@
-const noSecond='Sensor 2 cannot confirm handoff. Unload any remaining filament and reload manually. With one sensor, select Require filament and use RXFA_PRINT_START without AFTER_HEAT=1.';
-function hasSecond(d){
- return d?.stats?.arrival_check?.startsWith('filament_switch_sensor ')&&typeof d.arrival==='boolean'
+function handoffSupported(s){
+ return s.rxfa_preload===2&&(s.optional_handoff===1||s.arrival_check?.startsWith('filament_switch_sensor '))
 }
 function parkAvailable(s){
  return !!s.park_hook||(!s.unload_hook&&!s.rxfa_inlet_off&&s.park_distance>0&&s.park_distance<Math.min(s.max_travel,s.unload_distance))
@@ -32,29 +31,33 @@ function routePrefsMatch(d,prefs){
  return !!d?.stats&&Object.entries(prefs).every(([key,value])=>d.stats[key]===value)
 }
 function routePrefsFromForm(d){
+ if(d.stats.ptfe_mm){
+  const start_mode=Number($('routeStart').value);
+  if(![0,3].includes(start_mode)||!handoffSupported(d.stats))throw Error('Update the measured PTFE configuration.');
+  return {start_mode}
+ }
  const prefs={cool_seconds:$('routeCool').checked?Number($('routeDelay').value):0,after_job:Number($('routeEnd').value)};
  if(d.stats?.rxfa_profiles===1){
   prefs.start_mode=Number($('routeStart').value);prefs.cancel_release=Number($('routeCancel').value)
  }
  if(prefs.cool_seconds!==0&&(!Number.isInteger(prefs.cool_seconds)||prefs.cool_seconds<10||prefs.cool_seconds>3600)||$('routeCool').checked&&prefs.cool_seconds===0||![0,1,2].includes(prefs.after_job))throw Error('Check cooldown delay and after-print action.');
- if(prefs.start_mode===3&&!hasSecond(d))throw Error(noSecond);
- if(prefs.start_mode===3&&!Object.hasOwn(d.stats,'print_seek'))throw Error('Update RXFA.cfg in Macros & pins for Sensor 2 handoff.');
+ if(prefs.start_mode===3&&!Object.hasOwn(d.stats,'print_seek'))throw Error('Update RXFA.cfg in Macros & pins for print handoff.');
  if(prefs.after_job===1&&!parkAvailable(d.stats))throw Error('Set Park distance in Settings → Unload or select a park macro in Pin setup. Custom unload requires a park macro.');
  if('start_mode' in prefs&&(![0,1,2,3].includes(prefs.start_mode)||![0,1].includes(prefs.cancel_release)))throw Error('Check print options.');
- if(prefs.start_mode===3&&d.stats.rxfa_preload!==2)throw Error('Update RXFA.cfg before selecting handoff after heating.');
+ if(prefs.start_mode===3&&!handoffSupported(d.stats))throw Error('Update RXFA.cfg before selecting handoff after heating.');
  return prefs
 }
 function routePrefsEdited(){
  routePrefsDirty=true;
- put('routeResult',$('routeStart').value==='3'&&live&&!hasSecond(data)?noSecond:'Unsaved preferences · Apply saves and restarts Klipper when idle.');
+ put('routeResult','Unsaved preferences · Apply saves and restarts Klipper when idle.');
  showHookHelp()
 }
 let routeIntent=null,routeHeatChoice=null;
-function routeIdle(d){
- return !!(live&&d?.ready&&d.enabled&&!d.stats?.ptfe_mm&&!d.running&&d.paused===false&&d.sd===false&&!d.service&&!d.stats?.heat_goal&&['standby','complete','cancelled'].includes(d.print))
+function routeIdle(d,preferences=false){
+ return !!(live&&d?.ready&&d.enabled&&(!d.stats?.ptfe_mm||preferences&&d.stats.optional_handoff===1)&&!d.running&&d.paused===false&&d.sd===false&&!d.service&&!d.stats?.heat_goal&&['standby','complete','cancelled'].includes(d.print))
 }
-function routeReady(d){return routeIdle(d)&&d.stats?.destinations===1}
-function routePrefsIdle(d){return !!(routeReady(d)&&!d.clamped&&(d.a===0||d.a===6&&d.stats.rxfa_print_prefs===1&&d.entry&&d.tool))}
+function routeReady(d,preferences=false){return routeIdle(d,preferences)&&d.stats?.destinations===1}
+function routePrefsIdle(d){return !!(routeReady(d,true)&&!d.clamped&&(d.a===0||d.a===6&&d.stats.rxfa_print_prefs===1&&d.entry&&(d.tool||d.stats.ptfe_mm)))}
 function routeLegacy(d){return routeIdle(d)&&(d.stats?.rxfa_controls===1||d.api===5||d.stats?.panel_api===5)}
 function routeAllows(d,i){
  if(needsRetractFix(d)&&(i===1||i===0&&feederOnlyUnload(d)))return false;
@@ -128,8 +131,9 @@ function showHookHelp(){
  const hook=mode==='3'?'RXFA_PRINT_START AFTER_HEAT=1':'RXFA_PRINT_START';
  const field=$('hookStart');field.value=hook;field.style.width=(hook.length+1)+'ch';
  $('copyStart').setAttribute?.('aria-label','Copy '+hook);$('copyStart').title='Copy '+hook;
- const start=mode==='3'?'Place RXFA_PRINT_START AFTER_HEAT=1 after M109 and before priming. A physical Sensor 2 stops the handoff. Search distance caps all startup travel.':mode==='1'?'Run RXFA_PRINT_START while idle. Finish loading before starting the print.':'Use RXFA_PRINT_START for preflight. For staged filament, choose Finish handoff after heating or finish loading while idle.';
- put('hookHelp',mode==='3'&&live&&!hasSecond(data)?noSecond:start+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
+ const start=mode==='3'?'Place RXFA_PRINT_START AFTER_HEAT=1 after M109 and before priming. Sensor 2 stops travel when installed. Otherwise the calibrated shared advance finishes the handoff. Stay within Search distance.':mode==='1'?'Run RXFA_PRINT_START while idle. Finish loading before starting the print.':'Use RXFA_PRINT_START for preflight. For staged filament, choose Finish handoff after heating or finish loading while idle.';
+ if(data?.stats?.ptfe_mm)return put('hookHelp','Stage measured travel with Load first. Verify the tip, then run RXFA_PRINT_START after M109 and before priming. No toolhead feedback.');
+ put('hookHelp',start+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
 }
 for(const id of ['routeCool','routeDelay','routeEnd','routeStart','routeCancel']){$(id).onchange=routePrefsEdited;$(id).oninput=routePrefsEdited}
 function applyLock(d){
@@ -158,8 +162,10 @@ async function restartWindow(prefs){
  }
 }
 function routeDraw(d){
- const s=d?.stats||{},supported=s.destinations===1&&!s.ptfe_mm;
- $('routePanel').hidden=!!s.ptfe_mm;
+ const s=d?.stats||{},supported=s.destinations===1&&(!s.ptfe_mm||s.optional_handoff===1);
+ $('routePanel').hidden=!!s.ptfe_mm&&!supported;
+ $('routePanel').classList.toggle('measuredOnly',!!s.ptfe_mm);
+ for(const opt of $('routeStart').options||[])if(['1','2'].includes(opt.value))opt.disabled=!!s.ptfe_mm;
  const here=!d?-1:s.parked&&d.entry&&!d.tool?1:d.tool?(s.gripped_tip?3:2):d.entry?0:-1;
  const position=!d?'Position unknown':d.a===1||d.a===4?'Feeding':d.a===2?'Retracting':d.a===3?'Waiting for heat':d.a===5?'Load failed':here===3?'At extruder gears':d.a===6&&here===2?'Staged at Sensor 1 · grip released':here===2?'Toolhead detected':here===1?'Parked in tube':here===0?'Entry detected':'No filament detected';
  put('routePosition',position);$('routePosition').classList.toggle('detected',here>=0);
@@ -189,7 +195,7 @@ function routeDraw(d){
  put('applyLockNote',lockReason);
  for(const id of ['routeCool','routeDelay','routeEnd','routeStart','routeCancel'])$(id).disabled=editingLocked;
  if(!supported)return;
- $('afterHeatOption').disabled=s.rxfa_preload!==2;
+ $('afterHeatOption').disabled=!handoffSupported(s);
  const key=[s.rxfa_preload,s.cool_seconds,s.after_job,s.start_mode,s.cancel_release].join('/');
  $('routeStart').disabled=$('routeCancel').disabled=editingLocked||s.rxfa_profiles!==1;
  if(!routePrefsDirty&&key!==prefsKey){prefsKey=key;$('routeCool').checked=s.cool_seconds>0;$('routeDelay').value=s.cool_seconds||lastCoolDelay();$('routeEnd').value=String(s.after_job);$('routeStart').value=String(s.start_mode||0);$('routeCancel').value=String(s.cancel_release||0)}
@@ -202,7 +208,7 @@ function routeDraw(d){
 }
 async function routeRun(i){
  if(pending||routeIntent)return;
- if(i!==5&&!routeAllows(data,i)||i===5&&!routeReady(data))return;
+ if(i!==5&&!routeAllows(data,i)||i===5&&!routeReady(data,true))return;
  if(i===0){
   if(allowed(data,'unload'))return act('unload');
   openHeat('Select the material temperature, then Set target & unload.');return
@@ -221,11 +227,7 @@ async function routeRun(i){
   if(!routePrefsIdle(before)||busy||writing||heatUnloadIntent)return;
   try{prefs=routePrefsFromForm(before)}catch(e){
    put('routeResult','Not saved. '+e.message);
-   if(e.message===noSecond){
-    if(await confirmAction('Sensor 2 unavailable',noSecond+' Switch the selection to Require filament, then review and apply again?','Select Require filament')){
-     $('routeStart').value='0';routePrefsEdited()
-    }
-   }else if(e.message.startsWith('Set Park distance')&&!before.stats.unload_hook&&Object.hasOwn(before.stats,'park_distance')){
+   if(e.message.startsWith('Set Park distance')&&!before.stats.unload_hook&&Object.hasOwn(before.stats,'park_distance')){
     if(await confirmAction('Park distance required',e.message,'Open Unload settings')&&await $('openSet').onclick()){
      group='Unload';drawSet()
     }
@@ -240,15 +242,15 @@ async function routeRun(i){
  try{
   render();
   const d=await read();
-  if(document.hidden||!routeReady(d)||d.a!==before.a||d.tool!==before.tool||d.entry!==before.entry)throw Error('State changed. Try again.');
+  if(document.hidden||!routeReady(d,i===5)||!!d.stats.ptfe_mm!==!!before.stats.ptfe_mm||d.a!==before.a||d.tool!==before.tool||d.entry!==before.entry)throw Error('State changed. Try again.');
   if(i===5){
-   if(!routePrefsIdle(d)||('start_mode' in prefs)!==(d.stats.rxfa_profiles===1)||prefs.start_mode===3&&(d.stats.rxfa_preload!==2||!hasSecond(d))||prefs.after_job===1&&!parkAvailable(d.stats))throw Error('Printer or supported preferences changed. Try again.');
+   if(!routePrefsIdle(d)||('start_mode' in prefs)!==(d.stats.rxfa_profiles===1)||prefs.start_mode===3&&!handoffSupported(d.stats)||prefs.after_job===1&&!parkAvailable(d.stats))throw Error('Printer or supported preferences changed. Try again.');
    // Snapshot all selections before the first await; live pushes may report intermediate macro values.
    if(!d.stats.stats_store)printPrefFile(await getFile(configName),prefs);
    const fresh=await read();
-   if(document.hidden||!routePrefsIdle(fresh)||fresh.stats.stats_store!==d.stats.stats_store||('start_mode' in prefs)!==(fresh.stats.rxfa_profiles===1)||prefs.start_mode===3&&(fresh.stats.rxfa_preload!==2||!hasSecond(fresh))||prefs.after_job===1&&!parkAvailable(fresh.stats))throw Error('State changed before saving preferences.');
-   const commands=['RXFA_OPTIONS COOL='+prefs.cool_seconds+' END='+prefs.after_job];
-   if('start_mode' in prefs)commands.push('RXFA_PRINT_OPTIONS START='+prefs.start_mode+' CANCEL='+prefs.cancel_release);
+   if(document.hidden||!routePrefsIdle(fresh)||fresh.stats.stats_store!==d.stats.stats_store||('start_mode' in prefs)!==(fresh.stats.rxfa_profiles===1)||prefs.start_mode===3&&!handoffSupported(fresh.stats)||prefs.after_job===1&&!parkAvailable(fresh.stats))throw Error('State changed before saving preferences.');
+   const commands=d.stats.ptfe_mm?['RXFA_PRINT_OPTIONS START='+prefs.start_mode]:['RXFA_OPTIONS COOL='+prefs.cool_seconds+' END='+prefs.after_job];
+   if(!d.stats.ptfe_mm&&'start_mode' in prefs)commands.push('RXFA_PRINT_OPTIONS START='+prefs.start_mode+' CANCEL='+prefs.cancel_release);
    let uncertain=false;
    try{await request('/printer/gcode/script',{script:commands.join('\n')})}
    catch(e){

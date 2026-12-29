@@ -7,7 +7,7 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
 let defaults={cool_seconds:120,after_job:0,start_mode:0,cancel_release:0};
 const chosen={cool_seconds:45,after_job:2,start_mode:3,cancel_release:1};
-let printer={...run('data'),ready:true,running:false,paused:false,sd:false,print:'standby',a:6,arrival:false,entry:true,tool:true,enabled:true,service:false,clamped:false,stats:{print_seek:0,arrival_check:'filament_switch_sensor downstream',destinations:1,rxfa_profiles:1,rxfa_preload:2,rxfa_print_prefs:1,stats_store:0,heat_goal:0,gripped_tip:1,...defaults}};
+let printer={...run('data'),ready:true,running:false,paused:false,sd:false,print:'standby',a:6,arrival:false,entry:true,tool:true,enabled:true,service:false,clamped:false,stats:{optional_handoff:1,print_seek:0,arrival_check:'filament_switch_sensor downstream',destinations:1,rxfa_profiles:1,rxfa_preload:2,rxfa_print_prefs:1,stats_store:0,heat_goal:0,gripped_tip:1,...defaults}};
 let original=Object.entries(defaults).map(([key,value])=>'variable_'+key+': '+value+' # retained\r\n').join('')+'# custom macro untouched\r\n';
 let disk=original,writes=[],posts=[],stored={},partial=false,storeFail=false;
 env.readPrinter=()=>structuredClone(printer);
@@ -20,6 +20,9 @@ env.api=async(path,body)=>{
  if(path==='/printer/info')return {state:'ready'};
  if(path==='/printer/objects/query?save_variables')return {status:{save_variables:{variables:{rxfa_prefs:stored}}}};
  assert.equal(path,'/printer/gcode/script');posts.push(body.script);
+ if(printer.stats.ptfe_mm){
+  assert.equal(body.script,'RXFA_PRINT_OPTIONS START=3');printer.stats.start_mode=3;return 'ok'
+ }
  assert.match(body.script,/RXFA_OPTIONS COOL=45 END=2\nRXFA_PRINT_OPTIONS START=3 CANCEL=1/);
  Object.assign(printer.stats,{cool_seconds:45,after_job:2});
  env.push=structuredClone(printer);run('data=push;routeDraw(data)'); // intermediate live status push
@@ -34,8 +37,7 @@ function reset(store=0){printer.stats={...printer.stats,...defaults,stats_store:
 (async()=>{
  assert.equal(els.applyRoute.disabled,false);
  select();printer.stats.arrival_check='';run('data=readPrinter();routeDraw(data)');
- els.promptBox.showModal=function(){this.returnValue='cancel';this.onclose()};await els.applyRoute.onclick();assert.match(els.routeResult.textContent,/reload manually/);assert.equal(posts.length,0);
- printer.stats.arrival_check='filament_switch_sensor downstream';run('data=readPrinter();routeDraw(data)');
+ assert.equal(run('routePrefsFromForm(data).start_mode'),3);
  // Edits survive a status push even before Apply.
  select();printer.stats.cool_seconds=90;run('data=readPrinter();routeDraw(data)');assert.equal(els.routeDelay.value,'45');
  await run('routeRun(5)');
@@ -72,6 +74,8 @@ function reset(store=0){printer.stats={...printer.stats,...defaults,stats_store:
  printer.running=true;run('data=readPrinter();routeDraw(data)');assert(!els.applyLockNote.hidden);assert.match(els.applyLockNote.textContent,/print to finish/);
  assert(run('parkAvailable({park_distance:50,unload_distance:400,max_travel:500})'));
  assert(!run('parkAvailable({park_distance:500,unload_distance:400,max_travel:500})'));
+ printer.running=false;printer.a=6;printer.tool=false;printer.stats.ptfe_mm=420;disk=original;reset();
+ await els.applyRoute.onclick();assert.equal(posts.at(-1),'RXFA_PRINT_OPTIONS START=3');assert.match(disk,/variable_start_mode: 3/);
  let attempts=0;
  env.fetch=async()=>{if(++attempts===1)throw new TypeError('offline');return {ok:true,json:async()=>({result:'ready'})}};
  assert.equal(await run("moonRequest('/printer/info',undefined,true)"),'ready');assert.equal(attempts,2);

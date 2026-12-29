@@ -11,10 +11,10 @@ for name, src in re.findall('^\\[(?:gcode_macro|delayed_gcode) (.+?)\\]\\n([^\\[
 print(len(mac))
 import ast
 
-def simulate(limit, first, second, fail=False):
+def simulate(limit, first, second, fail=False, inlet_only=False):
     s = {k: ast.literal_eval(v) for k, v in re.findall('^variable_(\\w+): (.*)$', cfg, re.M) if not v.startswith('{%')}
     key = 'filament_switch_sensor second'
-    s.update(start_mode=3, arrival_check=key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
+    s.update(start_mode=3, arrival_check="" if inlet_only else key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
     p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=True), 'filament_switch_sensor material_0': dict(enabled=True, filament_detected=first == 0), key: dict(enabled=True, filament_detected=second == 0), 'extruder': dict(target=210, temperature=210, can_extrude=True), 'print_stats': dict(state='printing'), 'pause_resume': dict(is_paused=False), 'configfile': dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
 
     def error(msg):
@@ -42,18 +42,26 @@ def simulate(limit, first, second, fail=False):
             elif op in mac:
                 call(op, dict((x.split('=') for x in cmd.split()[1:])))
             elif op == 'G1' or ' MOVE=' in cmd:
-                assert not p[key]['filament_detected']
+                assert inlet_only or not p[key]['filament_detected']
                 mm += float(re.search('(?:MOVE=| E)([.0-9]+)', cmd)[1])
                 assert mm <= limit + 1e-06
                 p['filament_switch_sensor material_0']['filament_detected'] = mm >= first
                 p[key]['filament_detected'] = mm >= second
     try:
         call('RXFA_PRINT_START', {})
+        if inlet_only and not fail:
+            before = mm
+            call('RXFA_PRINT_START', {})
+            assert before == mm
     except ValueError as ex:
         assert fail and s['active'] == 5 and (not s['clamped']), ex
     else:
         assert not fail and mm == second and (not s['active']) and (not s['clamped'])
     print('travel', mm, 'limit', limit, 'failed', fail)
+simulate(35, 25, 35, inlet_only=True)
+simulate(620, 0, 10, inlet_only=True)
+simulate(620, 25, 35, inlet_only=True)
+simulate(30, 25, 35, True, inlet_only=True)
 simulate(620, 0, 0)
 simulate(620, 0, 4)
 simulate(620, 25, 36)
@@ -86,11 +94,8 @@ def blocked(key, enabled):
         raise ValueError(msg)
     try:
         output = mac['RXFA_PRINT_START'].render(printer=p, params={}, action_raise_error=error)
-        assert 'VARIABLE=manual_reload VALUE=1' in output and '_RXFA_SEEK_ERROR' in output
-        assert 'MOVE=' not in output and 'RXFA_LOAD_FILAMENT' not in output
-        mac['_RXFA_SEEK_ERROR'].render(printer=p, params={}, action_raise_error=error)
     except ValueError as ex:
-        assert 'select Load manually' in str(ex)
+        assert 'Load manually' in str(ex) or 'verification switch unavailable' in str(ex)
     else:
         raise AssertionError('unconfirmed handoff allowed')
 blocked('', False)
@@ -116,9 +121,12 @@ def precut(clear_at):
         for k,v in re.findall(r'VARIABLE=(\w+) VALUE=(.+)', lines):
             s[k] = ast.literal_eval(v)
         return lines
-    assert '_RXFA_START_RETRACT PRECUT=1' in render('RXFA_UNLOAD_FILAMENT')
+    if clear_at == 0:
+        tool['filament_detected'] = False
+    else:
+        assert '_RXFA_START_RETRACT PRECUT=1' in render('RXFA_UNLOAD_FILAMENT')
     render('_RXFA_START_RETRACT')
-    assert s['cold_retract']==2
+    assert s['cold_retract']==(2 if clear_at else 1)
     moves=[]
     for i in range(20):
         tool['filament_detected']=s['travel']<clear_at
@@ -130,6 +138,7 @@ def precut(clear_at):
             assert not s['active'] and 'FEEDER_SERVO_RELEASE' in stop and 'ENABLE=0' in stop
             return moves
     raise AssertionError('precut did not stop')
+assert precut(0)==[40]*13+[10]
 assert precut(10)==[5,5]+[40]*13
 assert precut(100)==[5]*10
 print('PASS full pre-cut pull, release, motor off and blocked inlet stop')

@@ -8,9 +8,9 @@ Open **Settings → Pin setup → Read printer** before entering pins. The feede
 
 ### 1 sensor · Feeder only
 
-For a new installation, open **No toolhead sensor · measured PTFE travel**. Enter the six feeder pins, including the entry switch. Measure from the starting filament tip to just before the extruder gears. Enter a conservative **PTFE travel (mm)** and select **Export staging-only RXFA.cfg**. Use this file in place of the standard example.
+For a new installation, open **No toolhead sensor · measured PTFE travel**. Enter the six feeder pins, including the entry switch. Measure from the starting filament tip to just before the extruder gears. Enter a conservative **PTFE travel (mm)** and select **Export measured RXFA.cfg**. Use this file in place of the standard example.
 
-Request staging manually. RXFA cannot confirm toolhead arrival with this setup. Automatic insertion, purge and unload are unavailable.
+Request staging manually. To finish after heating, verify the staged tip and use RXFA_PRINT_START after M109. The measured distance plus shared advance must fit within max_travel. Re-export and review older measured configurations before enabling this option. RXFA cannot confirm toolhead arrival with this setup. Automatic insertion, purge and unload are unavailable.
 
 ### 2 sensors · Automatic toolhead arrival
 

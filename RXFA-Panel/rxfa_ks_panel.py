@@ -72,6 +72,8 @@ def cold_actions(status, macros):
     a = m["active"]
     if not present and a == 0 and m.get("destinations") == 1 and COMMANDS["load"] in macros:
         actions["load"] = "RXFA_LOAD_FILAMENT PREPARE=1"
+    if m.get("rxfa_cold_unload") == 1 and m.get("retract_direction_fix") != 1:
+        return actions, "Update RXFA.cfg before retracting. Older macros can feed forward."
     if m.get("rxfa_cold_unload") == 1 and ("_RXFA_START_RETRACT" in macros or m.get("rxfa_screen_stage") == 1):
         if not present or (a == 6 and not m.get("gripped_tip") and (m.get("prepare_only") or m.get("hot_load") == 0)):
             actions["unload"] = "_RXFA_START_RETRACT"
@@ -142,6 +144,9 @@ def policy(status, macros, cold=False):
         cold_feeder = idle and m.get("rxfa_cold_unload") == 1 and entry["filament_detected"] and (not tool["filament_detected"] or a == 6 and not m.get("gripped_tip") and (m.get("prepare_only") or not m.get("hot_load")))
         custom = idle and bool(m.get("unload_hook")) and entry["filament_detected"] and tool["filament_detected"] and a in (0, 6)
         allowed["unload"] = a in (0, 5, 6) and (entry["filament_detected"] or tool["filament_detected"]) and (temperature_ok or cold_feeder or custom) and COMMANDS["unload"] in macros
+    if m.get("rxfa_cold_unload") == 1 and m.get("retract_direction_fix") != 1:
+        allowed["unload"] = False
+        return allowed, "Update RXFA.cfg before retracting."
     return allowed, note or ("Paused — unload only" if paused else "Feeder busy" if a or m.get("service") else "Check sensors" if not sensors else "Ready — unload requires heat or configured cold unload" if not hot and not allowed["unload"] else "Ready")
 
 
@@ -455,6 +460,10 @@ class Panel(ScreenPanel):
                     command = load_command(self.macros(), status.get(STATE, {})) if key == "load" else script
                     if extra:
                         command = extra
+                    elif key == "unload":
+                        # Use the same retract-only path in either mode when the inlet is clear.
+                        retract = cold_actions(status, self.macros())[0].get("unload")
+                        command = retract or COMMANDS["unload"]
                     elif cold and key != "abort":
                         command = cold_actions(status, self.macros())[0][key]
                     if self._screen._ws.send_method("printer.gcode.script", {"script": command}, sent) is False:
