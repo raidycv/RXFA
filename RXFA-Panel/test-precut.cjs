@@ -14,8 +14,9 @@ run("data.stats.cut_hook='CUT';data.stats.rxfa_screen_stage=1;data.hotLoad=true;
 assert(!run("allowed(data,'unload')"));
 run("data.stats.shared_precut=1;data.stats.retract_direction_fix=1;data.permitted=false");
 assert(!run("promptForHeat(data)"));
-assert(run("allowed(data,'unload')"));
-assert.equal(run("panelCommand('unload',data)"),'RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1');
+assert(!run("allowed(data,'unload')"));
+assert(!run("routeAllows(data,0)"));
+assert.equal(run("panelCommand('unload',data)"),'_RXFA_REVERSE_HANDOFF PRECUT=1');
 run("data.permitted=true");
 assert(run("allowed(data,'unload')"));
 assert.equal(run("panelCommand('unload',data)"),'_RXFA_REVERSE_HANDOFF PRECUT=1');
@@ -29,7 +30,7 @@ for(const x of [{print:'printing',running:true},{paused:true},{sd:true},{service
 }
 assert(run("allowed({...data,tool:false},'load')"));
 (async()=>{
- run("data.stats.cut_hook='CUT';data.hotLoad=true;data.stats.hot_load=1;read=async()=>({...data});poll=()=>{};render()");
+ run("data.stats.cut_hook='CUT';data.temp=210;data.target=210;data.hotLoad=true;data.stats.hot_load=1;read=async()=>({...data});poll=()=>{};render()");
  await els.cutNow.onclick();
  assert(els.skipCut.checked);
  assert.equal(run("panelCommand('unload',data)"),'_RXFA_REVERSE_HANDOFF PRECUT=1');
@@ -40,7 +41,11 @@ assert(run("allowed({...data,tool:false},'load')"));
  run("data.permitted=false;data.temp=24;data.target=0;render()");
  await els.cutNow.onclick();
  await run("act('unload')");
- assert.deepEqual(calls.map(c=>JSON.parse(c[1].body).script),['RXFA_CUT','RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1']);
+ assert.deepEqual(calls.map(c=>JSON.parse(c[1].body).script),['RXFA_CUT']);
+ assert(els.skipCut.checked);
+ run("data.permitted=true;render()");
+ await run("act('unload')");
+ assert.deepEqual(calls.map(c=>JSON.parse(c[1].body).script),['RXFA_CUT','_RXFA_REVERSE_HANDOFF PRECUT=1']);
  assert(!els.skipCut.checked);
  calls=[];
  run("sendMotion=async()=>{throw Error('cut failed')}");

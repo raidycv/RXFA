@@ -10,7 +10,7 @@ The panel persists all print integration preferences, preserves unsaved selectio
 
 - Turn Hot load off to stage. Choose Preheat & finish load, verify the suggested material target and select automatic finish. RXFA waits up to five minutes for ±4 °C, at least 170 °C and Klipper permission. Your selected load macro replaces the final purge after handoff. Without one, RXFA uses the built-in purge.
 - Choose only synchronous printer macros you have verified. Avoid recursive, delayed or interactive routines. Idle unload runs the optional cut, then your unload macro, then feeder retract once the toolhead switch clears. The custom macro owns its temperature checks and must fully release the gears. The built-in extruder sequence requires heat. Paused unload uses the heated built-in sequence without cutting.
-- If you cut at print end, select **Already cut** before unloading. When Klipper permits extrusion, the drives retract together before the feeder finishes. Otherwise the feeder alone pulls back without heating. Only use the cold option when the cut filament is free of the gears.
+- If you cut at print end, select **Already cut** before unloading. The cut leaves filament in the gears. Both drives reverse together for **Shared retract**. After the inlet clears, the feeder finishes the unload. The same sequence runs hot or cold when Klipper permits extruder motion. If blocked, RXFA waits for you to preheat and press Unload.
 - Cooldown defaults to 120 seconds after completed cycles. Disable it or change the delay from 10 to 3600 seconds. The timer checks idle status and heater target every second. Run `RXFA_KEEP_HOT` before external preheat commands, particularly when requesting the same target. This cancels any pending automatic finish too.
 - Without a toolhead sensor, use **No toolhead sensor** in Pin setup for a new, separate measured configuration. Specify six feeder pins and conservative measured tip travel. Export and review RXFA.cfg, include it once and restart when idle. Verify a clear path every time. Stage with Load before using the optional heated print-start handoff. Do not install the standard screen menu with this variant.
 - Re-run the Mainsail installer after updating to activate the sidebar script. KlipperScreen has a dedicated touch panel with green Load, orange Unload, red Abort, and a link to the built-in KlipperScreen Extrude panel. Controls check live printer state and installed macros.
@@ -193,7 +193,7 @@ The offline UI and mocked status and command paths were tested. Live printer tes
 
 ### Pre-cut filament
 
-With Hot load off, Load stages at the toolhead sensor at any temperature. After a cut, if both sensors detect filament and the printer is idle, select **Already cut and free of extruder gears** and press **Unload**. This runs the feeder alone once. RXFA cannot verify the cut. If the gears still hold the filament, release it first. Heat the nozzle for Finish load or normal extruder unloading.
+With Hot load off and no cutter macro, Load stages at the toolhead sensor. Only if the tip is already outside the gears and both sensors detect filament while idle, select **Tip already clear of gears** and press **Unload**. This runs the feeder alone once. RXFA cannot verify the cut. If the gears still hold the filament, release it first. Heat the nozzle for Finish load or normal extruder unloading.
 
 ### Destination controls
 

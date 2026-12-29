@@ -51,8 +51,8 @@ select{border:1px solid #363c44;color:#d8dce4;background:#191c22;border-radius:9
 <path id="travelArrow" visibility="hidden" d="M395 173h90m-8-6 8 6-8 6" stroke="#7e8998" fill="none" stroke-width="2"/></svg></div>
 <div class="sensors"><div class="sensor"><small>Entry sensor</small><b id="entry"></b></div><div class="sensor"><small>Grip switch</small><b id="grip"></b></div><div class="sensor"><small>Toolhead</small><b id="tool"></b></div></div></section>
 <section class="controls"><h3>Controls</h3><div id="nozzle"><div class="row"><button id="setHeat">Nozzle temperature ↗</button><button id="coolNow" title="Set nozzle target to 0 °C" type="button">Cooldown</button></div><div class="big" id="temp"></div><meter id="heat" min="0" max="300" value="0"></meter><p id="hot"></p><strong id="loadMode"></strong><button hidden id="demoHeat">Simulate heat</button><small id="coolStatus" role="status"></small><small id="heatUnloadStatus" role="status"></small><button id="cancelHeatUnload" hidden type="button">Cancel automatic unload</button></div><p id="hint"></p>
-<label id="skipRow" hidden><input type="checkbox" id="skipCut"> Already cut · unload without cutting again</label><button id="stageHeat" hidden>Preheat &amp; finish load</button>
-<label id="cutRow"  hidden><input type="checkbox" id="precut"> Already cut and free of extruder gears · feeder only for next unload</label>
+<label id="skipRow" hidden><input type="checkbox" id="skipCut"> Already cut · shared retract, then feeder unload</label><button id="stageHeat" hidden>Preheat &amp; finish load</button>
+<label id="cutRow"  hidden><input type="checkbox" id="precut"> Tip already clear of gears · feeder only</label>
 <div class="rxPair"><button id="load"><span>↑</span> Load</button><button id="unload"><span>↓</span> Unload</button></div>
 <div class="row"><button id="retry">Retry</button><button id="finish">Finish load</button></div>
 <button class="abort" id="abort">Abort cycle <span>×</span></button>
@@ -80,7 +80,7 @@ function log(t){
  if($('events').children.length>40)$('events').lastChild.remove();
 }
 function cutEligible(d){
- return live&&d?.stats?.rxfa_precut===1&&d.stats.rxfa_cold_unload===1&&d.stats.rxfa_unload===1&&d.stats.hot_load===0&&!d.hotLoad&&d.a===0&&d.ready&&d.enabled&&d.entry&&d.tool&&!d.service&&!d.running&&!d.paused&&!d.sd&&['standby','complete','cancelled'].includes(d.print)
+ return live&&!d?.stats?.cut_hook&&d?.stats?.rxfa_precut===1&&d.stats.rxfa_cold_unload===1&&d.stats.rxfa_unload===1&&d.stats.hot_load===0&&!d.hotLoad&&d.a===0&&d.ready&&d.enabled&&d.entry&&d.tool&&!d.service&&!d.running&&!d.paused&&!d.sd&&['standby','complete','cancelled'].includes(d.print)
 }
 function sharedCut(d){return !!(hookIdle(d)&&d.stats?.cut_hook&&$('skipCut').checked)}
 function precut(d){return cutEligible(d)&&$('precut').checked}
@@ -128,7 +128,7 @@ function allowed(d,k){
  case 'load':return !d.paused&&d.print!=='paused'&&d.a===0&&d.entry&&!d.tool;
  case 'retry':return d.a===5&&d.entry&&!d.stats?.manual_reload;
  case 'finish':return (d.a===3||(d.a===6&&d.entry))&&d.tool&&d.hot;
- case 'unload':if(sharedCut(d))return d.stats.shared_precut===1&&d.stats.retract_direction_fix===1&&typeof d.permitted==="boolean";if(needsRetractFix(d)&&feederOnlyUnload(d))return false;if(d.stats?.remove_tip&&d.entry&&!d.tool)return false;return (d.a===6&&!!d.stats?.gripped_tip&&d.tool&&d.entry&&(unloadHot(d)||!!d.stats.unload_hook&&!d.paused))||externalUnload(d)||feederOnlyUnload(d)||[0,5].includes(d.a)&&unloadHot(d)&&(d.tool||d.entry);
+ case 'unload':if(sharedCut(d))return d.stats.shared_precut===1&&d.permitted===true;if(needsRetractFix(d)&&feederOnlyUnload(d))return false;if(d.stats?.remove_tip&&d.entry&&!d.tool)return false;return (d.a===6&&!!d.stats?.gripped_tip&&d.tool&&d.entry&&(unloadHot(d)||!!d.stats.unload_hook&&!d.paused))||externalUnload(d)||feederOnlyUnload(d)||[0,5].includes(d.a)&&unloadHot(d)&&(d.tool||d.entry);
  default:return false}
 }
 function message(d){
@@ -139,7 +139,7 @@ function message(d){
  if(d.running)return 'Print active. Can’t load or unload. Pause to unload.';
  if(needsRetractFix(d))return 'Upgrade RXFA.cfg in Pin setup and restart Klipper before cold unload or Park. Older macros may feed forward.';
  if(d.stats?.manual_reload&&[0,5].includes(d.a))return d.entry&&!d.tool&&!d.a&&!d.stats.remove_tip?'Filament detected. Select Load manually.':d.entry||d.tool?'Unload any remaining filament, then reinsert it and select Load manually.':d.a===5?'Select Abort to clear the failed cycle, then insert filament and select Load manually.':'Insert filament and select Load manually. Automatic insertion is paused.';
- if(sharedCut(d)&&!d.permitted)return 'Cold unload uses only the feeder. Confirm the cut tip is free of the gears before unloading.';
+ if(sharedCut(d)&&!d.permitted)return 'Klipper blocks extruder movement at this temperature. Preheat to enable shared retract. The feeder will wait.';
  if(sharedCut(d))return d.stats.shared_precut!==1?'Update RXFA.cfg in Pin setup and restart Klipper for shared retract.':'Both motors retract '+d.stats.unload_shared+' mm, then the feeder retracts '+d.stats.unload_distance+' mm. Cutter skipped.';
  if(externalUnload(d))return 'Unload runs '+[$('skipCut').checked?'':d.stats.cut_hook,d.stats.unload_hook,'feeder'].filter(Boolean).join(' → ');
  if(precut(d))return 'Unload retracts only the feeder. No cutter or extruder movement.';
@@ -316,7 +316,7 @@ function startPanel(){
 }
 $('mode').onclick=startPanel;
 function panelCommand(k,status){
- if(k==='unload'&&sharedCut(status))return status.permitted?'_RXFA_REVERSE_HANDOFF PRECUT=1':'RXFA_UNLOAD_FILAMENT PRECUT=1 FEEDER_ONLY=1';
+ if(k==='unload'&&sharedCut(status))return '_RXFA_REVERSE_HANDOFF PRECUT=1';
  if(k==='unload'&&precut(status))return 'RXFA_UNLOAD_FILAMENT PRECUT=1';
  if(k==='load'&&(status?.stats?.ptfe_mm||status?.stats?.rxfa_controls===1))return 'RXFA_LOAD_FILAMENT';
  return k==='unload'&&status?.stats?.rxfa_unload===1?'RXFA_UNLOAD_FILAMENT':commands[k]

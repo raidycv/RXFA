@@ -63,7 +63,7 @@ function routeAllows(d,i){
  if(needsRetractFix(d)&&(i===1||i===0&&feederOnlyUnload(d)))return false;
  if(!routeIdle(d))return false;
  const modern=routeReady(d),known=modern||routeLegacy(d),staged=d.a===6&&d.entry&&d.tool,atEntry=d.a===0&&d.entry&&!d.tool;
- return [known&&(allowed(d,'unload')||autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
+ return [known&&(allowed(d,'unload')||!sharedCut(d)&&autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
 }
 function routeHotReady(d,target){return !!(d?.hot&&d.target===target&&target>=170&&Math.abs(d.temp-target)<=4)}
 function cancelRoute(reason='Automatic loading cancelled. Heater target unchanged.'){
@@ -183,7 +183,7 @@ function routeDraw(d){
   $('routeStage'+i).classList.toggle('reached',i<=here||checked&&i<=3);$('routeStage'+i).classList.toggle('current',i===here&&!checked);$(id).setAttribute('aria-describedby','routeNote')
  });
  put('gripHeat',here===3?'In gears':!supported?'Configured load':d?.hot?'Handoff':'Heat first');
- put('unloadHeat',feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');
+ put('unloadHeat',sharedCut(d)?(d.permitted?'Shared retract':'Preheat first'):feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');
  put('heatLabel','Heat · '+$('routeTemp').value+'°');
  put('routeNote',!supported?'Basic load/unload available on compatible configurations. Upgrade RXFA.cfg for separate Park, Prepare and handoff.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At the toolhead inlet sensor. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind the toolhead inlet sensor.':here===0?'Prepare moves to the toolhead inlet sensor without heating.':'Insert filament at the feeder.');
  const editingLocked=pending||busy||writing||!supported;
