@@ -77,3 +77,20 @@ Choose **Toolhead extruder motor pins**. The board selector appears after you re
 Open printer.cfg for the include preview and optionally open an existing RXFA.cfg before editing. Download both files separately. A sample preview alone cannot generate your real printer.cfg. For the extruder, open your local file and download the edited copy. Offline checks cannot verify board wiring or active Klipper settings.
 
 Each upload is checked by reading the file back. Multiple uploads are not atomic. After an interruption, do not restart until you have checked the actual files. Restore original files from the verified .bak copies if needed. For a first installation, remove the new RXFA include and move the newly created RXFA.cfg outside the included directory if rolling back. If a wildcard includes RXFA automatically, restoring printer.cfg alone may leave RXFA active.
+
+### Runout during Park and Unload
+
+RXFA keeps switches enabled. During print-end retraction it suppresses RXFA-managed pause and custom runout actions. Protection returns one second after motion finishes in the background, or immediately on a successful `RXFA_PRINT_START`. If a hook errors before it schedules the reset, a 90-second fallback clears the flag. Resolve any interrupted unload before printing.
+
+**Reused Klipper switches** keep their own handlers. After upgrading RXFA, adapt the existing sensor section in place. Keep the same pin and replace the example PAUSE below with your existing runout action if needed. Klipper's built-in automatic pause must be off so the condition runs first. Do not disable the switch or define it twice.
+
+```ini
+pause_on_runout: False
+runout_gcode:
+    {% set s = printer['gcode_macro _AUTOLOADER'] %}
+    {% if not s.suppress_runout and s.active != 2 and printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused %}
+        PAUSE
+    {% endif %}
+```
+
+If a separate cutter macro retracts past a switch before RXFA_PRINT_END begins, the guard cannot cover that earlier move. Configure the cutter in RXFA and let RXFA_PRINT_END call it once instead.

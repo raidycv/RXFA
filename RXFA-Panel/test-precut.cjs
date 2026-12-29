@@ -155,3 +155,6 @@ env.prevImmediate=fs.readFileSync('vbeforeimmediate.cfg','utf8');assert.equal(ru
 env.prevCut=fs.readFileSync('vbeforeoptionalcut.cfg','utf8');assert.equal(run('migrateStock(prevCut)'),run('templateRX'));
 
 env.prevPark=fs.readFileSync('vbeforecontinuouspark.cfg','utf8');assert.equal(run('migrateStock(prevPark)'),run('templateRX'));
+env.prevGuard=fs.readFileSync('vbeforerunoutguard.cfg','utf8');
+assert.equal(run('migrateStock(prevGuard)'),run('templateRX'));
+assert.equal(run("migrateStock(applyActions(prevGuard,['MY_PAUSE','PAUSE',''],[],false))"),run("applyActions(templateRX,['MY_PAUSE','PAUSE',''],[],false)"));

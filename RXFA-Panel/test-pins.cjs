@@ -32,7 +32,7 @@ vm.createContext(env);const run=s=>vm.runInContext(s,env);run(html.split('<scrip
 (async()=>{
  const setup="makePlan(samplePrinter,null,rxPins(templateRX).pins,'',null,null,{pin:'^PA9',advance:0},['PAUSE','CHANGE_SPOOL','AFTER_GEARS']).out";
  env.custom=run(setup);
- for(const name of ['PAUSE','CHANGE_SPOOL','AFTER_GEARS'])assert(env.custom.includes("printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused %}\n    "+name+"\n"));
+ for(const name of ['PAUSE','CHANGE_SPOOL','AFTER_GEARS'])assert(env.custom.includes("printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused and not printer['gcode_macro _AUTOLOADER'].suppress_runout and printer['gcode_macro _AUTOLOADER'].active != 2 %}\n    "+name+"\n"));
  assert.equal(run("makePlan(samplePrinter,custom,rxPins(custom).pins).out"),env.custom);
  assert(!run("makePlan(samplePrinter,custom,rxPins(custom).pins,'',null,null,null,['','','']).out").includes('# RXFA action'));
  assert.throws(()=>run(setup.replace('CHANGE_SPOOL','PAUSE;G28')));

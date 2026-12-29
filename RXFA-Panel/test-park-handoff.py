@@ -371,3 +371,26 @@ def end_tests():
         assert 'blocked' in run()
 end_tests()
 print('PASS inline reverse handoff, 150 mm park, unload and interlocks')
+
+def runout_tests():
+    s={k:ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}
+    p={'gcode_macro _AUTOLOADER':s,'print_stats':dict(state='printing'),'virtual_sdcard':dict(is_active=True),'pause_resume':dict(is_paused=False)}
+    def run(name,**params):
+        return mac[name].render(printer=p,params=params)
+    for mode in [1,2]:
+        s.update(after_job=mode,active=0,suppress_runout=0)
+        out=run('RXFA_PRINT_END')
+        assert out.index('suppress_runout VALUE=1') < out.index('END_JOB=1') < out.rindex('ID=_RXFA_REARM_RUNOUT DURATION=1')
+        assert 'G4 ' not in out and 'SET_FILAMENT_SENSOR' not in out
+        for source in ['loader','toolhead']:
+            for active,guard in [(2,1),(0,1),(2,0),(0,0)]:
+                s.update(active=active,suppress_runout=guard)
+                assert ('PAUSE' in run('_RXFA_RUNOUT',SOURCE=source)) == (not active and not guard)
+    assert 'suppress_runout VALUE=0' in run('_RXFA_REARM_RUNOUT')
+    assert 'PAUSE' not in run('_RXFA_REARM_RUNOUT')
+    p['print_stats']['state']='complete'
+    p['virtual_sdcard']['is_active']=False
+    assert 'PAUSE' not in run('_RXFA_RUNOUT',SOURCE='toolhead')
+    assert 'suppress_runout VALUE=0' in cfg.split('[gcode_macro RXFA_PRINT_START]')[1].split('[gcode_macro')[0]
+runout_tests()
+print('PASS runout during print, reverse handoff and delayed reset')

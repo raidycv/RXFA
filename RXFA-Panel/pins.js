@@ -216,7 +216,7 @@ async function getExisting(){
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(raw,checkCurrent=false){
- if(!raw||(!checkCurrent&&raw.includes('variable_continuous_park:')))return checkCurrent?false:raw;
+ if(!raw||(!checkCurrent&&raw.includes('variable_runout_guard:')))return checkCurrent?false:raw;
  const rx=raw.replaceAll('\r\n','\n');
  // Generated setup metadata, sensor-off settings and runout choices are not custom macros.
  const rev=rx.match(/^variable_rxfa_setup_revision: (\d+)$/m);
@@ -245,7 +245,7 @@ function migrateStock(raw,checkCurrent=false){
  return rev?stampPinSetup({out:migrated,rx},Number(rev[1])).out:migrated
 }
 function migrateKnown(rx,checkCurrent=false){
- if(!rx||(!checkCurrent&&rx.includes('variable_continuous_park:')))return rx;
+ if(!rx||(!checkCurrent&&rx.includes('variable_runout_guard:')))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -277,6 +277,7 @@ function migrateKnown(rx,checkCurrent=false){
  if(checkCurrent)return normalize(reproduce(templateRX))===comparable;
  if(rx.includes('variable_rxfa_print_prefs: 1')){
   if(rx.includes('variable_manual_reload:')){
+   if(rx.includes('variable_continuous_park:'))return normalize(reproduce(__BEFORERUNOUTGUARD__))===comparable?reproduce(templateRX):rx;
    if(rx.includes('variable_end_cut_option:'))return normalize(reproduce(__BEFORECONTINUOUSPARK__))===comparable?reproduce(templateRX):rx;
    if(rx.includes('variable_immediate_end:'))return normalize(reproduce(__BEFOREOPTIONALCUT__))===comparable?reproduce(templateRX):rx;
    if(rx.includes('variable_end_retry:'))return normalize(reproduce(__BEFOREIMMEDIATE__))===comparable?reproduce(templateRX):rx;
@@ -360,18 +361,18 @@ function restoreActions(src,fill=false){
   const value=src.split('\n').find(line=>line.startsWith(marker))?.slice(marker.length)||'';
   if(fill)displayAction(key,value);
   if(!value)continue;
-  const block=actionBlock(key,value);
+  const block=actionBlock(key,value,src.includes("variable_runout_guard: 1"));
   ensure(src.includes(block)||src.includes(block.replace("{% if printer.","{% if false and printer.")),'Runout block edited. Review RXFA.cfg before changing actions.');
   src=src.replace(src.includes(block)?block:block.replace("{% if printer.","{% if false and printer."),key==='nozzle'?'':'    _RXFA_RUNOUT SOURCE='+key)
  }
  return src
 }
-function actionBlock(key,value){
+function actionBlock(key,value,guard=true){
  if(value==='@none')return '# RXFA action '+key+' @none\n'+(key==='nozzle'?'runout_gcode:\n':'')+
   "    {% set rxfa_runout_disabled = true %}"+(key==='nozzle'?'\n':'');
  ensure(/^[A-Z_][A-Z0-9_]{0,63}$/.test(value)&&!/^_?RXFA/.test(value),'Choose a single existing Klipper macro name, such as CHANGE_SPOOL.');
  return '# RXFA action '+key+' '+value+'\n'+(key==='nozzle'?'runout_gcode:\n':'')+
- "    {% if printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused %}\n    "+value+"\n    {% endif %}"+(key==='nozzle'?'\n':'')
+ "    {% if printer.print_stats.state == 'printing' and not printer.pause_resume.is_paused"+(guard?" and not printer['gcode_macro _AUTOLOADER'].suppress_runout and printer['gcode_macro _AUTOLOADER'].active != 2":"")+" %}\n    "+value+"\n    {% endif %}"+(key==='nozzle'?'\n':'')
 }
 function applyActions(out,actions,changes,external){
  for(const [i,key] of runoutSources.entries()){
@@ -387,7 +388,7 @@ function applyActions(out,actions,changes,external){
   }
   const target=i===2?managedArrival(arrivalPinIn(out)):'    _RXFA_RUNOUT SOURCE='+key;
   ensure(out.split(target).length===2,'Check the existing '+key+' runout handler.');
-  const block=actionBlock(key,value);
+  const block=actionBlock(key,value,out.includes("variable_runout_guard: 1"));
   out=out.replace(target,(i===2?target:'')+(disabled?block.replace('{% if printer.', '{% if false and printer.'):block));
   changes.push(key+' runout · '+(value==='@none'?'No action':value)+(disabled?' (disabled)':''))
  }
@@ -687,7 +688,7 @@ function distanceFile(p,mm,action=''){
  section('gcode_macro _AUTOLOADER_VERIFY_GRIP','gcode_macro _AUTOLOADER_CHECK_RESUME')+__DISTANCE__+'\n'+
  section('gcode_macro _RXFA_SEAT_TIP','gcode_macro RXFA_PRINT_END')
  .replace('not printer["filament_switch_sensor material_0"].filament_detected or ','');
- return action==='@none'?out:out.replace('pause_on_runout: False','pause_on_runout: False\nrunout_gcode:\n'+actionBlock('loader',action||'PAUSE'))
+ return action==='@none'?out:out.replace('pause_on_runout: False','pause_on_runout: False\nrunout_gcode:\n'+actionBlock('loader',action||'PAUSE',false))
 }
 $('ptfeDownload').onclick=()=>{
  try{
@@ -707,7 +708,7 @@ async function activateUpgrade(main,out){
  const files=await getExisting();
  ensure(files.main===main&&files.rx===out,'Configuration changed before restart.');
  const current=await read();
- if(current.stats?.continuous_park===1){migrationDone=true;return 'RXFA.cfg is active.'}
+ if(current.stats?.runout_guard===1){migrationDone=true;return 'RXFA.cfg is active.'}
  if(waitingForJob(current))return waitingJob;
  if(!migrationIdle(current)||current.target!==0||current.clamped)return 'Activation pending until the printer and heaters are idle.';
  const conf=await beforeInstall();
@@ -716,7 +717,7 @@ async function activateUpgrade(main,out){
  const m=o?.[macro];
  if(o?.print_stats?.state==='printing'||o?.print_stats?.state==='paused'||o?.pause_resume?.is_paused||o?.virtual_sdcard?.is_active)return waitingJob;
  if(!migrationIdle(current)||!['standby','complete','cancelled'].includes(o?.print_stats?.state)||o.pause_resume?.is_paused!==false||o.virtual_sdcard?.is_active!==false||!['Ready','Idle'].includes(o.idle_timeout?.state)||o.extruder?.target!==0||(conf.heater_bed&&o.heater_bed?.target!==0)||m?.active!==0||m.service||m.heat_goal||m.clamped)return 'Activation pending until the printer and heaters are idle.';
- if(m.continuous_park===1){migrationDone=true;return 'RXFA.cfg is active.'}
+ if(m.runout_guard===1){migrationDone=true;return 'RXFA.cfg is active.'}
  migrationDone=true;
  if(globalThis.localStorage?.getItem(restartKey))return 'Restart already requested. Check Klipper status if RXFA stays out of date.';
  globalThis.localStorage?.setItem(restartKey,'requested');
@@ -731,7 +732,7 @@ function migrationIdle(d){
 }
 async function autoUpgrade(d,hosted=installed){
  if(!hosted||!live)return;
- if(d.stats?.continuous_park===1){
+ if(d.stats?.runout_guard===1){
   try{if(globalThis.localStorage?.getItem(restartKey))globalThis.localStorage.removeItem(restartKey)}catch{}
   migrationDone=true;
   if($('saved').textContent===waitingJob)put('saved','RXFA.cfg is active.');
@@ -748,7 +749,7 @@ async function autoUpgrade(d,hosted=installed){
   ensure(rx&&/^\s*\[include RXFA\.cfg\]\s*(?:[#;].*)?$/m.test(main),'Check the RXFA.cfg include in printer.cfg.');
   const out=migrateStock(rx);
   if(out===rx){
-   if(rx.includes('variable_continuous_park:')&&migrateStock(rx,true)){
+   if(rx.includes('variable_runout_guard:')&&migrateStock(rx,true)){
     put('saved',await activateUpgrade(main,out))
    }else{
     migrationDone=true;
