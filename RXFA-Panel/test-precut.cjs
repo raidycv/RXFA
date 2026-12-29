@@ -89,3 +89,7 @@ assert(run("check({...defaults,stable_seconds:5,heat_wait_seconds:4})"));
 env.beforeColdHandoff=fs.readFileSync('vbeforecoldhandoff.cfg','utf8');
 assert.equal(run('migrateStock(beforeColdHandoff)'),run('templateRX'));
 assert.equal(run("migrateStock(beforeColdHandoff+'# user change')"),env.beforeColdHandoff+'# user change');
+
+env.beforeAutoHandoff=fs.readFileSync('vbeforeautohandoff.cfg','utf8');
+assert.equal(run('migrateStock(beforeAutoHandoff)'),run('templateRX'));
+assert.equal(run("migrateStock(beforeAutoHandoff+'# user change')"),env.beforeAutoHandoff+'# user change');

@@ -251,6 +251,28 @@ def cold_handoff_tests():
         assert '_RXFA_SEAT_TIP' not in render('_AUTOLOADER_HANDOFF')
         assert 'FEEDER_SERVO_RELEASE' in render('_AUTOLOADER_HANDOFF')
         p['extruder']['can_extrude']=True
+    # Ordinary arrival behaves independently of Hot load; manual Prepare never moves E.
+    for mode in (0,1):
+        for prepare in (0,1,2):
+            s.update(active=1,prepare_only=prepare,clamped=1,gripped_tip=0,hot_load=mode)
+            out=render('_AUTOLOADER_HANDOFF')
+            assert ('_RXFA_SEAT_TIP' in out) == (prepare != 1)
+            assert ('_RXFA_FINISH_SEATED' in out) == (prepare == 0 and mode == 1)
+            p['extruder']['can_extrude']=False
+            out=render('_AUTOLOADER_HANDOFF')
+            assert '_RXFA_SEAT_TIP' not in out and 'FEEDER_SERVO_RELEASE' in out
+            p['extruder']['can_extrude']=True
+    s.update(active=1,prepare_only=0,hot_load=1)
+    p['filament_switch_sensor material_0']['enabled']=False
+    assert '_RXFA_SEAT_TIP' not in render('_AUTOLOADER_HANDOFF')
+    p['filament_switch_sensor material_0']['enabled']=True
+    s.update(active=6,clamped=0,gripped_tip=1)
+    assert '_RXFA_VERIFY_SECOND' not in render('_RXFA_FINISH_SEATED')
+    p['extruder'].update(target=210,temperature=210)
+    assert '_RXFA_VERIFY_SECOND' in render('_RXFA_FINISH_SEATED')
+    s['gripped_tip']=0
+    assert '_RXFA_VERIFY_SECOND' not in render('_RXFA_FINISH_SEATED')
+    p['extruder'].update(target=0,temperature=25)
     # Heating finish must not repeat the shared advance.
     s.update(active=6,gripped_tip=1,clamped=0,hot_load=1)
     assert 'Heat nozzle' in render('FINISH_FILAMENT_LOAD')

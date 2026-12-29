@@ -135,7 +135,7 @@ function updateSet(){
  for(const label of Array.from($('fields').children||[]))label.classList.toggle('edited',draft[label.field]!==original[label.field]);
  $('hotToggle').disabled=busy||lock;$('hotToggle').setAttribute('aria-checked',String(on));
  put('hotToggle',on?'ON':'OFF');
- put('modeHelp',on?'Normal Load purges when the nozzle is hot. The separate Handoff action seats filament at the gears without heating whenever Klipper permits movement.':'Normal Load stages at Sensor 1 without purging. Select Handoff to seat the tip at the gears, or Load hot to heat and purge.');
+ put('modeHelp',on?'Normal Load hands off at Sensor 1 whenever Klipper permits movement, then purges only when the nozzle is hot.':'Normal Load seats filament at the gears without heating or purging, whenever Klipper permits movement. Prepare alone stops at Sensor 1.');
  const v=draft,err=check(v,cap),edits=describe();
  const n=x=>Number(x.toFixed(3));
  put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Final retract '+n(v.unload_distance)+' mm   ·   Shared move '+n(v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Load'?'Print window ±'+(v.handoff_tolerance||4)+' °C · Heat timeout '+v.heat_wait_seconds+' s · Purge '+v.purge_distance+' mm':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
