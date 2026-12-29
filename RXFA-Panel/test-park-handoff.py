@@ -11,11 +11,11 @@ for name, src in re.findall('^\\[(?:gcode_macro|delayed_gcode) (.+?)\\]\\n([^\\[
 print(len(mac))
 import ast
 
-def simulate(limit, first, second, fail=False, inlet_only=False, fault=None):
+def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, temp=210, tolerance=0, reject=False):
     s = {k: ast.literal_eval(v) for k, v in re.findall('^variable_(\\w+): (.*)$', cfg, re.M) if not v.startswith('{%')}
     key = 'filament_switch_sensor second'
-    s.update(start_mode=3, arrival_check="" if inlet_only else key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
-    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=True), 'filament_switch_sensor material_0': dict(enabled=True, filament_detected=first == 0), key: dict(enabled=True, filament_detected=second == 0), 'extruder': dict(target=210, temperature=210, can_extrude=True), 'print_stats': dict(state='printing'), 'pause_resume': dict(is_paused=False), 'configfile': dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
+    s.update(handoff_tolerance=tolerance, start_mode=3, arrival_check="" if inlet_only else key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
+    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=True), 'filament_switch_sensor material_0': dict(enabled=True, filament_detected=first == 0), key: dict(enabled=True, filament_detected=second == 0), 'extruder': dict(target=210, temperature=temp, can_extrude=True), 'print_stats': dict(state='printing'), 'pause_resume': dict(is_paused=False), 'configfile': dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
 
     def error(msg):
         raise ValueError(msg)
@@ -57,12 +57,15 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None):
             call('RXFA_PRINT_START', {})
             assert before == mm
     except ValueError as ex:
+        if reject:
+            assert 'print temperature' in str(ex) and mm == 0 and not s['clamped'], ex
+            return
         if fault:
             assert ('Lost extrusion' if fault=='heat' else 'Sensor 1 clear') in str(ex), ex
         assert 'commanded=' in str(ex), ex
         assert fail and s['active'] == 5 and (not s['clamped']), ex
     else:
-        assert not fail and mm == second and (not s['active']) and (not s['clamped'])
+        assert not reject and not fail and mm == second and (not s['active']) and (not s['clamped'])
     print('travel', mm, 'limit', limit, 'failed', fail)
 simulate(620, 0, 10, True, inlet_only=True, fault='heat')
 simulate(620, 0, 10, True, inlet_only=True, fault='inlet')
@@ -182,3 +185,8 @@ assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR R
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
+
+for tolerance, window in [(0,4),(1,1),(2.5,2.5)]:
+    for sign in (-1,1):
+        simulate(620,0,10,inlet_only=True,temp=210+sign*window,tolerance=tolerance)
+        simulate(620,0,10,inlet_only=True,temp=210+sign*(window+0.1),tolerance=tolerance,reject=True)

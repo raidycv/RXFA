@@ -73,3 +73,7 @@ assert.equal(run('migrateStock(previous)'),run('templateRX'));
 assert.equal(run("migrateStock(previous+'# user edit')"),previous+'# user edit');
 env.beforeSeek=fs.readFileSync('vbeforeseek.cfg','utf8');
 assert.equal(run('migrateStock(beforeSeek)'),run('templateRX'));
+env.beforeTolerance=fs.readFileSync('vbeforetolerance.cfg','utf8');
+assert.equal(run('migrateStock(beforeTolerance)'),run('templateRX'));
+assert.equal(run('parseConfig(parseConfig(templateRX,{handoff_tolerance:1}).text).v.handoff_tolerance'),1);
+assert(run("groups.Load.some(row=>row[0]==='handoff_tolerance')"));

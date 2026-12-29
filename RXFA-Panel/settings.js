@@ -17,9 +17,11 @@ const groups={
  ['retry_speed','Retry speed','mm/s',0.1,100,'Speed for the recovery moves.'],
  ['sensor_wait','Sensor delay','s',0.05,5,'Wait after each search before checking the switch.']],
  'Handoff':[
- ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for a hot nozzle. The macro does not heat it.',true],
  ['handoff','Shared advance','mm',0.1,50,'Travel with both motors engaged.'],
- ['handoff_speed','Shared speed','mm/s',0.1,30,'Used for both loading and unloading.'],
+ ['handoff_speed','Shared speed','mm/s',0.1,30,'Used for both loading and unloading.']],
+ 'Load':[
+ ['handoff_tolerance','Print temperature tolerance','°C',0,4,'Print-start handoff only. Enter 1 for ±1°C. Zero uses the standard ±4°C window.'],
+ ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for a hot nozzle. The macro does not heat it.',true],
  ['purge_distance','Purge after release','mm',0,50,'Extruder-only travel after handoff.']],
  'Unload':[
  ['unload_pre_distance','Initial retract','mm',0.1,50,'Extruder-only pull before the feeder engages.'],
@@ -55,7 +57,7 @@ function check(v,angle=180){
  return ''
 }
 function demoValues(){
- try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&!check({hot_load:1,park_distance:0,...v}))return {hot_load:1,park_distance:0,...v}}catch{}
+ try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&!check({hot_load:1,handoff_tolerance:0,park_distance:0,...v}))return {hot_load:1,handoff_tolerance:0,park_distance:0,...v}}catch{}
  return defaults
 }
 function useDemo(){
@@ -79,6 +81,10 @@ function parseConfig(text,changes={}){
  });
  const legacy=!Object.hasOwn(fields,'hot_load');
  if(legacy)fields.hot_load=1;
+ if(!Object.hasOwn(fields,'handoff_tolerance')){
+  if(Object.hasOwn(changes,'handoff_tolerance'))throw Error('Update RXFA.cfg before changing Load temperature tolerance.');
+  fields.handoff_tolerance=0
+ }
  if(!Object.hasOwn(fields,'park_distance')){
   if(Object.hasOwn(changes,'park_distance'))throw Error('Update RXFA.cfg in Macros & pins before changing Park distance.');
   fields.park_distance=0
@@ -120,13 +126,13 @@ function updateSet(){
  put('modeHelp',on?'Hand off and purge when hot. Heat the nozzle separately.':'Stop at the toolhead sensor and release, even when hot. With 0.7.1 macros, Unload can retract staged filament without heating. Heat and select Finish load to extrude.');
  const v=draft,err=check(v,cap),edits=describe();
  const n=x=>Number(x.toFixed(3));
- put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Final retract '+n(v.unload_distance)+' mm   ·   Shared move '+n(v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Handoff'&&!on?'These settings apply when you manually finish a staged load.':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
+ put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Final retract '+n(v.unload_distance)+' mm   ·   Shared move '+n(v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Load'?'Print window ±'+(v.handoff_tolerance||4)+' °C · Heat timeout '+v.heat_wait_seconds+' s · Purge '+v.purge_distance+' mm':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
  put('review',edits||'No unsaved changes');
  put('warning',err||(live&&!savable(data)?'Wait until RXFA is ready.':live&&!idle(data)?'Print in progress or paused. Save only. Restart manually after the job.':''));
  $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));
  $('resetSet').disabled=busy||lock||!edits;
 }
-const basicFields=new Set(['max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','park_distance','unload_distance','unload_min','unload_speed']);
+const basicFields=new Set(['heat_wait_seconds','handoff_tolerance','max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','park_distance','unload_distance','unload_min','unload_speed']);
 $('settingSearch').oninput=drawSet;$('advancedSettings').onchange=drawSet;
 function drawSet(){
  $('tabs').replaceChildren();$('fields').replaceChildren();
@@ -237,7 +243,7 @@ $('saveSet').onclick=async()=>{
  }
  let next,upgrade=false;
  try{
-  const base=Object.hasOwn(edits,'park_distance')&&!/^variable_park_distance:/m.test(sourceText)?migrateStock(sourceText):sourceText;
+  const base=(Object.hasOwn(edits,'handoff_tolerance')&&!sourceText.includes('variable_handoff_tolerance:'))||Object.hasOwn(edits,'park_distance')&&!/^variable_park_distance:/m.test(sourceText)?migrateStock(sourceText):sourceText;
   upgrade=base!==sourceText;
   if(upgrade&&editing==='printer'&&!idle(data))throw Error('Wait until idle to upgrade the parking macros.');
   next=parseConfig(base,edits).text

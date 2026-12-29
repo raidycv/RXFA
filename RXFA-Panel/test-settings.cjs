@@ -19,7 +19,8 @@ const env={src,document:{getElementById:i=>els[i],createElement:element,addEvent
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
 (async()=>{
- assert.equal(run('specs.length'),23);
+ assert.equal(run('specs.length'),24);
+ assert.deepEqual(Array.from(run('Object.keys(groups).slice(-2)')),['Load','Unload']);
  assert.equal(run('defaults.unload_min'),150);
  assert.equal(run('check({...defaults,park_distance:80})'),'');
  assert.match(run('check({...defaults,park_distance:defaults.unload_distance})'),/Park distance/);
