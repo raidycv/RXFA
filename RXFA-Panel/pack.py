@@ -34,6 +34,12 @@ theme += '<div class="themeLevel"><label for="themeBrightness">Brightness</label
 s=s.replace('<button id="pinOpen">',theme+'<button id="pinOpen">',1)
 s=s.replace('</style>',P('theme.css').read_text()+'</style>',1)
 s=s.replace("'use strict';", "'use strict';\n"+P('theme.js').read_text(),1)
+# Problem reports stay local until the user opens the GitHub draft.
+s=s.replace('</style>',P('report.css').read_text()+'</style>',1)
+s=s.replace('<div class="row" id="foot">',P('report.html').read_text()+'<div class="row" id="foot">',1)
+s=s.replace('GitHub ↗</a></nav>','GitHub ↗</a><a id="reportProblem" href="https://github.com/raidycv/RXFA/issues/new" target="_blank" rel="noopener noreferrer">Report a problem</a></nav>',1)
+s=s.replace('\nstartPanel();\n</script>',P('report.js').read_text()+'\nstartPanel();\n</script>',1)
+assert 'id="reportProblem"' in s and 'id="problemDialog"' in s
 # Keep the favicon self-contained for all frontends and offline copies.
 icon=base64.b64encode(P('favicon.png').read_bytes()).decode('ascii')
 s=s.replace('</title>', '</title><link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,'+icon+'">', 1)

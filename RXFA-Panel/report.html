@@ -1,0 +1,12 @@
+<dialog id="problemDialog" aria-labelledby="problemTitle">
+<div class="problemBar"><h2 id="problemTitle">Report a problem</h2><button id="problemClose" aria-label="Close report">×</button></div>
+<div class="problemBody">
+<p>Review your report here, then edit and post it on GitHub. You’ll need a GitHub account. Issues are public, so leave out private details.</p>
+<label for="problemText">What happened?</label>
+<textarea id="problemText" rows="4" maxlength="2000" placeholder="For example, the feeder stopped after parking. What did you expect, and how can we reproduce it?"></textarea>
+<pre id="problemDetails" translate="no"></pre>
+<label class="problemCheck"><input type="checkbox" id="problemLogs"> Include up to 15 recent console lines (IP addresses hidden)</label>
+<pre id="problemPreview" translate="no" hidden></pre>
+<p id="problemNote" role="status"></p>
+<div class="problemButtons"><button id="problemCancel">Cancel</button><a id="problemOpen" target="_blank" rel="noopener noreferrer" aria-disabled="true">↗ Open on GitHub</a></div>
+</div></dialog>

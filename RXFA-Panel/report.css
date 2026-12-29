@@ -1,0 +1,18 @@
+#problemDialog{padding:0;width:min(470px,94vw);max-width:94vw;max-height:92dvh;border:1px solid var(--line);border-radius:16px;background:var(--surface,#1e2126);color:var(--ink,#eef0f3);overflow:auto}
+#problemDialog::backdrop{background:#000b}
+.problemBar,.problemButtons,.problemCheck{display:flex;align-items:center;gap:12px}
+.problemBar{justify-content:space-between;padding:12px 20px;background:#8882}
+.problemBar h2{font-size:19px;margin:0}
+#problemClose{font-size:24px;line-height:1;padding:8px 12px}
+.problemBody{padding:18px 20px;font-size:15px;line-height:1.45}
+#problemDialog p{margin:0 0 14px;opacity:.84}
+#problemDialog label{font-weight:600}
+#problemDialog textarea,#problemDialog pre{display:block;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);color:inherit;background:#8881;margin:8px 0 14px;font:inherit}
+#problemDialog textarea{resize:vertical;font-size:16px}
+#problemDialog pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;background:#0001}
+#problemDialog .problemCheck{font-size:14px;font-weight:400}
+#problemLogs{flex:none;width:20px;height:20px;accent-color:#38d496}
+#problemDialog #problemNote{margin:12px 0;font-size:13px}
+.problemButtons{justify-content:flex-end;flex-wrap:wrap}
+#problemOpen{padding:12px 15px;background:#40d598;color:#081913;font-weight:700;text-decoration:none;border-radius:10px}
+#problemOpen[aria-disabled=true]{opacity:.5;pointer-events:none}
