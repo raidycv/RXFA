@@ -116,3 +116,5 @@ assert(wiki.includes('RXFA_PRINT_END SKIP_CUT=1'));
 els.overview.onclick();
 assert(els.wikiView.hidden && !els.homeView.hidden);
 })().catch(e=>{console.error(e);process.exitCode=1})
+assert(html.includes('id="afterHeatOption" value="3" disabled>Autoload + finishing</option>'));
+assert(html.includes('If Sensor 1 already detects filament, only handoff runs.'));
