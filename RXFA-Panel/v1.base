@@ -50,7 +50,7 @@ select{border:1px solid #363c44;color:#d8dce4;background:#191c22;border-radius:9
 <line id="strand" x1="24" y1="141" x2="198" y2="141"/><line id="flow" style="opacity:0" x1="24" y1="141" x2="198" y2="141" stroke="#ffaca0" stroke-width="2"/>
 <path id="travelArrow" visibility="hidden" d="M395 173h90m-8-6 8 6-8 6" stroke="#7e8998" fill="none" stroke-width="2"/></svg></div>
 <div class="sensors"><div class="sensor"><small>Entry sensor</small><b id="entry"></b></div><div class="sensor"><small>Grip switch</small><b id="grip"></b></div><div class="sensor"><small>Toolhead</small><b id="tool"></b></div></div></section>
-<section class="controls"><h3>Controls</h3><div id="nozzle"><div class="row"><button id="setHeat">Nozzle temperature ↗</button><button id="coolNow" title="Set nozzle target to 0 °C" type="button">Cooldown</button></div><div class="big" id="temp"></div><meter id="heat" min="0" max="300" value="0"></meter><p id="hot"></p><strong id="loadMode"></strong><button hidden id="demoHeat">Simulate heat</button><small id="coolStatus" role="status"></small><small id="heatUnloadStatus" role="status"></small><button id="cancelHeatUnload" hidden type="button">Cancel automatic unload</button></div><p id="hint"></p>
+<section class="controls"><h3>Controls</h3><div id="nozzle"><div class="row"><button id="setHeat">Nozzle temperature ↗</button><button id="coolNow" title="Set nozzle target to 0 °C" type="button">Cooldown</button></div><div class="big" id="temp"></div><meter id="heat" min="0" max="300" value="0"></meter><p id="hot"></p><strong id="loadMode"></strong><button hidden id="demoHeat">Simulate heat</button><small id="coolStatus" role="status"></small><small id="heatUnloadStatus" role="status"></small><button id="cancelHeatUnload" hidden type="button">Cancel automatic unload</button></div><p id="hint"></p><p id="extrusionHelp" hidden style="font-size:.9em;overflow-wrap:anywhere">In printer.cfg, check min_extrude_temp under [extruder]. Set the nozzle target to a suitable material temperature at or above that minimum.</p>
 <label id="skipRow" hidden><input type="checkbox" id="skipCut"> Already cut · shared retract, then feeder unload</label><button id="stageHeat" hidden>Preheat &amp; finish load</button>
 <label id="cutRow"  hidden><input type="checkbox" id="precut"> Tip already clear of gears · feeder only</label>
 <div class="rxPair"><button id="load"><span>↑</span> Load</button><button id="unload"><span>↓</span> Unload</button></div>
@@ -193,7 +193,9 @@ function render(){
  sensor('entry',shown?.entry,'Detected','Clear');sensor('tool',shown?.stats?.rxfa_inlet_off||shown?.stats?.ptfe_mm?null:shown?.tool,'Detected','Clear');sensor('grip',shown?.grip,'Pressed','Released');
  for(const [led,on] of [['inled',shown?.entry],['outled',shown?.tool]])$(led).setAttribute('fill',on?'#69e1bb':'#707986');
  drawMotion(d);drawOverviewExtras(d);
- put('hint',pending?'Command in progress. Do not repeat the command.':!d&&shown?'Last known readings · reconnecting automatically. Controls locked.':message(d));
+ const hint=pending?'Command in progress. Do not repeat the command.':!d&&shown?'Last known readings · reconnecting automatically. Controls locked.':message(d);
+ put('hint',hint);
+ $('extrusionHelp').hidden=!(d?.permitted===false&&!pending&&(hint.endsWith('Waiting for Klipper extrusion permission.')||sharedCut(d)));
  for(let k in commands)$(k).disabled=pending||(!allowed(d,k)&&!(k==='unload'&&promptForHeat(d)));
  $('unload').title=promptForHeat(d)?'Set nozzle temperature before unloading':feederOnlyUnload(d)?'Retract using only the feeder':'Unload filament';
  $('load').title=d?.tool?'Toolhead sensor already detects filament': 'Load filament';

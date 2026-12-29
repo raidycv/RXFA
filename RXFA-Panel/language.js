@@ -2,6 +2,7 @@
 if(typeof MutationObserver==='function' && document.createTreeWalker){
  const languages=['en','pt','es','zh-Hans'], names=['English','Português','Español','简体中文'];
  const labels=new Map(`
+In printer.cfg, check min_extrude_temp under [extruder]. Set the nozzle target to a suitable material temperature at or above that minimum.|Em printer.cfg, confira min_extrude_temp em [extruder]. Selecione uma temperatura adequada ao material igual ou superior a esse mínimo.|En printer.cfg, revisa min_extrude_temp en [extruder]. Elige una temperatura adecuada para el material igual o superior a ese mínimo.|在 printer.cfg 的 [extruder] 中查看 min_extrude_temp。请根据耗材设置喷嘴温度，目标温度不得低于该值。
 Brightness|Brilho|Brillo|亮度
 Theme|Tema|Tema|主题
 Dark|Escuro|Oscuro|深色
