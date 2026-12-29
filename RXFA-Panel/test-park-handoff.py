@@ -205,7 +205,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
-p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1,direct_start=1,end_retry=1,after_job=1,park_distance=150)
+p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1,direct_start=1,immediate_end=1,after_job=1,park_distance=150)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
@@ -314,30 +314,34 @@ simulate(580,0,20,inlet_only=True,fault='smooth',expected_wait=0)
 simulate(580,80,100,inlet_only=True,fault='smooth',expected_wait=0)
 
 def end_tests():
-    s=dict(after_job=1,end_left=0,active=0,service=0,heat_goal=0,park_hook='',park_distance=150)
-    job=dict(state='printing',total_duration=100)
-    sd=dict(is_active=True)
-    p={'gcode_macro _AUTOLOADER':s,'print_stats':job,'virtual_sdcard':sd,'pause_resume':dict(is_paused=False)}
-    def run(name='_RXFA_END_JOB'):
-        out=mac[name].render(printer=p)
-        for k,v in re.findall(r'VARIABLE=(\w+) VALUE=(.+)',out):
-            s[k]=ast.literal_eval(v)
-        return out
-    assert 'Park queued' in run('RXFA_PRINT_END')
-    for i in range(5): assert 'DURATION=1' in run()
-    job['state']='complete'
-    assert 'DURATION=1' in run()
-    sd['is_active']=False
-    out=run()
-    assert 'RXFA_UNLOAD_FILAMENT PARK=1' in out and '150 mm' in out and not run().strip()
-    job['state']='printing'
-    run('RXFA_PRINT_END')
-    for i in range(14): assert 'DURATION=1' in run()
-    assert 'timed out' in run() and not s['end_left']
-    run('RXFA_PRINT_END')
-    job['state']='cancelled'
-    assert 'cancelled' in run() and not s['end_left']
-    job['state']='standby'
-    assert 'skipped' in run('RXFA_PRINT_END')
+    s = {k: ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}
+    s.update(after_job=1,park_distance=150,cut_hook='FILAMENT_JUST_CUT')
+    tool=dict(enabled=True,filament_detected=True)
+    p={'gcode_macro _AUTOLOADER':s,'print_stats':dict(state='printing'),'virtual_sdcard':dict(is_active=True),'pause_resume':dict(is_paused=False),
+       'filament_switch_sensor loader_entry':tool.copy(),'filament_switch_sensor material_0':tool,
+       'extruder':dict(can_extrude=True,temperature=245,target=245),'configfile':dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
+    def run(name='RXFA_PRINT_END',**params):
+        return mac[name].render(printer=p,params=params)
+    assert 'END_JOB=1 PARK=1' in run() and '_RXFA_END_JOB' not in cfg
+    assert 'Pause the print' in run('RXFA_UNLOAD_FILAMENT')
+    out=run('RXFA_UNLOAD_FILAMENT',END_JOB='1',PARK='1')
+    assert out.index('FILAMENT_JUST_CUT') < out.index('G1 E-') < out.index('_RXFA_END_PULL')
+    assert out.count('_RXFA_END_PULL')==16
+    s.update(active=2,clamped=1,park_only=1,cold_retract=1,travel=0)
+    assert 'AUTOLOADER_ABORT' in run('_RXFA_END_PULL')
+    tool['filament_detected']=False
+    for i in range(15):
+        assert 'MOVE=-10.0 ' in run('_RXFA_END_PULL')
+        s['travel']+=10
+    assert 'VARIABLE=parked VALUE=1' in run('_RXFA_END_PULL')
+    tool['filament_detected']=True
+    s.update(active=0,after_job=2,park_only=0)
+    assert 'END_JOB=1 PARK=0' in run()
+    assert 'Shared unload START' in run('RXFA_UNLOAD_FILAMENT',END_JOB='1')
+    p['extruder']['can_extrude']=False
+    assert 'Heat the nozzle' in run('RXFA_UNLOAD_FILAMENT',END_JOB='1')
+    for state in ['paused','cancelled','error']:
+        p['print_stats']['state']=state
+        assert 'blocked' in run()
 end_tests()
-print('PASS delayed job completion, 150 mm park, cancellation and timeout')
+print('PASS inline reverse handoff, 150 mm park, unload and interlocks')
