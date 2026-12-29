@@ -71,3 +71,5 @@ const previous=fs.readFileSync('vbeforeoptional.cfg','utf8');
 env.previous=previous;
 assert.equal(run('migrateStock(previous)'),run('templateRX'));
 assert.equal(run("migrateStock(previous+'# user edit')"),previous+'# user edit');
+env.beforeSeek=fs.readFileSync('vbeforeseek.cfg','utf8');
+assert.equal(run('migrateStock(beforeSeek)'),run('templateRX'));

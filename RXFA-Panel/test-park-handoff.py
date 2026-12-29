@@ -11,7 +11,7 @@ for name, src in re.findall('^\\[(?:gcode_macro|delayed_gcode) (.+?)\\]\\n([^\\[
 print(len(mac))
 import ast
 
-def simulate(limit, first, second, fail=False, inlet_only=False):
+def simulate(limit, first, second, fail=False, inlet_only=False, fault=None):
     s = {k: ast.literal_eval(v) for k, v in re.findall('^variable_(\\w+): (.*)$', cfg, re.M) if not v.startswith('{%')}
     key = 'filament_switch_sensor second'
     s.update(start_mode=3, arrival_check="" if inlet_only else key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
@@ -23,6 +23,9 @@ def simulate(limit, first, second, fail=False, inlet_only=False):
 
     def call(name, params):
         nonlocal mm
+        if name=='_RXFA_PRINT_STEP' and fault:
+            if fault=='heat': p['extruder']['can_extrude']=False
+            if fault=='inlet': p['filament_switch_sensor material_0']['filament_detected']=False
         for cmd in mac[name].render(printer=p, params=params, action_raise_error=error).splitlines():
             cmd = cmd.strip()
             if not cmd or cmd.startswith('#'):
@@ -54,10 +57,15 @@ def simulate(limit, first, second, fail=False, inlet_only=False):
             call('RXFA_PRINT_START', {})
             assert before == mm
     except ValueError as ex:
+        if fault:
+            assert ('Lost extrusion' if fault=='heat' else 'Sensor 1 clear') in str(ex), ex
+        assert 'commanded=' in str(ex), ex
         assert fail and s['active'] == 5 and (not s['clamped']), ex
     else:
         assert not fail and mm == second and (not s['active']) and (not s['clamped'])
     print('travel', mm, 'limit', limit, 'failed', fail)
+simulate(620, 0, 10, True, inlet_only=True, fault='heat')
+simulate(620, 0, 10, True, inlet_only=True, fault='inlet')
 simulate(35, 25, 35, inlet_only=True)
 simulate(620, 0, 10, inlet_only=True)
 simulate(620, 25, 35, inlet_only=True)
@@ -164,3 +172,13 @@ assert 'MOVE=' not in mac['_RXFA_CUT_PULL'].render(printer=p)
 p['filament_switch_sensor material_0']['filament_detected']=False
 assert 'MOVE=-530.0 SPEED=160' in mac['_RXFA_CUT_PULL'].render(printer=p)
 print('PASS shared pre-cut, no heat target, permission, sensor clearance and final pull')
+
+# Status must not return executable motion, even with no downstream sensor.
+s.update(arrival_check='',handoff=10,max_travel=620,manual_reload=0,active=0)
+p['extruder'].update(target=210,temperature=210)
+p['filament_switch_sensor material_0']['filament_detected']=True
+reports=[]
+assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
+output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
+assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
+print('PASS read-only status', reports[0])
