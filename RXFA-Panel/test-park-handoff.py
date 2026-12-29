@@ -11,7 +11,7 @@ for name, src in re.findall('^\\[(?:gcode_macro|delayed_gcode) (.+?)\\]\\n([^\\[
 print(len(mac))
 import ast
 
-def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, temp=210, tolerance=0, reject=False, heat_trace=None, expected_wait=None, stable=0, timeout=8):
+def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, temp=210, tolerance=0, reject=False, heat_trace=None, expected_wait=None, stable=0, timeout=8, entry_tip=False):
     s = {k: ast.literal_eval(v) for k, v in re.findall('^variable_(\\w+): (.*)$', cfg, re.M) if not v.startswith('{%')}
     key = 'filament_switch_sensor second'
     s.update(handoff_tolerance=tolerance, stable_seconds=stable, heat_wait_seconds=timeout, start_mode=3, arrival_check="" if inlet_only else key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
@@ -20,6 +20,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
     def error(msg):
         raise ValueError(msg)
     if fault in ('mid','smooth'): s.update(handoff=20); p['extruder'].update(target=245,temperature=245)
+    if entry_tip: s.update(remove_tip=1,parked=0,handoff=20)
     shared_moves=[]
     mm = 0
     waits = 0
@@ -69,6 +70,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
                 p[key]['filament_detected'] = mm >= second
     try:
         call('RXFA_PRINT_START', {})
+        if entry_tip: assert not s['remove_tip']
         if inlet_only and not fail and expected_wait is None:
             before = mm
             call('RXFA_PRINT_START', {})
@@ -102,6 +104,10 @@ simulate(620, 25, 36)
 simulate(31.5, 25, 40, True)
 simulate(620, 0, 100, True)
 simulate(620, 999, 1000, True)
+
+simulate(580,160,180,inlet_only=True,entry_tip=True,fault='smooth')
+simulate(580,999,1019,True,inlet_only=True,entry_tip=True)
+simulate(580,160,168,entry_tip=True)
 
 def park(distance, entry=True, limit=540):
     s = dict(active=2, cold_retract=2, clamped=1, park_only=1, park_origin=-1, travel=0, unload_speed=80, unload_accel=20, unload_distance=limit, park_distance=distance, max_travel=620, feed_mm=0)
