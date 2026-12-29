@@ -131,7 +131,7 @@ function showHookHelp(){
  const hook=mode==='3'?'RXFA_PRINT_START AFTER_HEAT=1':'RXFA_PRINT_START';
  const field=$('hookStart');field.value=hook;field.style.width=(hook.length+1)+'ch';
  $('copyStart').setAttribute?.('aria-label','Copy '+hook);$('copyStart').title='Copy '+hook;
- const start=mode==='3'?'Place RXFA_PRINT_START AFTER_HEAT=1 after M109 and before priming. Sensor 2 stops travel when installed. Otherwise the calibrated shared advance finishes the handoff. Stay within Search distance.':mode==='1'?'Run RXFA_PRINT_START while idle. Finish loading before starting the print.':'Use RXFA_PRINT_START for preflight. For staged filament, choose Finish handoff after heating or finish loading while idle.';
+ const start=mode==='3'?'In PRINT_START, place RXFA_PRINT_START AFTER_HEAT=1 after M109 or TEMPERATURE_WAIT has reached print temperature and before priming. RXFA does not heat or wait. Sensor 2 stops travel when installed. Otherwise the calibrated shared advance finishes the handoff. Stay within Search distance.':mode==='1'?'Run RXFA_PRINT_START while idle. Finish loading before starting the print.':'Use RXFA_PRINT_START for preflight. For staged filament, choose Finish handoff after heating or finish loading while idle.';
  if(data?.stats?.ptfe_mm)return put('hookHelp','Stage measured travel with Load first. Verify the tip, then run RXFA_PRINT_START after M109 and before priming. No toolhead feedback.');
  if(live&&mode==='3'&&data?.stats?.optional_handoff!==1&&!data?.stats?.arrival_check)
   return put('hookHelp','Installed RXFA.cfg requires Sensor 2. Open Pin setup → Read printer and upgrade the macros before print start.');

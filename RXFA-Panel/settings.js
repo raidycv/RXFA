@@ -21,13 +21,13 @@ const groups={
  ['handoff_speed','Shared speed','mm/s',0.1,30,'Used for both loading and unloading.']],
  'Load':[
  ['load_min','Minimum load temperature','°C',170,350,'Minimum for heated loading. Klipper must also permit extrusion.',true],
- ['handoff_tolerance','Temperature tolerance','°C',0,4,'Print start and automatic heated finish. Enter 2 for ±2°C. Zero uses the standard ±4°C window.'],
- ['stable_seconds','Temperature stabilization','s',0,30,'Seconds within tolerance before print handoff or automatic heated finish. Zero skips the hold.',true],
+ ['handoff_tolerance','Temperature tolerance','°C',0,4,'Automatic heated finish only. Enter 2 for ±2°C. Zero uses the standard ±4°C window.'],
+ ['stable_seconds','Temperature stabilization','s',0,30,'Seconds within tolerance before automatic heated finish. Zero skips the hold.',true],
  ['verify_second','Sensor 2 verification','',0,1,'Use the check configured in Pin setup. Without a check, Sensor 1 is used.',true],
  ['arrival_advance','Sensor 2 search distance','mm',0,50,'Extra travel after shared advance. Zero checks without extra travel. Also shown in Pin setup.'],
  ['arrival_speed','Sensor 2 approach speed','mm/s',0.1,30,'Extruder speed during the extra search after shared advance.'],
  ['purge_feedrate','Post-handoff purge speed','mm/min',1,1800,'Extruder speed after release. 300 mm/min equals 5 mm/s.'],
- ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for print-start temperature or automatic heated finish. RXFA print start does not change the nozzle target.',true],
+ ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for automatic heated finish. PRINT_START handles its own heating.',true],
  ['purge_distance','Purge after release','mm',0,50,'Extruder-only travel after handoff.']],
  'Unload':[
  ['unload_pre_distance','Initial retract','mm',0.1,50,'Extruder-only pull before the feeder engages.'],

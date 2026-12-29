@@ -121,8 +121,8 @@ assert park(39, True, 40) == (0, 3)
 print('PASS park')
 
 def blocked(key, enabled):
-    s = dict(verify_second=1, service=0, start_mode=3, arrival_check=key, manual_reload=0)
-    p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=False), 'filament_switch_sensor material_0': dict(enabled=True), key: dict(enabled=enabled)}
+    s = dict(load_min=170,verify_second=1, service=0, start_mode=3, arrival_check=key, manual_reload=0)
+    p = {'extruder':dict(temperature=210,target=210,can_extrude=True),'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=False), 'filament_switch_sensor material_0': dict(enabled=True), key: dict(enabled=enabled)}
 
     def error(msg):
         raise ValueError(msg)
@@ -205,7 +205,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
-p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1)
+p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1,direct_start=1)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
@@ -213,7 +213,7 @@ print('PASS read-only status', reports[0])
 for tolerance, window in [(0,4),(1,1),(2.5,2.5)]:
     for sign in (-1,1):
         simulate(620,0,10,inlet_only=True,temp=210+sign*window,tolerance=tolerance)
-        simulate(620,0,10,inlet_only=True,temp=210+sign*(window+0.1),tolerance=tolerance,reject=True)
+        simulate(620,0,10,inlet_only=True,temp=210+sign*(window+0.1),tolerance=tolerance,expected_wait=0)
 
 def load_tests():
     s = {k: ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}
@@ -241,29 +241,20 @@ def load_tests():
     p[key]['filament_detected']=True
     assert not render('_RXFA_SECOND_STEP').strip()
     p[key]['filament_detected']=False
-    assert '_RXFA_PRINT_WAIT_TEMP' in render('RXFA_PRINT_START')
-    assert render('_RXFA_PRINT_WAIT_TEMP').count('_RXFA_PRINT_HEAT_TICK')==1
-    s['print_wait_ready']=1
-    assert not render('_RXFA_WAIT_REMAINING').strip()
-    assert '_RXFA_CHECK_LOAD_TEMP' not in render('_RXFA_PRINT_WAIT_TEMP')
+    assert '_RXFA_PRINT_WAIT_TEMP' not in render('RXFA_PRINT_START')
+    assert 'G4 P1000' not in render('RXFA_PRINT_START')
     s['verify_second']=0
     assert render('_RXFA_VERIFY_SECOND').strip()=='_AUTOLOADER_PURGE'
     assert 'F270' in render('_AUTOLOADER_PURGE')
     p[key]['enabled']=False
-    assert '_RXFA_PRINT_STEP' in render('_RXFA_PRINT_START_READY')
+    assert '_RXFA_PRINT_STEP' in render('RXFA_PRINT_START')
     s['load_min']=220
     try: render('RXFA_PRINT_START')
     except ValueError as exc: assert 'print temperature' in str(exc)
     else: raise AssertionError('load minimum ignored')
 load_tests()
-# A temperature just outside tolerance recovers; dwell is bounded, even if it never recovers.
-simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[209.5],expected_wait=1)
-simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[210,208,210,210,210],stable=2,expected_wait=5)
-simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,timeout=3,reject=True,expected_wait=3)
-simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[{'target':0}],reject=True,expected_wait=1)
-simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[{'temperature':210,'can_extrude':False},{'can_extrude':True}],expected_wait=2)
-simulate(620,0,10,inlet_only=True,fault='drift',heat_trace=[210],expected_wait=1)
-print('PASS bounded print-start heat wait, stable hold, target changes and extrusion permission')
+simulate(620,0,10,inlet_only=True,temp=215,tolerance=1,stable=5,expected_wait=0)
+simulate(620,0,10,inlet_only=True,temp=160,reject=True,expected_wait=0)
 
 def cold_handoff_tests():
     s = {k: ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}
@@ -318,13 +309,6 @@ def cold_handoff_tests():
 cold_handoff_tests()
 print('PASS cold handoff, blocked permission, and heated finish without repeated advance')
 
-simulate(580,0,20,fault='mid',heat_trace=[248.4],expected_wait=1)
-simulate(580,0,20,True,fault='mid',timeout=3)
-print('PASS mid-handoff recovery at 8 mm and bounded timeout')
-
-simulate(580,0,20,inlet_only=True,fault='smooth')
-simulate(580,80,100,inlet_only=True,fault='smooth')
-
-simulate(580,0,10,inlet_only=True,temp=205,timeout=151,expected_wait=151,reject=True)
-simulate(580,0,10,inlet_only=True,temp=205,timeout=300,expected_wait=11,heat_trace=[205]*10+[210])
-simulate(580,0,10,inlet_only=True,timeout=300,expected_wait=0)
+simulate(580,0,20,fault='mid',expected_wait=0)
+simulate(580,0,20,inlet_only=True,fault='smooth',expected_wait=0)
+simulate(580,80,100,inlet_only=True,fault='smooth',expected_wait=0)

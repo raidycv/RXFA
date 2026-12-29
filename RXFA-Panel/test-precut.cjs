@@ -140,3 +140,6 @@ assert.equal(run('migrateStock(oldSmooth)'),run('templateRX'));
 
 env.oldHeatFast=fs.readFileSync('vbeforefastheat.cfg','utf8');
 assert.equal(run('migrateStock(oldHeatFast)'),run('templateRX'));
+
+env.oldDirect=fs.readFileSync('vbeforedirect.cfg','utf8');
+assert.equal(run('migrateStock(oldDirect)'),run('templateRX'));

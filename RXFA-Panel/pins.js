@@ -216,7 +216,7 @@ async function getExisting(){
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
 function migrateStock(raw,checkCurrent=false){
- if(!raw||(!checkCurrent&&raw.includes('variable_fast_heat:')))return checkCurrent?false:raw;
+ if(!raw||(!checkCurrent&&raw.includes('variable_direct_start:')))return checkCurrent?false:raw;
  const rx=raw.replaceAll('\r\n','\n');
  // Generated setup metadata, sensor-off settings and runout choices are not custom macros.
  const rev=rx.match(/^variable_rxfa_setup_revision: (\d+)$/m);
@@ -245,7 +245,7 @@ function migrateStock(raw,checkCurrent=false){
  return rev?stampPinSetup({out:migrated,rx},Number(rev[1])).out:migrated
 }
 function migrateKnown(rx,checkCurrent=false){
- if(!rx||(!checkCurrent&&rx.includes('variable_fast_heat:')))return rx;
+ if(!rx||(!checkCurrent&&rx.includes('variable_direct_start:')))return rx;
  const arrival=rx.match(/^variable_arrival_check: '([^']*)'/m)?.[1]||'';
  const {v,start}=parseConfig(rx),pins=rxPins(rx).pins,sensor=linkedSwitch(rx);
  function reproduce(template){
@@ -277,6 +277,7 @@ function migrateKnown(rx,checkCurrent=false){
  if(checkCurrent)return normalize(reproduce(templateRX))===comparable;
  if(rx.includes('variable_rxfa_print_prefs: 1')){
   if(rx.includes('variable_manual_reload:')){
+   if(rx.includes('variable_fast_heat:'))return normalize(reproduce(__BEFOREDIRECT__))===comparable?reproduce(templateRX):rx;
    if(rx.includes('variable_smooth_handoff:'))return normalize(reproduce(__BEFOREFASTHEAT__))===comparable?reproduce(templateRX):rx;
    if(rx.includes('variable_step_heat_wait:'))return normalize(reproduce(__BEFORESMOOTH__))===comparable?reproduce(templateRX):rx;
    if(rx.includes('variable_final_heat_wait:'))return normalize(reproduce(__BEFORESTEPWAIT__))===comparable?reproduce(templateRX):rx;
@@ -700,7 +701,7 @@ async function activateUpgrade(main,out){
  const files=await getExisting();
  ensure(files.main===main&&files.rx===out,'Configuration changed before restart.');
  const current=await read();
- if(current.stats?.fast_heat===1){migrationDone=true;return 'RXFA.cfg is active.'}
+ if(current.stats?.direct_start===1){migrationDone=true;return 'RXFA.cfg is active.'}
  if(waitingForJob(current))return waitingJob;
  if(!migrationIdle(current)||current.target!==0||current.clamped)return 'Activation pending until the printer and heaters are idle.';
  const conf=await beforeInstall();
@@ -709,7 +710,7 @@ async function activateUpgrade(main,out){
  const m=o?.[macro];
  if(o?.print_stats?.state==='printing'||o?.print_stats?.state==='paused'||o?.pause_resume?.is_paused||o?.virtual_sdcard?.is_active)return waitingJob;
  if(!migrationIdle(current)||!['standby','complete','cancelled'].includes(o?.print_stats?.state)||o.pause_resume?.is_paused!==false||o.virtual_sdcard?.is_active!==false||!['Ready','Idle'].includes(o.idle_timeout?.state)||o.extruder?.target!==0||(conf.heater_bed&&o.heater_bed?.target!==0)||m?.active!==0||m.service||m.heat_goal||m.clamped)return 'Activation pending until the printer and heaters are idle.';
- if(m.fast_heat===1){migrationDone=true;return 'RXFA.cfg is active.'}
+ if(m.direct_start===1){migrationDone=true;return 'RXFA.cfg is active.'}
  migrationDone=true;
  if(globalThis.localStorage?.getItem(restartKey))return 'Restart already requested. Check Klipper status if RXFA stays out of date.';
  globalThis.localStorage?.setItem(restartKey,'requested');
@@ -724,7 +725,7 @@ function migrationIdle(d){
 }
 async function autoUpgrade(d,hosted=installed){
  if(!hosted||!live)return;
- if(d.stats?.fast_heat===1){
+ if(d.stats?.direct_start===1){
   try{if(globalThis.localStorage?.getItem(restartKey))globalThis.localStorage.removeItem(restartKey)}catch{}
   migrationDone=true;
   if($('saved').textContent===waitingJob)put('saved','RXFA.cfg is active.');
@@ -741,7 +742,7 @@ async function autoUpgrade(d,hosted=installed){
   ensure(rx&&/^\s*\[include RXFA\.cfg\]\s*(?:[#;].*)?$/m.test(main),'Check the RXFA.cfg include in printer.cfg.');
   const out=migrateStock(rx);
   if(out===rx){
-   if(rx.includes('variable_fast_heat:')&&migrateStock(rx,true)){
+   if(rx.includes('variable_direct_start:')&&migrateStock(rx,true)){
     put('saved',await activateUpgrade(main,out))
    }else{
     migrationDone=true;

@@ -173,7 +173,13 @@ In Settings, turn **Hot load** off, save, then try Load filament in the demo. On
 - **OFF** performs the shared advance (when Klipper permits extruder movement), releases the grip and stops without automatic heating or purge. State 6 may mean staged at Sensor 1 or seated at the gears; check the handoff status. After heating, use Finish load with both sensors detecting filament. If the tip has not entered the gears, select Unload while staged and idle to retract with the feeder alone, without heating. Seated filament requires the appropriate shared unload procedure. If the primary toolhead sensor is clear and entry occupied, idle unloading also uses the feeder alone. The feeder stops when the entry clears or the configured unload distance is reached. Fully loaded or uncertain filament still requires heat. Abort clears the pending state without retracting. Complete loading before printing. Include _AUTOLOADER_CHECK_RESUME at the start of your RESUME macro. Staging state is lost on restart.
 - Verify that the sensor trips before the filament hits the gears. Test at low feed speed first. Cold staging requires a working toolhead endstop.
 
-For `RXFA_PRINT_START AFTER_HEAT=1`, set your printing nozzle target first. RXFA waits within the configured Load temperature tolerance for the stabilization duration, up to Heat timeout. It never changes the printing heater target and stops before handoff if the target changes, the temperature does not recover, or Klipper does not permit extrusion.
+In your `PRINT_START` macro, place the following line **after the nozzle reaches printing temperature** (after your existing `M109` or `TEMPERATURE_WAIT`) and **before priming**.
+
+```gcode
+RXFA_PRINT_START AFTER_HEAT=1
+```
+
+RXFA starts handoff immediately. The printer macro is responsible for heating and waiting. Setting the target alone is insufficient. RXFA checks the minimum load temperature and Klipper extrusion permission. Temperature tolerance, stabilization and heat timeout apply to automatic heated finish outside print start.
 
 ## Controls
 
