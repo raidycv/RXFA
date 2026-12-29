@@ -85,7 +85,75 @@ function createRXFAVoyagerDock(menu,button){
  </style><button type="button" aria-label="Filament Autoloader" title="Filament Autoloader"><svg viewBox="0 0 36 20" aria-hidden="true"><path fill="currentColor" d="M1 2h14c8 0 6 10 0 11l5 5h-6l-5-5H8l-5 5H0l8-9h6c2 0 3-3 1-3H5z"/><path fill="#ed343a" d="M19 2h5l3 5 5-5h4l-7 8 6 8h-6l-3-5-6 5h-4l8-8z"/></svg><span>Filament Autoloader</span></button>`;
  inner.querySelector('button').onclick=()=>fallback.click();
  const dock=createRXFAVoyagerDock(menu,inner.querySelector('button'));
+ // Voyager imports Mainsail theme links as link-<slug> buttons. Keep the
+ // original Vue button, route, active state and drag/edit handlers intact.
+ const nativeStyle=document.createElement('style');
+ nativeStyle.textContent=`
+ nav.sn .it[data-rxfa-native] > svg:not([data-rxfa-logo]){display:none!important}
+ nav.sn .it[data-rxfa-native] > svg[data-rxfa-logo]{width:24px;height:20px;flex:none;color:inherit;pointer-events:none}
+ `;
+ document.head.append(nativeStyle);
+ let candidate=null,branded=null;
+ function restoreNative(){
+  if(!branded)return;
+  const {item,label,logo}=branded;
+  logo.remove();
+  item.removeAttribute('data-rxfa-native');
+  if(label.textContent==='RX Autoloader')label.textContent='Autoloader';
+  branded=null
+ }
+ async function verifyLink(check){
+  try{
+   const response=await fetch('/server/files/config/.theme/navi.json',{cache:'no-store'});
+   if(!response.ok)return;
+   const links=await response.json();
+   if(!Array.isArray(links))return;
+   const matches=links.filter(x=>typeof x?.title==='string'&&x.title.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')==='autoloader');
+   if(matches.length!==1||typeof matches[0].href!=='string')return;
+   const url=new URL(matches[0].href,location.origin);
+   if(url.origin!==location.origin||url.pathname!=='/rxfa.html'||candidate!==check)return;
+   candidate.verified=true;
+   schedule()
+  }catch{ /* Older or protected dashboards keep the standalone shortcut. */ }
+ }
+ function nativeReady(){
+  // Voyager only sets data-id while editing. Normal sidebar rows are buttons.
+  const rows=[...document.querySelectorAll('nav.sn button.it')].filter(row=>
+   row===branded?.item||row.querySelector(':scope > span:first-of-type')?.textContent.trim()==='Autoloader');
+  const item=rows.length===1?rows[0]:null;
+  if(item!==candidate?.item){
+   restoreNative();
+   candidate=item?{item,verified:false}:null;
+   if(item)verifyLink(candidate)
+  }
+  if(!candidate?.verified||!item.offsetHeight)return false;
+  const label=item.querySelector(':scope > span:first-of-type');
+  const icon=item.querySelector(':scope > svg:not([data-rxfa-logo])');
+  if(!icon||!label||!['Autoloader','RX Autoloader'].includes(label.textContent.trim())){
+   restoreNative();
+   return false
+  }
+  if(branded&&(branded.label!==label||branded.logo.parentNode!==item))restoreNative();
+  if(!branded){
+   if(label.textContent.trim()!=='Autoloader')return false;
+   const logo=inner.querySelector('svg').cloneNode(true);
+   logo.setAttribute('data-rxfa-logo','');
+   item.setAttribute('data-rxfa-native','');
+   icon.before(logo);
+   branded={item,label,logo}
+  }
+  if(label.textContent.trim()==='Autoloader')label.textContent='RX Autoloader';
+  const rect=branded.logo.getBoundingClientRect();
+  return label.textContent==='RX Autoloader'&&rect.width>0&&rect.height>0&&
+   getComputedStyle(branded.logo).visibility==='visible'&&getComputedStyle(icon).display==='none'
+ }
  function place(){
+  dock.check();
+  if(nativeReady()){
+   fallback.hidden=true;
+   menu.remove();
+   return
+  }
   const areas=[...document.querySelectorAll('.v-navigation-drawer,aside,nav,[role="navigation"],.sidebar')];
   let pick=null,best=-1;
   for(const area of areas){
@@ -99,7 +167,6 @@ function createRXFAVoyagerDock(menu,button){
    const score=(rect.right>0&&rect.left<innerWidth?10:0)+(area.matches('.v-navigation-drawer,nav.sn')?4:0);
    if(score>best){pick={anchor,ref};best=score}
   }
-  dock.check();
   fallback.hidden=!!pick;
   if(!pick){menu.remove();return}
   const {anchor,ref}=pick;
@@ -116,7 +183,7 @@ function createRXFAVoyagerDock(menu,button){
  }
  let queued=false;
  function schedule(){if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;place()})}}
- new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
  window.addEventListener('resize',schedule);
  window.addEventListener('hashchange',schedule);
  place()
