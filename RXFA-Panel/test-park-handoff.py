@@ -327,6 +327,18 @@ def end_tests():
     out=run('RXFA_UNLOAD_FILAMENT',END_JOB='1',PARK='1')
     assert out.index('FILAMENT_JUST_CUT') < out.index('G1 E-') < out.index('_RXFA_END_PULL')
     assert out.count('_RXFA_END_PULL')==16
+    assert 'SKIP_CUT=1' in run(SKIP_CUT='1')
+    assert 'END_JOB=1' not in run(SKIP_CUT='bad')
+    for mode in [1,2]:
+        s['after_job']=mode
+        for hook,skip in [('', '0'), ('FILAMENT_JUST_CUT','1')]:
+            s['cut_hook']=hook
+            result=run('RXFA_UNLOAD_FILAMENT',END_JOB='1',PARK=str(2-mode),SKIP_CUT=skip)
+            assert 'FILAMENT_JUST_CUT' not in result and 'Shared unload START' in result
+    s['unload_hook']='CUSTOM_RELEASE'
+    result=run('RXFA_UNLOAD_FILAMENT',END_JOB='1',SKIP_CUT='1')
+    assert 'CUSTOM_RELEASE' in result and 'FILAMENT_JUST_CUT' not in result
+    s.update(after_job=1,unload_hook='')
     s.update(active=2,clamped=1,park_only=1,cold_retract=1,travel=0)
     assert 'AUTOLOADER_ABORT' in run('_RXFA_END_PULL')
     tool['filament_detected']=False

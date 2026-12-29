@@ -135,7 +135,7 @@ function showHookHelp(){
  if(data?.stats?.ptfe_mm)return put('hookHelp','Stage measured travel with Load first. Verify the tip, then run RXFA_PRINT_START after M109 and before priming. No toolhead feedback.');
  if(live&&mode==='3'&&data?.stats?.optional_handoff!==1&&!data?.stats?.arrival_check)
   return put('hookHelp','Installed RXFA.cfg requires Sensor 2. Open Pin setup → Read printer and upgrade the macros before print start.');
- put('hookHelp',start+' For Park or Unload, add RXFA_PRINT_END once in PRINT_END after the last print move, before turning off heaters or motors.'+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
+ put('hookHelp',start+' For Park or Unload, add RXFA_PRINT_END once in PRINT_END after the last print move, before turning off heaters or motors. Cutter optional. Leave it Off without a cutter or use RXFA_PRINT_END SKIP_CUT=1 if already cut.'+($('afterHeatOption').disabled?' Update RXFA.cfg for automatic handoff after heating.':''))
 }
 for(const id of ['routeCool','routeDelay','routeEnd','routeStart','routeCancel']){$(id).onchange=routePrefsEdited;$(id).oninput=routePrefsEdited}
 function applyLock(d){
