@@ -329,3 +329,14 @@ html[data-drive=original] .originalFrame{display:inline}
 #routePanel.measuredOnly .routeTuning > :is(.routeLine,#routeNote,.profileActions,#profileStatus,.routeFields:has(#routeTemp)),
 #routePanel.measuredOnly label:not(:has(#routeStart)),
 #routePanel.measuredOnly .hookCopies > div:not(:first-child){display:none}
+#wikiView{line-height:1.5;min-width:0}
+#wikiView p{margin:6px 0 12px;max-width:90ch;opacity:.86}
+.wikiSteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px}
+.wikiSteps strong,#wikiView code{color:var(--ink);font-weight:650}
+#wikiSearch{width:min(100%,380px);margin:0 12px 14px 0}
+#wikiView details{border-top:1px solid var(--line);padding:12px 0}
+#wikiView summary{cursor:pointer;font-weight:700;padding:6px 0}
+.wikiItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.wikiItem code{overflow-wrap:anywhere;user-select:all}
+.wikiItem p{grid-column:1/-1}
+.wikiItem button{padding:6px 12px}

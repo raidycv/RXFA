@@ -1,5 +1,5 @@
 <div id="installGuide" hidden><span id="setupReason"></span><button id="configureRX">Set up Klipper</button></div>
-<nav id="pages" aria-label="Panel views"><button id="overview">Overview</button><button id="guide">Calibration</button><button id="historyPage">Diagnostics</button></nav>
+<nav id="pages" aria-label="Panel views"><button id="overview">Overview</button><button id="guide">Calibration</button><button id="historyPage">Diagnostics</button><button id="wikiPage">Wiki</button></nav>
 <div id="serviceBanner" hidden>Maintenance active · Automatic loading suspended <button id="leave">Release & exit</button></div>
 <div id="work" hidden>
 <section id="wizard">
@@ -31,3 +31,55 @@
 <section id="diagnostics" hidden><div class="row"><h2>Cycle statistics</h2><div id="statPeriod" class="row" hidden><button id="statSession" aria-pressed="true">Since Klipper restart</button><button id="statLifetime" aria-pressed="false">Lifetime</button></div><small id="scope"></small></div>
 <div id="metrics"><div>Loads<b id="loadCount"></b></div><div>Unloads<b id="unloadCount"></b></div><div>Failed loads<b id="failCount"></b></div><div>Auto retries<b id="retryCount"></b></div><div>Average load<b id="meanTime"></b></div><div>Feeder travel · est.<b id="travelTotal"></b></div><div>Cycle success<b id="successRate"></b></div><div>Servo engagements<b id="servoCount"></b></div></div>
 <p id="metricNote"></p><h3>Recent issues</h3><div id="issues"></div><h3>Firmware cycle history</h3><div id="firmwareHistory"></div><button id="diagnosticExport">Export diagnostic report</button></section>
+<section id="wikiView" hidden aria-labelledby="wikiTitle">
+<h2 id="wikiTitle">RXFA Wiki</h2>
+<div class="wikiSteps">
+<div><strong>1 · Set up</strong><p>In Pin setup, check the motor, servo and switches. Save and restart Klipper. Use Calibration to check direction, grip and search distance before loading.</p></div>
+<div><strong>2 · Load</strong><p>The feeder advances to Sensor 1. During handoff both drives move together, then the feeder releases. Sensor 2 can verify arrival. Without it, check the calibrated advance. Hot load can also purge.</p></div>
+<div><strong>3 · Finish</strong><p>Choose After print and apply. Park reverses the handoff and pulls the tip back by the Park distance after Sensor 1 clears. Unload retracts toward the entry. Nothing leaves filament in place.</p></div>
+</div>
+<h3>Macro reference</h3>
+<p>Copy a command into your Klipper console or the indicated macro. Copy never runs it. These commands cover the standard configuration. With measured travel only, use Load to stage, verify the tip manually and use the installed preflight command. Automatic handoff and unloading need toolhead feedback.</p>
+<input type="search" id="wikiSearch" placeholder="Search commands or topics" aria-label="Search the Wiki">
+<span id="wikiMessage" role="status"></span>
+<details open><summary>Print start, end and cancel</summary>
+<p>Add only the lines you need to your existing macros. Choose one start and one end option. Avoid repeating a load, cut or retract already handled by your printer.</p>
+<div class="wikiItem"><code translate="no">RXFA_PRINT_START MODE=0</code><button type="button" aria-label="Copy RXFA_PRINT_START MODE=0">Copy</button><p>Check that filament is present before printing. Use this when you load manually.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_PRINT_START AFTER_HEAT=1</code><button type="button" aria-label="Copy RXFA_PRINT_START AFTER_HEAT=1">Copy</button><p>In PRINT_START, place after M109 or TEMPERATURE_WAIT and before priming. RXFA starts the handoff without waiting for heat. Keep the nozzle at print temperature.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_PRINT_START MODE=1</code><button type="button" aria-label="Copy RXFA_PRINT_START MODE=1">Copy</button><p>Request loading while idle. Wait for completion before submitting the job. Keep this out of an active print.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_PRINT_END</code><button type="button" aria-label="Copy RXFA_PRINT_END">Copy</button><p>In PRINT_END, call once after the last print move and before M104 S0, TURN_OFF_HEATERS or M84. Park or Unload starts immediately. Leave the cutter Off if absent. A configured cutter runs automatically. Never call mid-print.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_PRINT_END SKIP_CUT=1</code><button type="button" aria-label="Copy RXFA_PRINT_END SKIP_CUT=1">Copy</button><p>Already have a cutter in PRINT_END? Put this after your cutter macro and M400, before cooling. It skips the RXFA cutter only. Custom hooks may still cut. Heated unload checks still apply.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_PRINT_CANCEL</code><button type="button" aria-label="Copy RXFA_PRINT_CANCEL">Copy</button><p>Place after cancellation completes. Releases a busy or clamped feeder if enabled under On cancel.</p></div>
+<div class="wikiItem"><code translate="no">_AUTOLOADER_CHECK_RESUME</code><button type="button" aria-label="Copy _AUTOLOADER_CHECK_RESUME">Copy</button><p>Optional first line of RESUME. Checks readiness before resuming a paused print.</p></div>
+</details><details><summary>Load, park and unload</summary>
+<div class="wikiItem"><code translate="no">RXFA_LOAD_FILAMENT</code><button type="button" aria-label="Copy RXFA_LOAD_FILAMENT">Copy</button><p>Start a normal load using your current settings. Insert filament at the feeder first.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_LOAD_FILAMENT PREPARE=1</code><button type="button" aria-label="Copy RXFA_LOAD_FILAMENT PREPARE=1">Copy</button><p>Stage at Sensor 1 without driving the extruder.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_GRIP_TIP</code><button type="button" aria-label="Copy RXFA_GRIP_TIP">Copy</button><p>Seat a staged tip in the gears without purging. Klipper must allow extrusion.</p></div>
+<div class="wikiItem"><code translate="no">FINISH_FILAMENT_LOAD</code><button type="button" aria-label="Copy FINISH_FILAMENT_LOAD">Copy</button><p>Finish a pending heated load once the nozzle is ready.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_PARK</code><button type="button" aria-label="Copy RXFA_PARK">Copy</button><p>Park a free, staged tip at Sensor 1 while idle. For filament already in the gears, use heated park below.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_UNLOAD_FILAMENT PARK=1</code><button type="button" aria-label="Copy RXFA_UNLOAD_FILAMENT PARK=1">Copy</button><p>Run built-in heated park while idle. Set a positive Park distance under Settings → Unload and keep it within the free tube length.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_UNLOAD_FILAMENT</code><button type="button" aria-label="Copy RXFA_UNLOAD_FILAMENT">Copy</button><p>Unload manually. Heated reverse handoff uses the initial and shared retracts, then the feeder pulls back. A free staged tip uses the feeder alone.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_UNLOAD_FILAMENT SKIP_CUT=1</code><button type="button" aria-label="Copy RXFA_UNLOAD_FILAMENT SKIP_CUT=1">Copy</button><p>Manual unload after a separate cut. This skips the cutter and keeps temperature checks.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_CUT</code><button type="button" aria-label="Copy RXFA_CUT">Copy</button><p>Run the configured cutter alone while idle. Check clearance first.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_HOME_CUT_UNLOAD</code><button type="button" aria-label="Copy RXFA_HOME_CUT_UNLOAD">Copy</button><p>Home XY, cut and unload on a compatible setup. Verify the homing path and cutter location first.</p></div>
+</details><details><summary>Status and recovery</summary>
+<div class="wikiItem"><code translate="no">RXFA_HANDOFF_STATUS</code><button type="button" aria-label="Copy RXFA_HANDOFF_STATUS">Copy</button><p>Read sensors, nozzle temperature, extrusion permission and travel limits without moving. Check this first if a handoff stops.</p></div>
+<div class="wikiItem"><code translate="no">AUTOLOADER_ABORT</code><button type="button" aria-label="Copy AUTOLOADER_ABORT">Copy</button><p>Cancel pending steps and release the feeder. Use the printer emergency stop for motion already in progress.</p></div>
+<div class="wikiItem"><code translate="no">a_Reload</code><button type="button" aria-label="Copy a_Reload">Copy</button><p>Retry a failed load from its current position after correcting the cause. If instructed to reload manually, clear the path and start a fresh Load.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_KEEP_HOT</code><button type="button" aria-label="Copy RXFA_KEEP_HOT">Copy</button><p>Cancel RXFA cooldown and pending automatic heat completion. Check the heater target yourself.</p></div>
+</details><details><summary>Maintenance and movement</summary>
+<div class="wikiItem"><code translate="no">RXFA_SERVICE OP=ENTER</code><button type="button" aria-label="Copy RXFA_SERVICE OP=ENTER">Copy</button><p>Enter maintenance while idle with the toolhead clear. Automatic loading pauses. Use Calibration for guided tests.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_SERVICE OP=EXIT</code><button type="button" aria-label="Copy RXFA_SERVICE OP=EXIT">Copy</button><p>Release and leave maintenance before printing.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_JOG MM=-5</code><button type="button" aria-label="Copy RXFA_JOG MM=-5">Copy</button><p>Retract 5 mm with automatic grip and release. Positive values feed forward. Requires filament at entry, a clear toolhead and extrusion permission at 170 °C or above.</p></div>
+<div class="wikiItem"><code translate="no">RXFA_HOME AXES=XY</code><button type="button" aria-label="Copy RXFA_HOME AXES=XY">Copy</button><p>Home X and Y while idle. Check the travel path first. AXES=ALL homes all axes.</p></div>
+<div class="wikiItem"><code translate="no">FEEDER_SERVO_GRIP</code><button type="button" aria-label="Copy FEEDER_SERVO_GRIP">Copy</button><p>Close the feeder grip directly. Keep fingers clear and use only for idle setup.</p></div>
+<div class="wikiItem"><code translate="no">FEEDER_SERVO_RELEASE</code><button type="button" aria-label="Copy FEEDER_SERVO_RELEASE">Copy</button><p>Open the grip directly. Wait for motion to finish first.</p></div>
+</details>
+<details><summary>Commands the panel fills in for you</summary>
+<p>Use the panel for these commands. They require values specific to your setup.</p>
+<div class="wikiItem"><code>RXFA_PREHEAT_FINISH</code><p>Load hot supplies the nozzle target and purge length for a heated finish.</p></div>
+<div class="wikiItem"><code>RXFA_OPTIONS</code><p>Sets cooldown delay and After print behavior.</p></div>
+<div class="wikiItem"><code>RXFA_PRINT_OPTIONS</code><p>Sets Before print and On cancel behavior.</p></div>
+<div class="wikiItem"><code>RXFA_APPLY_PROFILE</code><p>Apply tuning sets runtime material parameters without heating or moving.</p></div>
+</details>
+</section>

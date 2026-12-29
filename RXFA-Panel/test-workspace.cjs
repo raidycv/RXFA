@@ -104,4 +104,15 @@ const tick=()=>new Promise(setImmediate);
  assert(run('migrateStock('+JSON.stringify(prior)+').includes("variable_trace_api: 2")'));
  assert(run('migrateStock('+JSON.stringify(prior)+').includes("variable_unload_min: 150")'));
  console.log('PASS seven steps, simulation isolation, backup validation, state gates, 50 mm segmentation, stop and stale-state cancellation')
+
+
+els.wikiPage.onclick();
+assert(!els.wikiView.hidden && els.homeView.hidden && els.diagnostics.hidden);
+const wiki=html.split('id="wikiView"')[1].split('</section>')[0];
+for(const [,name] of fs.readFileSync('examples/RXFA.cfg','utf8').matchAll(/^\[gcode_macro ([^_\]]+)\]/gm)){
+ assert(wiki.includes('>'+name+'<')||wiki.includes('>'+name+' '),name);
+}
+assert(wiki.includes('RXFA_PRINT_END SKIP_CUT=1'));
+els.overview.onclick();
+assert(els.wikiView.hidden && !els.homeView.hidden);
 })().catch(e=>{console.error(e);process.exitCode=1})

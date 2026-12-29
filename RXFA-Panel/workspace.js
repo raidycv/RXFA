@@ -135,7 +135,7 @@ const lessons=[
 ];
 function resetGuide(){step=0;seen.clear();trialPassed=false;cycle=null;lastPhase=-1;clearTimeout(timeoutDemo);put('motionNote','');put('traceResult','');$('measure').value=''}
 function visit(name){view=name;refreshWork();drawCamera(data)}
-for(const id of ['overview','guide','historyPage'])$(id).onclick=()=>visit(id);
+for(const id of ['overview','guide','historyPage','wikiPage'])$(id).onclick=()=>visit(id);
 $('previous').onclick=()=>{step=Math.max(0,step-1);refreshWork()};
 $('skipCheck').onclick=()=>{
  if(moving)stopRequested=true;
@@ -268,8 +268,9 @@ function refreshWork(){
  $('installGuide').hidden=!['http:','https:'].includes(globalThis.location?.protocol)||connecting||pending||!!(live&&d);
  $('configureRX').disabled=pending||writing;
  put('setupReason',live?'Printer setup · Check configuration and sensors':'First installation? Verify pins and add the RXFA macros.');
- for(const id of ['overview','guide','historyPage'])$(id).setAttribute('aria-pressed',String(id===view));
+ for(const id of ['overview','guide','historyPage','wikiPage'])$(id).setAttribute('aria-pressed',String(id===view));
  $('homeView').hidden=view!=='overview';$('diagnostics').hidden=view!=='historyPage';$('wizard').hidden=view!=='guide';$('work').hidden=view!=='guide';
+ $('wikiView').hidden=view!=='wikiPage';
  $('serviceBanner').hidden=!armed;
  $('scenario').disabled=!!armed||pending;$('pinOpen').disabled=$('openSet').disabled=pending||!!armed;
  if(view==='historyPage')showStats();
@@ -410,5 +411,44 @@ $('traceStart').onclick=async()=>{
  }catch(e){report(first+e.message+' Check the grip and filament before continuing.')}
  finally{
   $('traceStop').hidden=true;pending=moving=false;jogDirection=0;render();if(live)poll()
+ }
+};
+
+$('wikiSearch').oninput=()=>{
+ const q=$('wikiSearch').value.trim().toLowerCase();
+ let hits=0;
+ for(const group of $('wikiView').querySelectorAll('details')){
+  const all=group.querySelector('summary').textContent.toLowerCase().includes(q);
+  let count=0;
+  for(const item of group.querySelectorAll('.wikiItem')){
+   item.hidden=!all&&!item.textContent.toLowerCase().includes(q);
+   if(!item.hidden)count++;
+  }
+  hits+=count;
+  group.hidden=!count;
+  group.open=q?!!count:group===$('wikiView').querySelector('details');
+ }
+ put('wikiMessage',q?(hits?hits+' matches':'No commands found'):'');
+};
+$('wikiView').onclick=async event=>{
+ const btn=event.target.closest('.wikiItem button');
+ if(!btn)return;
+ const code=btn.parentElement.querySelector('code');
+ const feedback=ok=>{
+  btn.textContent=ok?'Copied':'Selected';
+  clearTimeout(btn.resetCopy);
+  btn.resetCopy=setTimeout(()=>btn.textContent='Copy',1800);
+ };
+ try{
+  await navigator.clipboard.writeText(code.textContent);
+  feedback(true);
+  put('wikiMessage','Copied '+code.textContent);
+ }catch{
+  const selection=window.getSelection();
+  selection.selectAllChildren(code);
+  let copied=false;
+  try{copied=document.execCommand('copy')}catch{}
+  feedback(copied);
+  put('wikiMessage',copied?'Copied '+code.textContent:'Command selected. Press Ctrl+C or ⌘C.');
  }
 };
