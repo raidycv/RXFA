@@ -109,6 +109,8 @@ def park(distance, entry=True, limit=540):
     for i in range(100):
         p['filament_switch_sensor material_0']['filament_detected'] = s['travel'] < 3
         lines = mac['_RXFA_RETRACT_TICK'].render(printer=p)
+        if s['park_origin'] >= 0 and 'MOVE=' in lines:
+            assert float(re.search(r'MOVE=(-?[0-9.]+)', lines)[1]) == -distance
         for k, v in re.findall('VARIABLE=(\\w+) VALUE=(.+)', lines):
             s[k] = ast.literal_eval(v)
         if 'AUTOLOADER_ABORT' in lines:
@@ -137,7 +139,7 @@ blocked('filament_switch_sensor second', False)
 blocked('gcode_macro verify', True)
 print('PASS no physical Sensor 2')
 blocked('filament_switch_sensor second', True)  # no filament at entry
-state = dict(active=0, service=0, manual_reload=1, auto_insert=1, remove_tip=0, auto_prepare=0)
+state = dict(parked=0, active=0, service=0, manual_reload=1, auto_insert=1, remove_tip=0, auto_prepare=0)
 printer = {'gcode_macro _AUTOLOADER': state, 'print_stats': dict(state='standby'), 'pause_resume': dict(is_paused=False), 'virtual_sdcard': dict(is_active=False), 'filament_switch_sensor loader_entry': dict(filament_detected=True)}
 assert 'RXFA_LOAD_FILAMENT' not in mac['_RXFA_INSERT'].render(printer=printer)
 state['manual_reload'] = 0
@@ -326,7 +328,7 @@ def end_tests():
     assert 'Pause the print' in run('RXFA_UNLOAD_FILAMENT')
     out=run('RXFA_UNLOAD_FILAMENT',END_JOB='1',PARK='1')
     assert out.index('FILAMENT_JUST_CUT') < out.index('G1 E-') < out.index('_RXFA_END_PULL')
-    assert out.count('_RXFA_END_PULL')==16
+    assert out.count('_RXFA_END_PULL')==2 and '_RXFA_END_PULL VERIFY=1' in out
     assert 'SKIP_CUT=1' in run(SKIP_CUT='1')
     assert 'END_JOB=1' not in run(SKIP_CUT='bad')
     for mode in [1,2]:
@@ -342,10 +344,22 @@ def end_tests():
     s.update(active=2,clamped=1,park_only=1,cold_retract=1,travel=0)
     assert 'AUTOLOADER_ABORT' in run('_RXFA_END_PULL')
     tool['filament_detected']=False
-    for i in range(15):
-        assert 'MOVE=-10.0 ' in run('_RXFA_END_PULL')
-        s['travel']+=10
-    assert 'VARIABLE=parked VALUE=1' in run('_RXFA_END_PULL')
+    for mm in (150, 46.5, 8):
+        s.update(park_distance=mm,travel=0)
+        pull=run('_RXFA_END_PULL')
+        assert pull.count('MOVE=')==1 and f'MOVE=-{mm} ' in pull
+        s['travel']=mm
+        check=run('_RXFA_END_PULL',VERIFY='1')
+        assert 'VARIABLE=parked VALUE=1' in check and 'MOVE=' not in check
+    s.update(active=0,parked=1)
+    assert 'already parked' in run()
+    assert 'already parked' in run('RXFA_UNLOAD_FILAMENT',PARK='1')
+    p['print_stats']['state']='complete'
+    p['virtual_sdcard']['is_active']=False
+    assert 'RXFA_LOAD_FILAMENT' not in run('_RXFA_INSERT')
+    p['print_stats']['state']='printing'
+    p['virtual_sdcard']['is_active']=True
+    s.update(parked=0)
     tool['filament_detected']=True
     s.update(active=0,after_job=2,park_only=0)
     assert 'END_JOB=1 PARK=0' in run()
