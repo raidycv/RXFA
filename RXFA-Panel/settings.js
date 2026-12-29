@@ -34,7 +34,7 @@ const groups={
  ['unload_shared','Shared retract','mm',0.1,50,'Distance the two motors pull together.'],
  ['park_distance','Park distance','mm',0,5000,'Extra pull toward the feeder after Sensor 1 reads clear. Keep the tip inside the PTFE tube. Zero stops at clearance.'],
  ['unload_distance','Final retract','mm',1,5000,'Maximum feeder-only pull. Stops here even if the entry sensor stays triggered.'],
- ['unload_min','Minimum target','°C',150,350,'Minimum nozzle target for heated unload. Klipper must also permit extrusion.'],
+ ['unload_min','Minimum target','°C',150,350,'Minimum actual nozzle temperature for heated unload. An active target must also meet this minimum. Klipper must permit extrusion.'],
  ['unload_speed','Unload speed','mm/s',1,200,'Speed of the final retract.']]
 };
 const specs=Object.values(groups).flat(),defaults=DEFAULTS,storageKey='rxfa-demo-settings-v2';

@@ -266,7 +266,7 @@ function heatUnloadMatches(d,q){
  return !document.hidden&&Date.now()<q.until&&autoUnloadEligible(d,q.target)&&d.target===q.target&&d.entry===q.entry&&d.tool===q.tool&&d.a===q.a&&d.print===q.print&&d.hotLoad===q.hotLoad&&panelCommand('unload',d)===q.command&&d.stats?.cut_hook===q.cut&&d.stats?.unload_hook===q.hook&&feederOnlyUnload(d)===q.feeder
 }
 function heatUnloadReady(d,q){
- return heatUnloadMatches(d,q)&&Math.abs(d.temp-q.target)<=4&&allowed(d,'unload')
+ return heatUnloadMatches(d,q)&&d.temp>=q.target&&allowed(d,'unload')
 }
 function cancelHeatUnload(reason='Automatic unload cancelled. Heater target unchanged.'){
  if(!heatUnloadIntent)return;
@@ -275,7 +275,7 @@ function cancelHeatUnload(reason='Automatic unload cancelled. Heater target unch
 function checkHeatUnload(d){
  const q=heatUnloadIntent;if(!q)return;
  if(!heatUnloadMatches(d,q)){cancelHeatUnload('Automatic unload cancelled: temperature target, printer state or filament changed (or timeout).');return}
- if(!heatUnloadReady(d,q)){put('heatUnloadStatus','Waiting for '+q.target+' ±4 °C and unload permission · '+Math.round(d.temp)+' °C');return}
+ if(!heatUnloadReady(d,q)){put('heatUnloadStatus','Waiting for '+q.target+' °C and unload permission · '+Math.round(d.temp)+' °C');return}
  heatUnloadIntent=null;$('cancelHeatUnload').hidden=true;put('heatUnloadStatus','Temperature ready · checking unload…');
  return act('unload',q)
 }
@@ -322,7 +322,7 @@ async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnl
    if(finish)simulate('finish')
   }
   if(autoUnload&&document.hidden){put('heatUnloadStatus','Automatic unload cancelled: page hidden. Heater target unchanged.')}
-  else if(autoUnload){heatUnloadIntent=unloadSnapshot(heatState,target);$('cancelHeatUnload').hidden=false;put('heatUnloadStatus','Waiting for '+target+' ±4 °C · keep this page open.')}
+  else if(autoUnload){heatUnloadIntent=unloadSnapshot(heatState,target);$('cancelHeatUnload').hidden=false;put('heatUnloadStatus','Waiting for '+target+' °C · keep this page open.')}
   if(quickCool)put('coolStatus',live?'Cooldown requested · target 0 °C':'Demo · target 0 °C');
   if($('heatBox').open)$('heatBox').close()
  }catch(e){put(errorId,e.message)}
