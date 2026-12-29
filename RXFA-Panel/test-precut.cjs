@@ -163,3 +163,5 @@ assert.equal(run('migrateStock(prevDiag)'),run('templateRX'));
 assert.equal(run("migrateStock(applyActions(prevDiag,['MY_PAUSE','PAUSE',''],[],false))"),run("applyActions(templateRX,['MY_PAUSE','PAUSE',''],[],false)"));
 env.prevEntry=fs.readFileSync('vbeforeentryreload.cfg','utf8');
 assert.equal(run('migrateStock(prevEntry)'),run('templateRX'));
+env.prevInsert=fs.readFileSync('vbeforereinsert.cfg','utf8');
+assert.equal(run('migrateStock(prevInsert)'),run('templateRX'));

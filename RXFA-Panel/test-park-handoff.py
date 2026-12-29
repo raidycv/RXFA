@@ -414,3 +414,23 @@ def check_blocks():
         else: raise AssertionError(key)
         obj[key]=old
 check_blocks()
+
+def test_reinsert():
+    s=dict(active=0,parked=1,service=0,manual_reload=0,remove_tip=0,auto_insert=1,auto_prepare=1)
+    entry=dict(enabled=True,filament_detected=True)
+    p={'gcode_macro _AUTOLOADER':s,'print_stats':dict(state='cancelled'),'pause_resume':dict(is_paused=False),'virtual_sdcard':dict(is_active=False),'filament_switch_sensor loader_entry':entry}
+    def render(name): return mac[name].render(printer=p).strip()
+    assert not render('_RXFA_INSERT') and not render('_RXFA_ENTRY_EMPTY')
+    entry['filament_detected']=False
+    assert render('_RXFA_ENTRY_EMPTY')=='SET_GCODE_VARIABLE MACRO=_AUTOLOADER VARIABLE=parked VALUE=0'
+    s['parked']=0
+    entry['filament_detected']=True
+    assert render('_RXFA_INSERT')=='RXFA_LOAD_FILAMENT PREPARE=1'
+    for k in ['manual_reload','active','service','remove_tip']:
+        s[k]=1
+        assert not render('_RXFA_INSERT')
+        s[k]=0
+    p['pause_resume']['is_paused']=True
+    assert not render('_RXFA_INSERT')
+test_reinsert()
+print('PASS parked removal and idle reinsertion after cancel')
