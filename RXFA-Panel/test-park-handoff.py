@@ -19,6 +19,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
 
     def error(msg):
         raise ValueError(msg)
+    if fault=='mid': s.update(handoff=20); p['extruder'].update(target=245,temperature=245)
     mm = 0
     waits = 0
 
@@ -27,6 +28,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
         if name=='_RXFA_PRINT_START_READY' and fault=='drift' and waits==0:
             p['extruder']['temperature']=205
         if name=='_RXFA_PRINT_STEP' and fault:
+            if fault=='mid' and mm==8 and waits==0: p['extruder']['temperature']=250
             if fault=='heat': p['extruder']['can_extrude']=False
             if fault=='inlet': p['filament_switch_sensor material_0']['filament_detected']=False
         for cmd in mac[name].render(printer=p, params=params, action_raise_error=error).splitlines():
@@ -47,7 +49,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
                 pass
             elif op in mac:
                 call(op, dict((x.split('=') for x in cmd.split()[1:])))
-            elif op == 'G4' and name in ('_RXFA_PRINT_HEAT_TICK','_RXFA_PRINT_START_READY'):
+            elif op == 'G4' and name in ('_RXFA_PRINT_HEAT_TICK','_RXFA_PRINT_START_READY','_RXFA_SEEK_HEAT_TICK'):
                 waits += 1
                 assert waits <= timeout
                 if heat_trace and waits <= len(heat_trace):
@@ -69,6 +71,9 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
             call('RXFA_PRINT_START', {})
             assert before == mm
     except ValueError as ex:
+        if fault=='mid' and fail:
+            assert 'outside tolerance' in str(ex) and mm==8 and waits==timeout and not s['clamped'], ex
+            return
         if reject:
             assert 'print temperature' in str(ex) and mm == 0 and not s['clamped'], ex
             if expected_wait is not None: assert waits == expected_wait
@@ -196,7 +201,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
-p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1)
+p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
@@ -306,3 +311,7 @@ def cold_handoff_tests():
     assert '_AUTOLOADER_HANDOFF' not in render('FINISH_FILAMENT_LOAD')
 cold_handoff_tests()
 print('PASS cold handoff, blocked permission, and heated finish without repeated advance')
+
+simulate(580,0,20,inlet_only=True,fault='mid',heat_trace=[248.4],expected_wait=1)
+simulate(580,0,20,True,inlet_only=True,fault='mid',timeout=3)
+print('PASS mid-handoff recovery at 8 mm and bounded timeout')
