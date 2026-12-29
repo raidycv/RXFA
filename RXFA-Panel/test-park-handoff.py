@@ -24,6 +24,8 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
 
     def call(name, params):
         nonlocal mm, waits
+        if name=='_RXFA_PRINT_START_READY' and fault=='drift' and waits==0:
+            p['extruder']['temperature']=205
         if name=='_RXFA_PRINT_STEP' and fault:
             if fault=='heat': p['extruder']['can_extrude']=False
             if fault=='inlet': p['filament_switch_sensor material_0']['filament_detected']=False
@@ -45,7 +47,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
                 pass
             elif op in mac:
                 call(op, dict((x.split('=') for x in cmd.split()[1:])))
-            elif op == 'G4' and name == '_RXFA_PRINT_HEAT_TICK':
+            elif op == 'G4' and name in ('_RXFA_PRINT_HEAT_TICK','_RXFA_PRINT_START_READY'):
                 waits += 1
                 assert waits <= timeout
                 if heat_trace and waits <= len(heat_trace):
@@ -194,6 +196,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
+p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
@@ -231,7 +234,7 @@ def load_tests():
     p[key]['filament_detected']=False
     assert '_RXFA_PRINT_WAIT_TEMP' in render('RXFA_PRINT_START')
     assert '_RXFA_PRINT_HEAT_TICK' in render('_RXFA_PRINT_WAIT_TEMP')
-    assert '_RXFA_CHECK_LOAD_TEMP' in render('_RXFA_PRINT_WAIT_TEMP')
+    assert '_RXFA_CHECK_LOAD_TEMP' not in render('_RXFA_PRINT_WAIT_TEMP')
     s['verify_second']=0
     assert render('_RXFA_VERIFY_SECOND').strip()=='_AUTOLOADER_PURGE'
     assert 'F270' in render('_AUTOLOADER_PURGE')
@@ -248,6 +251,7 @@ simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[210,208,210,2
 simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,timeout=3,reject=True,expected_wait=3)
 simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[{'target':0}],reject=True,expected_wait=1)
 simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[{'temperature':210,'can_extrude':False},{'can_extrude':True}],expected_wait=2)
+simulate(620,0,10,inlet_only=True,fault='drift',heat_trace=[210],expected_wait=1)
 print('PASS bounded print-start heat wait, stable hold, target changes and extrusion permission')
 
 def cold_handoff_tests():

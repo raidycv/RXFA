@@ -128,3 +128,6 @@ assert.equal(run('migrateStock(upgradedWithActions,true)'),true);
 env.previousPrintHeat=fs.readFileSync('vbeforeprintheatwait.cfg','utf8');
 assert.equal(run('migrateStock(previousPrintHeat)'),run('templateRX'));
 assert.equal(run("migrateStock(previousPrintHeat+'# custom')"),env.previousPrintHeat+'# custom');
+env.previousFinalWait=fs.readFileSync('vbeforefinalwait.cfg','utf8');
+assert.equal(run('migrateStock(previousFinalWait)'),run('templateRX'));
+assert.equal(run("migrateStock(previousFinalWait+'# custom')"),env.previousFinalWait+'# custom');
