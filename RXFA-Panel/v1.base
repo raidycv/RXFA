@@ -158,7 +158,7 @@ function message(d){
  if(d.a)return 'Cycle in progress. Keep hands clear of the gears.';
  if(d.tool)return d.hot?'Toolhead sensor detected. Unload before loading again.':'Toolhead sensor detected. Select Unload to set the nozzle temperature. If no filament is present, check the sensor.';
  if(d.stats?.remove_tip&&d.entry)return 'Final retract complete. Remove filament from the feeder entry.';
- if(feederOnlyUnload(d))return 'Toolhead clear. Load or retract with the feeder. '+(d.hotLoad?'Hot handoff waits for heat.':'Hot load OFF stops at the toolhead sensor.');
+ if(feederOnlyUnload(d))return 'Toolhead clear. Load or retract with the feeder. '+(d.hotLoad?'Normal Load purges when hot. Handoff is separate.':'Hot load OFF stages at Sensor 1. Select Handoff to seat at the gears.');
  if(!d.entry)return 'Insert filament to start automatic loading.';
  return live?'Entry detected. Load only if automatic loading has not started.':'Filament is at the inlet. Select Load filament to simulate a cycle.';
 }

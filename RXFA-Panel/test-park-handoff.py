@@ -228,3 +228,34 @@ def load_tests():
     except ValueError as exc: assert 'print temperature' in str(exc)
     else: raise AssertionError('load minimum ignored')
 load_tests()
+
+def cold_handoff_tests():
+    s = {k: ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}
+    s.update(active=1,prepare_only=2,clamped=1,gripped_tip=0,hot_load=1,handoff=20)
+    p={'gcode_macro _AUTOLOADER':s,'extruder':dict(target=0,temperature=25,can_extrude=True),'print_stats':dict(state='standby'),'virtual_sdcard':dict(is_active=False),'pause_resume':dict(is_paused=False),'configfile':dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
+    for sensor in ['filament_switch_sensor material_0','filament_switch_sensor loader_entry']:
+        p[sensor]=dict(enabled=True,filament_detected=True)
+    def error(msg): raise ValueError(msg)
+    def render(name): return mac[name].render(printer=p,params={},action_raise_error=error)
+    for hot_load in (0,1):
+        s.update(active=1,prepare_only=2,clamped=1,gripped_tip=0,hot_load=hot_load)
+        out=render('_AUTOLOADER_HANDOFF')
+        assert '_RXFA_SEAT_TIP' in out and '_RXFA_VERIFY_SECOND' not in out and '_AUTOLOADER_PURGE' not in out
+        s.update(active=6,prepare_only=1)
+        out=render('_RXFA_SEAT_TIP')
+        assert 'G1 E20 R20' in out and 'gripped_tip VALUE=1' in out and 'FEEDER_SERVO_RELEASE' in out
+        assert 'SET_HEATER_TEMPERATURE' not in out and '_AUTOLOADER_PURGE' not in out
+        p['extruder']['can_extrude']=False
+        assert 'G1 E' not in render('_RXFA_SEAT_TIP')
+        s.update(active=1,prepare_only=2)
+        assert '_RXFA_SEAT_TIP' not in render('_AUTOLOADER_HANDOFF')
+        assert 'FEEDER_SERVO_RELEASE' in render('_AUTOLOADER_HANDOFF')
+        p['extruder']['can_extrude']=True
+    # Heating finish must not repeat the shared advance.
+    s.update(active=6,gripped_tip=1,clamped=0,hot_load=1)
+    assert 'Heat nozzle' in render('FINISH_FILAMENT_LOAD')
+    p['extruder'].update(target=210,temperature=210)
+    assert '_RXFA_VERIFY_SECOND' in render('FINISH_FILAMENT_LOAD')
+    assert '_AUTOLOADER_HANDOFF' not in render('FINISH_FILAMENT_LOAD')
+cold_handoff_tests()
+print('PASS cold handoff, blocked permission, and heated finish without repeated advance')

@@ -165,6 +165,8 @@ Open **web/index.html** in a browser to use the offline demo. Select Load filame
 
 ## Hot load
 
+The **Extruder → Handoff** action moves only the calibrated Shared advance and releases the feeder, seating the tip just beyond the gears. It works with a cold nozzle when Klipper permits extruder movement and never sets a heater target or purges. From the feeder it first stages at Sensor 1. If extrusion permission is unavailable, preheat before handoff. **Load hot** heats and finishes loading; Sensor 2 verification and purge are performed on the heated finish. The Hot load switch controls ordinary Load, independently of explicit Handoff. Calibrate the shared advance so the tip stops before the hotend.
+
 In Settings, turn **Hot load** off, save, then try Load filament in the demo. The feeder releases at the toolhead switch. Select Simulate heat and Finish load to complete the cycle. On a real printer, save while idle and wait for Klipper to restart before inserting filament. Verify the running mode on the panel. Click Nozzle temperature to set a target.
 
 - **ON** is the original default. RXFA holds the grip while waiting for extrusion permission, up to the configured timeout. When permitted it hands off and purges.

@@ -184,10 +184,10 @@ function routeDraw(d){
   $(id).disabled=pending||!!routeIntent||!routeAllows(d,i);
   $('routeStage'+i).classList.toggle('reached',i<=here||checked&&i<=3);$('routeStage'+i).classList.toggle('current',i===here&&!checked);$(id).setAttribute('aria-describedby','routeNote')
  });
- put('gripHeat',here===3?'In gears':!supported?'Configured load':d?.hot?'Handoff':'Heat first');
+ put('gripHeat',here===3?'In gears':!supported?'Configured load':d?.permitted?'Handoff · no heat':'Klipper permission required');
  put('unloadHeat',sharedCut(d)?(d.permitted?'Shared retract':'Preheat first'):feederOnlyUnload(d)?'Cold':externalUnload(d)?'Macro':'Hot');
  put('heatLabel','Heat · '+$('routeTemp').value+'°');
- put('routeNote',!supported?'Basic load/unload available on compatible configurations. Upgrade RXFA.cfg for separate Park, Prepare and handoff.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?'At the toolhead inlet sensor. Park, hand off or heat to finish.':here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind the toolhead inlet sensor.':here===0?'Prepare moves to the toolhead inlet sensor without heating.':'Insert filament at the feeder.');
+ put('routeNote',!supported?'Basic load/unload available on compatible configurations. Upgrade RXFA.cfg for separate Park, Prepare and handoff.':d.running||d.paused?'Print active · destinations locked':s.heat_goal?'Waiting for '+s.heat_goal+' °C ±4 °C':here===3?'Handoff completed. Load hot purges without repeating the handoff.':here===2&&d.a===6?(d?.permitted?'At Sensor 1. Handoff seats the tip at the gears without heating.':'At Sensor 1. Klipper blocks extruder motion at this temperature. Preheat if needed.'):here===2?'Toolhead occupied. Gear position unknown.':here===1?'Parked behind the toolhead inlet sensor.':here===0?'Prepare moves to the toolhead inlet sensor without heating.':'Insert filament at the feeder.');
  const editingLocked=pending||busy||writing||!supported;
  const lockReason=applyLock(d);
  const label=applyingPrefs?'Applying…':d?.a===6||s.parked?'Apply · save only':'Apply & restart';
@@ -216,7 +216,9 @@ async function routeRun(i){
   openHeat('Select the material temperature, then Set target & unload.');return
  }
  if(i===3&&!routeReady(data))return act('load');
- if(i===3||i===4){
+ if(i===3&&!data.permitted){put('routeResult','Klipper blocks extruder movement. Handoff only requires extrusion permission. Preheat if needed.');return}
+ if(i===3&&data.a===0&&!data.stats?.cold_handoff){put('routeResult','Update RXFA.cfg for direct handoff from the feeder, or Prepare first.');return}
+ if(i===4){
   const target=Number($('routeTemp').value);
   if(routeHotReady(data,target))return routeBegin(i,target);
   openHeat(i===4?'Select the material temperature. Loading starts automatically at ±4 °C.':'Select the material temperature for safe extruder handoff.');
@@ -306,7 +308,11 @@ async function routeRun(i){
 
   }else{
    if(!routeAllows(d,i))throw Error('Destination unavailable.');
-   await sendMotion(['','RXFA_PARK','RXFA_LOAD_FILAMENT PREPARE=1','RXFA_GRIP_TIP'][i],i===1?'back':'feed')
+   if(i===3&&!d.permitted)throw Error('Klipper extrusion permission changed. No handoff sent.');
+   if(i===3&&d.a===0&&!d.stats.cold_handoff)throw Error('Upgrade RXFA.cfg or Prepare first.');
+   const command=i===3&&d.a===0?'RXFA_LOAD_FILAMENT PREPARE=2':['','RXFA_PARK','RXFA_LOAD_FILAMENT PREPARE=1','RXFA_GRIP_TIP'][i];
+   if(i===3)put('routeResult','Handoff requested · seat at gears without purge.');
+   await sendMotion(command,i===1?'back':i===3&&d.a===6?'finish':'feed')
   }
  }catch(e){put('routeResult',e.message)}finally{applyingPrefs=false;pending=false;render();poll()}
 }
