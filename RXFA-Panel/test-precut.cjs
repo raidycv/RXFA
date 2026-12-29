@@ -93,3 +93,34 @@ assert.equal(run("migrateStock(beforeColdHandoff+'# user change')"),env.beforeCo
 env.beforeAutoHandoff=fs.readFileSync('vbeforeautohandoff.cfg','utf8');
 assert.equal(run('migrateStock(beforeAutoHandoff)'),run('templateRX'));
 assert.equal(run("migrateStock(beforeAutoHandoff+'# user change')"),env.beforeAutoHandoff+'# user change');
+
+// UI-managed Sensor 2 off and Sensor 1 lockout are not custom macros.
+const pendingOld=run("stampPinSetup({out:beforeAutoHandoff.replace(\"variable_arrival_check: ''\",\"# RXFA saved downstream: filament_switch_sensor rxfa_nozzle\\nvariable_arrival_check: ''\").trimEnd()+'\\n'+managedArrival('^EBB:PD3'),rx:beforeAutoHandoff},12345).out");
+env.pendingOld=pendingOld;
+const upgradedOff=run("migrateStock(pendingOld)");
+assert.notEqual(upgradedOff,pendingOld);
+assert(upgradedOff.includes('variable_auto_handoff: 1'));
+assert(upgradedOff.includes("# RXFA saved downstream: filament_switch_sensor rxfa_nozzle\nvariable_arrival_check: ''"));
+assert(upgradedOff.includes('switch_pin: ^EBB:PD3'));
+assert(upgradedOff.includes('variable_rxfa_setup_revision: 12345'));
+env.upgradedOff=upgradedOff;
+assert.equal(run('migrateStock(upgradedOff,true)'),true);
+assert.equal(run("migrateStock(pendingOld+'# custom macro comment')"),pendingOld+'# custom macro comment');
+assert.equal(run("migrateStock(upgradedOff+'# custom macro comment',true)"),false);
+env.lockedOld=run('inletMode(beforeAutoHandoff,false)');
+const upgradedLock=run('migrateStock(lockedOld)');
+assert(upgradedLock.includes('variable_auto_handoff: 1'));
+assert(upgradedLock.includes('variable_rxfa_inlet_off: 1'));
+assert(upgradedLock.includes('action_raise_error("RXFA Sensor 1 is off")'));
+env.upgradedLock=upgradedLock;
+assert.equal(run('migrateStock(upgradedLock,true)'),true);
+assert.equal(run("migrateStock(lockedOld.replace('RXFA Sensor 1 is off','Custom lockout'))"),run("lockedOld.replace('RXFA Sensor 1 is off','Custom lockout')"));
+console.log('PASS generated disabled-sensor metadata and pending activation upgrade guards');
+// Preserve the generated no-action/custom runout choices and the sensor-off state together.
+env.offWithActions=run("applyActions(pendingOld,['@none','PAUSE','CHANGE_SPOOL'],[],'')");
+env.upgradedWithActions=run('migrateStock(offWithActions)');
+assert(env.upgradedWithActions.includes('variable_auto_handoff: 1'));
+assert(env.upgradedWithActions.includes('# RXFA action loader @none'));
+assert(env.upgradedWithActions.includes('# RXFA action nozzle CHANGE_SPOOL'));
+assert(env.upgradedWithActions.includes('if false and printer.print_stats.state'));
+assert.equal(run('migrateStock(upgradedWithActions,true)'),true);

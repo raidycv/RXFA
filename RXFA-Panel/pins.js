@@ -215,16 +215,30 @@ async function getExisting(){
 // Upgrade only if we can reproduce the whole file from the previous release.
 const previousSensor82=__SENSOR82__;
 const previousRX=__V067__, previous70=__V070__, previous71=__V071__, previous72=__V072__, previous73=__V073__, previous80=__V080__, previous81=__V081__,previous82=__V082__;
-function migrateStock(raw){
- if(!raw||raw.includes('variable_auto_handoff:'))return raw;
+function migrateStock(raw,checkCurrent=false){
+ if(!raw||(!checkCurrent&&raw.includes('variable_auto_handoff:')))return checkCurrent?false:raw;
  const rx=raw.replaceAll('\r\n','\n');
- // Generated metadata and runout choices are outside the stock macro template.
+ // Generated setup metadata, sensor-off settings and runout choices are not custom macros.
  const rev=rx.match(/^variable_rxfa_setup_revision: (\d+)$/m);
  const clean=restoreActions(rev?rx.replace(rev[0]+'\n',''):rx);
  const sensorPin=arrivalPinIn(clean);
- const base=sensorPin?clean.replace(managedArrival(sensorPin),''):clean;
- let migrated=migrateKnown(base);
+ let base=sensorPin?clean.replace(managedArrival(sensorPin),''):clean;
+ // Pin setup remembers the old Sensor 2 selection while verification is disabled.
+ // Recognize only the exact generated marker and only while the actual check is empty.
+ const saved=base.match(/^# RXFA saved downstream: ((?:filament_switch_sensor|gcode_macro) [A-Za-z0-9_-]+)\n(?=variable_arrival_check: ''$)/m);
+ if(saved)base=base.replace(saved[0],'');
+ const inletOff=base.includes('variable_rxfa_inlet_off: 1');
+ if(inletOff){
+  const enabled=inletMode(base,true);
+  // Never discard a customized lockout or guess at the disabled configuration.
+  if(inletMode(enabled,false)!==base)return checkCurrent?false:raw;
+  base=enabled;
+ }
+ let migrated=migrateKnown(base,checkCurrent);
+ if(checkCurrent)return migrated===true;
  if(migrated===base)return raw;
+ if(saved)migrated=migrated.replace(/^variable_arrival_check: ''$/m,saved[0]+"variable_arrival_check: ''");
+ if(inletOff)migrated=inletMode(migrated,false);
  if(sensorPin)migrated=migrated.trimEnd()+'\n'+managedArrival(sensorPin);
  const choices=runoutSources.map(k=>rx.match(new RegExp('^# RXFA action '+k+' (.+)$','m'))?.[1]);
  if(choices.some(Boolean))migrated=applyActions(migrated,choices,[],linkedSwitch(migrated));
@@ -415,7 +429,7 @@ function makePlan(main,rx,p,sensor=rx?linkedSwitch(rx):'',arrival=null,options=n
   if(out.match(pattern)[0]!==line)changes.push(line);
   out=out.replace(pattern,line)
  }
- if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros · shared reverse handoff after cutting and corrected retract direction');
+ if(rx&&src!==rx)changes.unshift('Upgrade stock RXFA macros · preserve pins, tuning and sensor configuration');
  if(arrivalOpts?.inlet===false)changes.unshift('Sensor 1 off · automatic motion locked');
  if(arrivalOpts?.preserveOff)changes.unshift('Sensor 2 off · verification skipped');
  if(arrival)changes.unshift('Before purge · '+arrival);
@@ -722,11 +736,11 @@ async function autoUpgrade(d,hosted=installed){
   ensure(rx&&/^\s*\[include RXFA\.cfg\]\s*(?:[#;].*)?$/m.test(main),'Check the RXFA.cfg include in printer.cfg.');
   const out=migrateStock(rx);
   if(out===rx){
-   if(rx.includes('variable_auto_handoff:')&&migrateKnown(rx.replaceAll('\r\n','\n'),true)){
+   if(rx.includes('variable_auto_handoff:')&&migrateStock(rx,true)){
     put('saved',await activateUpgrade(main,out))
    }else{
     migrationDone=true;
-    put('saved','RXFA.cfg needs review. Custom or unsupported macros were preserved. Open Macros & pins.')
+    put('saved','RXFA.cfg needs review. No configuration was overwritten. Open Macros & pins or export RXFA.cfg for review.')
    }
    return
   }
