@@ -1,8 +1,9 @@
 
-// Build a draft locally. Only the review link sends information to GitHub.
+// Submit only after explicit confirmation. Never send printer credentials.
 ;(()=>{
  const dialog=$('problemDialog'),text=$('problemText'),logs=$('problemLogs'),link=$('problemOpen');
  if(!dialog)return;
+ let sending=false,sent=false,receipt='',lastBody='',reportId='';
  let details='',lines=[],generation=0,loading=false;
  function redact(line){
   if(/password|secret|authorization|api[-_ ]?key|token|cookie|bearer|private.key/i.test(line))return '[sensitive line removed]';
@@ -17,13 +18,30 @@
   $('problemPreview').hidden=!logs.checked;
   $('problemPreview').textContent=extra||(loading?'Reading console…':'No console lines available.');
   const body='## What happened\n'+message+'\n\n## Environment\n'+details.replace(/^/gm,'    ')+(extra?'\n\n## Console\n'+extra.replace(/^/gm,'    '):'');
-  const title='[RXFA] '+Array.from(message.split('\n')[0]).slice(0,85).join('');
-  const url='https://github.com/raidycv/RXFA/issues/new?'+new URLSearchParams({title,body});
-  const note=!message?'Describe the problem to continue.':loading?'Reading printer details…':url.length>7500?'Shorten the description or uncheck console lines to fit the GitHub link.':'';
+  if(body!==lastBody){reportId='';lastBody=body;receipt=''}
+  const note=sending?'Sending report…':receipt||(!message?'Describe the problem to continue.':loading?'Reading printer details…':'');
   $('problemNote').textContent=note;
-  link.setAttribute('aria-disabled',String(!!note));
-  if(note)link.removeAttribute('href');else link.href=url;
+  link.disabled=sent||sending||loading||!message;
+  link.textContent=sent?'Sent':sending?'Sending…':'Send report';
+  text.disabled=sent||sending;
+  logs.disabled=sent||sending||loading||!live||!installed;
+  $('problemCancel').textContent=sent?'Done':'Cancel';
+  $('problemCancel').disabled=$('problemClose').disabled=sending;
  }
+ dialog.oncancel=e=>{if(sending)e.preventDefault()};
+ link.onclick=async()=>{
+  if(link.disabled||sending||sent||!lastBody)return;
+  if(!reportId)reportId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  sending=true;update();
+  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),15000);
+  try{
+   const response=await fetch('https://rxfa-report-inbox.engagingmoss8.chatgpt.site/reports',{method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id:reportId,body:lastBody})});
+   if(response.status===429){receipt='Too many reports. Please try again later.';return}
+   if(!response.ok||(await response.json()).id!==reportId)throw Error();
+   sent=true;receipt='Report received. Reference '+reportId.slice(0,10)+'. Thank you!';
+  }catch{receipt='Delivery unconfirmed. Check your connection and try again.'}
+  finally{clearTimeout(timeout);sending=false;update()}
+ };
  const safe=v=>typeof v==='string'&&/^[\w.+-]{1,64}$/.test(v)?redact(v):'unknown';
  $('reportProblem').onclick=async e=>{
   e.preventDefault();
@@ -51,5 +69,5 @@
  };
  text.oninput=update;
  $('problemClose').onclick=$('problemCancel').onclick=()=>dialog.close();
- dialog.onclose=()=>{generation++;lines=[];logs.checked=false;$('problemPreview').textContent='';link.removeAttribute('href')};
+ dialog.onclose=()=>{generation++;if(sent){text.value='';lastBody='';reportId=''}sent=false;receipt='';lines=[];logs.checked=false;$('problemPreview').textContent='';link.disabled=true};
 })();

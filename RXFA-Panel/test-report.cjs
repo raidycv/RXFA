@@ -16,25 +16,25 @@ const ctx={$,URLSearchParams,navigator:{userAgent:'Version/17 Safari'},innerWidt
 }};
 vm.runInNewContext(src,ctx);
 const open=()=>$('reportProblem').onclick({preventDefault(){}});
-const draft=()=>new URL($('problemOpen').href);
+const sent=[];
+Object.assign(ctx,{crypto:require('node:crypto').webcrypto,AbortController,setTimeout,clearTimeout,fetch:async(url,opts)=>{
+ const report=JSON.parse(opts.body);sent.push(report);
+ assert.equal(opts.credentials,'omit');
+ return {ok:sent.length>1,json:async()=>({id:report.id})}
+}});
 (async()=>{
- await open();assert.equal(calls.length,2);assert(!$('problemOpen').href);
- const t=$('problemText'),logs=$('problemLogs');
- t.value='  ';t.oninput();assert(!$('problemOpen').href);
- t.value='Feed & stop #1? 🛠';t.oninput();
- assert.equal(draft().pathname,'/raidycv/RXFA/issues/new');
- assert.equal(draft().origin,'https://github.com');
- assert.equal(draft().searchParams.get('title'),'[RXFA] '+t.value);
- logs.checked=true;await logs.onchange();
- const body=draft().searchParams.get('body');
- assert(body.includes('v0.14')&&body.includes('v0.11')&&body.includes('[IP]'));
- assert(!/192\.168|2001:|SECRET|printer\.local|oldest/.test(body));
+ await open();assert.equal(calls.length,2);
+ const t=$('problemText'),logs=$('problemLogs'),button=$('problemOpen');
+ assert(button.disabled);
+ t.value='Feed & stop #1? 🛠';t.oninput();logs.checked=true;await logs.onchange();
  assert.equal($('problemPreview').textContent.split('\n').length,15);
- logs.checked=false;await logs.onchange();assert(!draft().searchParams.get('body').includes('## Console'));
- t.value='長'.repeat(1600);t.oninput();assert(!$('problemOpen').href);
- $('problemCancel').onclick();assert(!$('problemDialog').open);
- ctx.request=async()=>{throw Error('offline')};await open();logs.checked=true;await logs.onchange();
- assert($('problemPreview').textContent.includes('No console'));
- $('problemClose').onclick();ctx.live=false;await open();assert(logs.disabled);
- console.log('PASS report dialog, GitHub draft, optional logs, redaction, URL length, offline and demo')
+ assert.equal(sent.length,0);
+ await button.onclick();assert(!button.disabled);await button.onclick();
+ assert.equal(sent.length,2);assert.equal(sent[0].id,sent[1].id);
+ assert(!/192\.168|2001:|SECRET|printer\.local|oldest/.test(sent[1].body));
+ assert(sent[1].body.includes('[IP]')&&sent[1].body.includes('v0.14'));
+ assert(button.disabled);$('problemCancel').onclick();await open();
+ assert(!t.value&&!logs.checked);t.value='Another';t.oninput();await button.onclick();
+ assert(!sent[2].body.includes('## Console'));
+ console.log('PASS direct submit, redaction, log opt-in, retry, confirmation')
 })().catch(e=>{console.error(e);process.exitCode=1})

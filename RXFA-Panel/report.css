@@ -15,4 +15,4 @@
 #problemDialog #problemNote{margin:12px 0;font-size:13px}
 .problemButtons{justify-content:flex-end;flex-wrap:wrap}
 #problemOpen{padding:12px 15px;background:#40d598;color:#081913;font-weight:700;text-decoration:none;border-radius:10px}
-#problemOpen[aria-disabled=true]{opacity:.5;pointer-events:none}
+#problemOpen:disabled{opacity:.5;pointer-events:none}
