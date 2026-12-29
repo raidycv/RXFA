@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync('web/index.html','utf8'),src=fs.readFileSync(process.argv[2]||'examples/RXFA.cfg','utf8');
-const element=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({replaceChildren(){}}),close(){this.open=false},showModal(){this.open=true}});
+const element=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:s=>s==='button'?null:{replaceChildren(){}},close(){this.open=false},showModal(){this.open=true}});
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
 const files={},calls=[],mem={};
 let busyTest=false,otherEdit=false,brokenBackup=false,failReadback=false;

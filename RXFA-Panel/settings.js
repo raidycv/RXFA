@@ -21,12 +21,12 @@ const groups={
  ['handoff_speed','Shared speed','mm/s',0.1,30,'Used for both loading and unloading.']],
  'Load':[
  ['load_min','Minimum load temperature','°C',170,350,'Minimum for heated loading. Klipper must also permit extrusion.',true],
+ ['handoff_tolerance','Temperature tolerance','°C',0,4,'Print start and automatic heated finish. Enter 2 for ±2°C. Zero uses the standard ±4°C window.'],
  ['stable_seconds','Temperature stabilization','s',0,30,'Seconds within tolerance before print handoff or automatic heated finish. Zero skips the hold.',true],
  ['verify_second','Sensor 2 verification','',0,1,'Use the check configured in Pin setup. Without a check, Sensor 1 is used.',true],
  ['arrival_advance','Sensor 2 search distance','mm',0,50,'Extra travel after shared advance. Zero checks without extra travel. Also shown in Pin setup.'],
  ['arrival_speed','Sensor 2 approach speed','mm/s',0.1,30,'Extruder speed during the extra search after shared advance.'],
  ['purge_feedrate','Post-handoff purge speed','mm/min',1,1800,'Extruder speed after release. 300 mm/min equals 5 mm/s.'],
- ['handoff_tolerance','Print temperature tolerance','°C',0,4,'Print start and automatic heated finish. Enter 1 for ±1°C. Zero uses the standard ±4°C window.'],
  ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for a hot nozzle. The macro does not heat it.',true],
  ['purge_distance','Purge after release','mm',0,50,'Extruder-only travel after handoff.']],
  'Unload':[
@@ -160,19 +160,17 @@ function drawSet(){
   if(!query&&!$('advancedSettings').checked&&!basicFields.has(k))continue;
   const l=document.createElement('label');
   l.field=k;l.title=help+' Range '+min+'–'+max+' '+u; l.innerHTML=name+'<span class="value"><input type="number" inputmode="'+(int?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="'+(int?1:0.001)+'" aria-label="'+name+'">'+u+'</span><span class="help">'+help+'</span>';
-  if(k==='verify_second'){
-   const toggle=document.createElement('select');
-   toggle.setAttribute('aria-label',name);
-   toggle.innerHTML='<option value="1">Use if configured</option><option value="0">Off</option>';
-   toggle.value=String(draft[k]);toggle.disabled=busy||lock;
-   toggle.onchange=()=>{draft[k]=Number(toggle.value);updateSet()};
-   l.querySelector('.value').replaceChildren(toggle);
-   const reset=l.querySelector('button');reset.disabled=busy||lock;
-   reset.onclick=()=>{draft[k]=original[k];toggle.value=String(original[k]);updateSet()};
-   $('fields').append(l);continue
+  const verify=k==='verify_second';
+  const input=verify?document.createElement('select'):l.querySelector('input');
+  if(verify){
+   input.setAttribute('aria-label',name);
+   input.innerHTML='<option value="1">Use if configured</option><option value="0">Off</option>';
+   l.querySelector('.value').replaceChildren(input);
+   input.onchange=()=>{draft[k]=Number(input.value);updateSet()};
+  }else{
+   input.oninput=()=>{draft[k]=input.valueAsNumber;updateSet()};
   }
-  const input=l.querySelector('input');input.value=Number.isFinite(draft[k])?draft[k]:'';input.disabled=busy||lock;
-  input.oninput=()=>{draft[k]=input.valueAsNumber;updateSet()};
+  input.value=Number.isFinite(draft[k])?draft[k]:'';input.disabled=busy||lock;
   const reset=document.createElement('button');reset.type='button';reset.textContent='↺';reset.title='Reset '+name+' to the original value';reset.disabled=busy||lock;reset.onclick=e=>{e?.preventDefault?.();if(!busy&&!lock){draft[k]=original[k];input.value=original[k];updateSet()}};l.append(reset);$('fields').append(l)
  }
  $('importSet').hidden=live;$('importSet').disabled=busy;$('closeSet').disabled=busy;$('pinSettings').disabled=busy;
