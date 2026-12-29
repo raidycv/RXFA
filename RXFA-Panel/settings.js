@@ -20,7 +20,13 @@ const groups={
  ['handoff','Shared advance','mm',0.1,50,'Travel with both motors engaged.'],
  ['handoff_speed','Shared speed','mm/s',0.1,30,'Used for both loading and unloading.']],
  'Load':[
- ['handoff_tolerance','Print temperature tolerance','°C',0,4,'Print-start handoff only. Enter 1 for ±1°C. Zero uses the standard ±4°C window.'],
+ ['load_min','Minimum load temperature','°C',170,350,'Minimum for heated loading. Klipper must also permit extrusion.',true],
+ ['stable_seconds','Temperature stabilization','s',0,30,'Seconds within tolerance before print handoff or automatic heated finish. Zero skips the hold.',true],
+ ['verify_second','Sensor 2 verification','',0,1,'Use the check configured in Pin setup. Without a check, Sensor 1 is used.',true],
+ ['arrival_advance','Sensor 2 search distance','mm',0,50,'Extra travel after shared advance. Zero checks without extra travel. Also shown in Pin setup.'],
+ ['arrival_speed','Sensor 2 approach speed','mm/s',0.1,30,'Extruder speed during the extra search after shared advance.'],
+ ['purge_feedrate','Post-handoff purge speed','mm/min',1,1800,'Extruder speed after release. 300 mm/min equals 5 mm/s.'],
+ ['handoff_tolerance','Print temperature tolerance','°C',0,4,'Print start and automatic heated finish. Enter 1 for ±1°C. Zero uses the standard ±4°C window.'],
  ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for a hot nozzle. The macro does not heat it.',true],
  ['purge_distance','Purge after release','mm',0,50,'Extruder-only travel after handoff.']],
  'Unload':[
@@ -49,6 +55,7 @@ function check(v,angle=180){
  for(const [k,name,u,min,max,,int] of specs)
   if(!Number.isFinite(v[k])||v[k]<min||v[k]>max||(int&&!Number.isInteger(v[k]))||Math.abs(v[k]*1000-Math.round(v[k]*1000))>1e-7)
    return name+' must be '+(int?'a whole number ':'')+'between '+min+' and '+max+' '+u+(int?'.':' (up to 3 decimal places).');
+ if(v.stable_seconds>=v.heat_wait_seconds)return 'Heat timeout must exceed the stabilization time.';
  if(v.park_distance>=Math.min(v.max_travel,v.unload_distance))return 'Park distance must be shorter than Search distance and Final retract.';
  if(v.approach_distance>=v.max_travel)return 'Slow section must be shorter than the search distance.';
  if(v.approach_speed>v.load_speed)return 'Approach speed cannot exceed fast feed speed.';
@@ -57,7 +64,7 @@ function check(v,angle=180){
  return ''
 }
 function demoValues(){
- try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&!check({hot_load:1,handoff_tolerance:0,park_distance:0,...v}))return {hot_load:1,handoff_tolerance:0,park_distance:0,...v}}catch{}
+ try{const v=JSON.parse(localStorage.getItem(storageKey));if(v&&!check({...defaults,hot_load:1,handoff_tolerance:0,park_distance:0,...v}))return {...defaults,hot_load:1,handoff_tolerance:0,park_distance:0,...v}}catch{}
  return defaults
 }
 function useDemo(){
@@ -81,6 +88,11 @@ function parseConfig(text,changes={}){
  });
  const legacy=!Object.hasOwn(fields,'hot_load');
  if(legacy)fields.hot_load=1;
+ for(const k of ['load_min','stable_seconds','verify_second','arrival_advance','arrival_speed','purge_feedrate']){
+  if(Object.hasOwn(fields,k))continue;
+  if(Object.hasOwn(changes,k))throw Error('Update RXFA.cfg before changing Load settings.');
+  fields[k]=defaults[k]
+ }
  if(!Object.hasOwn(fields,'handoff_tolerance')){
   if(Object.hasOwn(changes,'handoff_tolerance'))throw Error('Update RXFA.cfg before changing Load temperature tolerance.');
   fields.handoff_tolerance=0
@@ -132,7 +144,7 @@ function updateSet(){
  $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));
  $('resetSet').disabled=busy||lock||!edits;
 }
-const basicFields=new Set(['heat_wait_seconds','handoff_tolerance','max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','park_distance','unload_distance','unload_min','unload_speed']);
+const basicFields=new Set(['load_min','stable_seconds','verify_second','arrival_advance','arrival_speed','purge_feedrate','heat_wait_seconds','handoff_tolerance','max_travel','load_speed','approach_distance','grip_angle','release_angle','retry_limit','handoff','purge_distance','park_distance','unload_distance','unload_min','unload_speed']);
 $('settingSearch').oninput=drawSet;$('advancedSettings').onchange=drawSet;
 function drawSet(){
  $('tabs').replaceChildren();$('fields').replaceChildren();
@@ -148,6 +160,17 @@ function drawSet(){
   if(!query&&!$('advancedSettings').checked&&!basicFields.has(k))continue;
   const l=document.createElement('label');
   l.field=k;l.title=help+' Range '+min+'–'+max+' '+u; l.innerHTML=name+'<span class="value"><input type="number" inputmode="'+(int?'numeric':'decimal')+'" min="'+min+'" max="'+max+'" step="'+(int?1:0.001)+'" aria-label="'+name+'">'+u+'</span><span class="help">'+help+'</span>';
+  if(k==='verify_second'){
+   const toggle=document.createElement('select');
+   toggle.setAttribute('aria-label',name);
+   toggle.innerHTML='<option value="1">Use if configured</option><option value="0">Off</option>';
+   toggle.value=String(draft[k]);toggle.disabled=busy||lock;
+   toggle.onchange=()=>{draft[k]=Number(toggle.value);updateSet()};
+   l.querySelector('.value').replaceChildren(toggle);
+   const reset=l.querySelector('button');reset.disabled=busy||lock;
+   reset.onclick=()=>{draft[k]=original[k];toggle.value=String(original[k]);updateSet()};
+   $('fields').append(l);continue
+  }
   const input=l.querySelector('input');input.value=Number.isFinite(draft[k])?draft[k]:'';input.disabled=busy||lock;
   input.oninput=()=>{draft[k]=input.valueAsNumber;updateSet()};
   const reset=document.createElement('button');reset.type='button';reset.textContent='↺';reset.title='Reset '+name+' to the original value';reset.disabled=busy||lock;reset.onclick=e=>{e?.preventDefault?.();if(!busy&&!lock){draft[k]=original[k];input.value=original[k];updateSet()}};l.append(reset);$('fields').append(l)
@@ -243,7 +266,7 @@ $('saveSet').onclick=async()=>{
  }
  let next,upgrade=false;
  try{
-  const base=(Object.hasOwn(edits,'handoff_tolerance')&&!sourceText.includes('variable_handoff_tolerance:'))||Object.hasOwn(edits,'park_distance')&&!/^variable_park_distance:/m.test(sourceText)?migrateStock(sourceText):sourceText;
+  const base=(Object.keys(edits).some(k=>groups.Load.some(row=>row[0]===k))&&!sourceText.includes('variable_stable_seconds:'))||Object.hasOwn(edits,'park_distance')&&!/^variable_park_distance:/m.test(sourceText)?migrateStock(sourceText):sourceText;
   upgrade=base!==sourceText;
   if(upgrade&&editing==='printer'&&!idle(data))throw Error('Wait until idle to upgrade the parking macros.');
   next=parseConfig(base,edits).text

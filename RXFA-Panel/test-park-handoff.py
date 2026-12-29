@@ -98,7 +98,7 @@ assert park(39, True, 40) == (0, 3)
 print('PASS park')
 
 def blocked(key, enabled):
-    s = dict(service=0, start_mode=3, arrival_check=key, manual_reload=0)
+    s = dict(verify_second=1, service=0, start_mode=3, arrival_check=key, manual_reload=0)
     p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=False), 'filament_switch_sensor material_0': dict(enabled=True), key: dict(enabled=enabled)}
 
     def error(msg):
@@ -190,3 +190,41 @@ for tolerance, window in [(0,4),(1,1),(2.5,2.5)]:
     for sign in (-1,1):
         simulate(620,0,10,inlet_only=True,temp=210+sign*window,tolerance=tolerance)
         simulate(620,0,10,inlet_only=True,temp=210+sign*(window+0.1),tolerance=tolerance,reject=True)
+
+def load_tests():
+    s = {k: ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}
+    key='filament_switch_sensor second'
+    s.update(active=6,arrival_check=key,arrival_speed=2,arrival_advance=6,stable_seconds=3,heat_goal=210,heat_left=20,handoff_tolerance=1,load_min=200,purge_feedrate=270)
+    p={'gcode_macro _AUTOLOADER':s,'extruder':dict(target=210,temperature=210,can_extrude=True),'print_stats':dict(state='standby'),'virtual_sdcard':dict(is_active=False),'pause_resume':dict(is_paused=False),'configfile':dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
+    for sensor in [key,'filament_switch_sensor material_0','filament_switch_sensor loader_entry']:
+        p[sensor]=dict(enabled=True,filament_detected=sensor!=key)
+    def error(msg):
+        raise ValueError(msg)
+    def render(name):
+        return mac[name].render(printer=p,params=dict(TARGET=210,AFTER_HEAT=1,MM=1),action_raise_error=error)
+    assert 'stable_ticks VALUE=1' in render('_RXFA_WAIT_HEAT')
+    s['stable_ticks']=3
+    assert 'FINISH_FILAMENT_LOAD' in render('_RXFA_WAIT_HEAT')
+    p['extruder']['temperature']=208
+    assert 'stable_ticks VALUE=0' in render('_RXFA_WAIT_HEAT')
+    try: render('_RXFA_CHECK_LOAD_TEMP')
+    except ValueError as exc: assert 'unstable' in str(exc)
+    else: raise AssertionError('unstable temperature accepted')
+    p['extruder']['temperature']=210
+    s.update(heat_goal=0,prepare_only=0)
+    assert render('_RXFA_VERIFY_SECOND').count('_RXFA_SECOND_STEP')==6
+    assert 'G1 E1.0 F120.0' in render('_RXFA_SECOND_STEP')
+    p[key]['filament_detected']=True
+    assert not render('_RXFA_SECOND_STEP').strip()
+    p[key]['filament_detected']=False
+    assert render('RXFA_PRINT_START').count('_RXFA_CHECK_LOAD_TEMP')==3
+    s['verify_second']=0
+    assert render('_RXFA_VERIFY_SECOND').strip()=='_AUTOLOADER_PURGE'
+    assert 'F270' in render('_AUTOLOADER_PURGE')
+    p[key]['enabled']=False
+    assert '_RXFA_PRINT_STEP' in render('RXFA_PRINT_START')
+    s['load_min']=220
+    try: render('RXFA_PRINT_START')
+    except ValueError as exc: assert 'print temperature' in str(exc)
+    else: raise AssertionError('load minimum ignored')
+load_tests()

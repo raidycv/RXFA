@@ -310,13 +310,13 @@ async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnl
    if(autoUnload&&sharedCut(d)&&Number.isFinite(minExtrude)&&target<minExtrude)throw Error('Klipper requires at least '+minExtrude+' °C for shared retract. Select a suitable material temperature.');
    if(autoUnload&&(!autoUnloadEligible(d,target)||d.a!==data.a||d.entry!==data.entry||d.tool!==data.tool||d.print!==data.print||panelCommand('unload',d)!==panelCommand('unload',data)))throw Error('Automatic unload cancelled: printer state changed.');
    if(target===0&&!cooldownAllowed(d))throw Error('Cooldown cancelled: printer state changed.');
-   if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<170))throw Error('Stage filament and select a valid hot target.');
+   if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<(d.stats?.load_min??170)))throw Error('Stage filament and select a valid hot target.');
    if(document.hidden||(!inline&&!quickCool&&!$('heatBox').open)||!d.ready||d.running||d.service||![0,3,5,6].includes(d.a))throw Error('Printer state changed.')
   }
   if(target&&(!Number.isFinite(max)||target>max))throw Error('Check the configured heater limit.'+(Number.isFinite(max)?' Maximum '+max+' °C.':''));
   if(live)await request('/printer/gcode/script',{script:finish?'RXFA_PREHEAT_FINISH TARGET='+target+(inline?' PURGE='+mm:''):(heatState.stats?.heat_goal!==undefined?'RXFA_KEEP_HOT\n':'')+'SET_HEATER_TEMPERATURE HEATER=extruder TARGET='+target});
   else {
-   if(finish&&(data.a!==6||!data.entry||!data.tool||target<170))throw Error('Stage filament and choose at least 170 °C.');
+   if(finish&&(data.a!==6||!data.entry||!data.tool||target<(data.stats?.load_min??170)))throw Error('Stage filament and check the Load minimum temperature.');
    data.target=target;
    if(autoUnload||finish){data.temp=target;data.hot=target>=170}
    if(finish)simulate('finish')

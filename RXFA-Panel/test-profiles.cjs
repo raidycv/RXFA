@@ -21,7 +21,7 @@ assert.throws(()=>run("cleanProfiles([presetProfile('PLA')])"));
  const start=cfg.split('[gcode_macro RXFA_PRINT_START]')[1].split('\n[')[0];
  assert(start.includes('not s.gripped_tip and not after_heat'));
  assert(start.includes('not e.can_extrude')&&start.includes('(e.temperature-e.target)|abs > (s.handoff_tolerance'));
- assert(start.includes("s.arrival_check|default('')"));
+ assert(start.includes("s.arrival_check if s.verify_second else ''"));
  assert(start.includes('RXFA_PRINT_START AFTER_HEAT=1 after M109'));
  assert(start.includes('_RXFA_PRINT_READY'));
  assert.equal(run('migrateStock('+JSON.stringify(fs.readFileSync('v091.cfg','utf8'))+')'),cfg.replace('variable_unload_min: 150','variable_unload_min: 170'));

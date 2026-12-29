@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync('web/index.html','utf8'),src=fs.readFileSync(process.argv[2]||'examples/RXFA.cfg','utf8');
-const element=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({}),close(){this.open=false},showModal(){this.open=true}});
+const element=()=>({style:{},children:[],classList:{toggle(){}},append(){},prepend(){},replaceChildren(){},setAttribute(){},querySelector:()=>({replaceChildren(){}}),close(){this.open=false},showModal(){this.open=true}});
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
 const files={},calls=[],mem={};
 let busyTest=false,otherEdit=false,brokenBackup=false,failReadback=false;
@@ -19,10 +19,16 @@ const env={src,document:{getElementById:i=>els[i],createElement:element,addEvent
 vm.createContext(env);const run=s=>vm.runInContext(s,env);
 run(html.split('<script>')[1].split('</script>')[0]);
 (async()=>{
- assert.equal(run('specs.length'),24);
+ assert.equal(run('specs.length'),30);
  const tabs=[]; els.tabs.append=b=>tabs.push(b); run('drawSet()');
  assert.deepEqual(tabs.map(b=>b.textContent),['Feed','Retries','Handoff','Load','Unload','Cutter','Servo','Camera']);
  els.tabs.append=()=>{};
+ const fields=[];
+ els.fields.append=l=>fields.push(l.field);
+ tabs[3].onclick();
+ assert.deepEqual(fields,Array.from(run('groups.Load.map(row=>row[0])')));
+ els.fields.append=()=>{};
+ tabs[0].onclick();
  assert.equal(run('defaults.unload_min'),150);
  assert.equal(run('check({...defaults,park_distance:80})'),'');
  assert.match(run('check({...defaults,park_distance:defaults.unload_distance})'),/Park distance/);

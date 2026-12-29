@@ -259,7 +259,7 @@ function decode(o){
  const arrivalKey=arrivalObject(o),arrivalStatus=o[arrivalKey];
  const arrival=arrivalKey.startsWith('filament_switch_sensor ')?arrivalStatus?.enabled===true&&typeof arrivalStatus.filament_detected==='boolean'?arrivalStatus.filament_detected:null:arrivalKey.startsWith('gcode_macro ')&&[0,1].includes(arrivalStatus?.confirmed)?arrivalStatus.confirmed===1:null;
  return {arrival,filename:typeof p.filename==='string'?p.filename:'',extruderName:o.toolhead?.extruder,extrusion:o.toolhead?.position?.[3],permitted:e.can_extrude,api:m.panel_api,service:!!m.service,clamped:!!m.clamped,stats:m,hotLoad:m.hot_load!==0,a:m.active,entry:u.filament_detected,tool:v.filament_detected,enabled:!m.rxfa_inlet_off&&u.enabled&&v.enabled,
- grip:['PRESSED','RELEASED'].includes(o[gripKey]?.state)?o[gripKey].state==='PRESSED':null,hot:e.can_extrude&&e.temperature>=170&&(e.target===0||Math.abs(e.temperature-e.target)<=4),coldOverride:e.can_extrude&&e.temperature<170&&m.rxfa_controls!==1&&m.hot_load!==0,temp:e.temperature,target:e.target,
+ grip:['PRESSED','RELEASED'].includes(o[gripKey]?.state)?o[gripKey].state==='PRESSED':null,hot:e.can_extrude&&e.temperature>=(m.load_min??170)&&(e.target===0||Math.abs(e.temperature-e.target)<=4),coldOverride:e.can_extrude&&e.temperature<170&&m.rxfa_controls!==1&&m.hot_load!==0,temp:e.temperature,target:e.target,
  print:p.state,running:(p.state==='printing'||sd)&&!paused&&p.state!=='paused',
  ready:['standby','complete','cancelled','paused','printing'].includes(p.state),
  speed:m.load_speed,limit:m.max_travel,retries:m.retry_count,max:m.retry_limit};

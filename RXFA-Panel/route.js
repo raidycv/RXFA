@@ -65,7 +65,7 @@ function routeAllows(d,i){
  const modern=routeReady(d),known=modern||routeLegacy(d),staged=d.a===6&&d.entry&&d.tool,atEntry=d.a===0&&d.entry&&!d.tool;
  return [known&&(allowed(d,'unload')||promptForHeat(d)||!sharedCut(d)&&autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
 }
-function routeHotReady(d,target){return !!(d?.hot&&d.target===target&&target>=170&&Math.abs(d.temp-target)<=4)}
+function routeHotReady(d,target){return !!(d?.hot&&d.target===target&&target>=(d.stats?.load_min??170)&&Math.abs(d.temp-target)<=4)}
 function cancelRoute(reason='Automatic loading cancelled. Heater target unchanged.'){
  if(!routeIntent)return;
  routeIntent=null;$('cancelRouteWait').hidden=true;put('routeResult',reason)
@@ -108,7 +108,7 @@ function checkRoute(d){
 async function routeBegin(i,value,dialog=false){
  if(pending||!routeAllows(data,i)||![3,4].includes(i))return;
  const target=Number(value),purge=Number($('routePurge').value),before=data;
- if(!Number.isInteger(target)||target<170||!Number.isFinite(purge)||purge<0||purge>50){put(dialog?'heatError':'routeResult','Select a material temperature (at least 170 °C) and 0–50 mm purge.');return}
+ if(!Number.isInteger(target)||target<(data?.stats?.load_min??170)||!Number.isFinite(purge)||purge<0||purge>50){put(dialog?'heatError':'routeResult','Select a material temperature (at or above the Load minimum) and 0–50 mm purge.');return}
  cancelHeatUnload();cancelRoute();pending=true;session++;polling=false;render();
  try{
   const config=await request('/printer/objects/query?configfile=settings');
@@ -171,7 +171,7 @@ function routeDraw(d){
  const here=!d?-1:s.parked&&d.entry&&!d.tool?1:d.tool?(s.gripped_tip?3:2):d.entry?0:-1;
  const position=!d?'Position unknown':d.a===1||d.a===4?'Feeding':d.a===2?'Retracting':d.a===3?'Waiting for heat':d.a===5?'Load failed':here===3?'At extruder gears':d.a===6&&here===2?'Staged at Sensor 1 · grip released':here===2?'Toolhead detected':here===1?'Parked in tube':here===0?'Entry detected':'No filament detected';
  put('routePosition',position);$('routePosition').classList.toggle('detected',here>=0);
- const arrival=!!s.arrival_check&&!s.ptfe_mm;
+ const arrival=s.verify_second!==0&&!!s.arrival_check&&!s.ptfe_mm;
  $('routeArrival').hidden=!arrival;$('routeLine').classList.toggle('sixStages',arrival);
  const checked=arrival&&d?.arrival===true&&d.tool===true;
  put('arrivalState',d?.arrival===true?(s.arrival_check.startsWith('gcode_macro ')?'Macro reports 1':'Detected'):d?.arrival===false?'Clear':'Unknown');

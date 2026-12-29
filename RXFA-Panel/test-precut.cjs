@@ -77,3 +77,12 @@ env.beforeTolerance=fs.readFileSync('vbeforetolerance.cfg','utf8');
 assert.equal(run('migrateStock(beforeTolerance)'),run('templateRX'));
 assert.equal(run('parseConfig(parseConfig(templateRX,{handoff_tolerance:1}).text).v.handoff_tolerance'),1);
 assert(run("groups.Load.some(row=>row[0]==='handoff_tolerance')"));
+env.beforeLoad=fs.readFileSync('vbeforeload.cfg','utf8');
+assert.equal(run('migrateStock(beforeLoad)'),run('templateRX'));
+assert.equal(run("migrateStock(beforeLoad+'# custom')"),env.beforeLoad+'# custom');
+env.loadEdits={load_min:200,stable_seconds:3,verify_second:0,arrival_advance:6,arrival_speed:2,purge_feedrate:270};
+for(const [k,v] of Object.entries(env.loadEdits)){
+ assert.equal(run('parseConfig(parseConfig(templateRX,loadEdits).text).v.'+k),v);
+ assert(run('groups.Load.some(row=>row[0]==="'+k+'")'));
+}
+assert(run("check({...defaults,stable_seconds:5,heat_wait_seconds:4})"));
