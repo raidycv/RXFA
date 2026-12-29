@@ -34,10 +34,13 @@ const groups={
  ['unload_shared','Shared retract','mm',0.1,50,'Distance the two motors pull together.'],
  ['park_distance','Park distance','mm',0,5000,'Extra pull toward the feeder after Sensor 1 reads clear. Keep the tip inside the PTFE tube. Zero stops at clearance.'],
  ['unload_distance','Final retract','mm',1,5000,'Maximum feeder-only pull. Stops here even if the entry sensor stays triggered.'],
- ['unload_min','Minimum target','°C',150,350,'Minimum actual nozzle temperature for heated unload. An active target must also meet this minimum. Klipper must permit extrusion.'],
+ ['unload_min','Minimum target','°C',150,350,'Minimum nozzle target for heated unload. Klipper must also permit extrusion.'],
  ['unload_speed','Unload speed','mm/s',1,200,'Speed of the final retract.']]
 };
 const specs=Object.values(groups).flat(),defaults=DEFAULTS,storageKey='rxfa-demo-settings-v2';
+// Preserve compatibility with installed configs and backups without exposing these controls.
+const visibleSetting=([key])=>!['handoff_tolerance','stable_seconds','heat_wait_seconds'].includes(key);
+groups.Load=groups.Load.filter(visibleSetting);
 let sourceText='',original={},draft={},group='Feed',busy=false,editing='demo',lock=false,cap=180;
 function upgradeRX(text){
  const cr=text.includes('\r\n'), header='[gcode_macro _AUTOLOADER]\n';
@@ -138,7 +141,7 @@ function updateSet(){
  put('modeHelp',on?'Normal Load hands off at Sensor 1 whenever Klipper permits movement, then purges only when the nozzle is hot.':'Normal Load seats filament at the gears without heating or purging, whenever Klipper permits movement. Prepare alone stops at Sensor 1.');
  const v=draft,err=check(v,cap),edits=describe();
  const n=x=>Number(x.toFixed(3));
- put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Final retract '+n(v.unload_distance)+' mm   ·   Shared move '+n(v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Load'?'Print window ±'+(v.handoff_tolerance||4)+' °C · Heat timeout '+v.heat_wait_seconds+' s · Purge '+v.purge_distance+' mm':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
+ put('totals',err?'Check the highlighted settings before saving.':group==='Unload'?'Final retract '+n(v.unload_distance)+' mm   ·   Shared move '+n(v.unload_shared)+' mm   ·   Extruder retract '+n(v.unload_pre_distance+v.unload_shared)+' mm':group==='Servo'?'Calibrate with the linkage disconnected first. Avoid hard stops.':group==='Load'?'Purge '+v.purge_distance+' mm':group==='Handoff'?'Extruder advance '+n(v.handoff+v.purge_distance)+' mm   ·   Check max_extrude_only_distance.':'Fast '+n(v.max_travel-v.approach_distance)+' mm   +   slow '+v.approach_distance+' mm   ·   Net per retry '+n(v.retry_advance-v.retry_retract)+' mm');
  put('review',edits||'No unsaved changes');
  put('warning',err||(live&&!savable(data)?'Wait until RXFA is ready.':live&&!idle(data)?'Print in progress or paused. Save only. Restart manually after the job.':''));
  $('saveSet').disabled=busy||lock||!!err||!edits||(live&&!savable(data));
@@ -155,7 +158,7 @@ function drawSet(){
  $('cameraSettings').hidden=!!query||group!=='Camera';
  $('cutterSettings').hidden=!!query||group!=='Cutter';
  $('totals').hidden=!query&&['Camera','Cutter'].includes(group);
- const rows=query?specs.filter(([k,name,,, ,help])=>(k+' '+name+' '+help).toLowerCase().includes(query)):groups[group]||[];
+ const rows=query?specs.filter(visibleSetting).filter(([k,name,,, ,help])=>(k+' '+name+' '+help).toLowerCase().includes(query)):groups[group]||[];
  for(const [k,name,u,min,max,help,int] of rows){
   if(!query&&!$('advancedSettings').checked&&!basicFields.has(k))continue;
   const l=document.createElement('label');

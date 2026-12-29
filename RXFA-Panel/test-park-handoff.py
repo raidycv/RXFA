@@ -205,7 +205,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
-p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1,direct_start=1,direct_unload=1)
+p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1,direct_start=1)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
