@@ -284,7 +284,7 @@ function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
  $('heatSet').hidden=false;
  routeHeatChoice=null;$('heatRoute').hidden=true;$('heatUnload').hidden=false;drawCutUnload(data);
- $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
+ $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target||(sharedCut(data)?Number($('routeTemp').value)||0:0));put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
 $('nozzle').onclick=e=>{if(e.target!==$('demoHeat')&&e.target!==$('coolNow')&&e.target!==$('cancelHeatUnload'))openHeat()};
@@ -306,6 +306,8 @@ async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnl
    const cfg=await request('/printer/objects/query?configfile=settings');
    max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
    const d=await read();heatState=d;
+   const minExtrude=Number(cfg.status?.configfile?.settings?.extruder?.min_extrude_temp);
+   if(autoUnload&&sharedCut(d)&&Number.isFinite(minExtrude)&&target<minExtrude)throw Error('Klipper requires at least '+minExtrude+' °C for shared retract. Select a suitable material temperature.');
    if(autoUnload&&(!autoUnloadEligible(d,target)||d.a!==data.a||d.entry!==data.entry||d.tool!==data.tool||d.print!==data.print||panelCommand('unload',d)!==panelCommand('unload',data)))throw Error('Automatic unload cancelled: printer state changed.');
    if(target===0&&!cooldownAllowed(d))throw Error('Cooldown cancelled: printer state changed.');
    if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<170))throw Error('Stage filament and select a valid hot target.');

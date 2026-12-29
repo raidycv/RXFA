@@ -748,7 +748,7 @@ function unloadNeedsHeat(d){
  return !!(d&&d.ready&&d.enabled&&!d.running&&!d.service&&[0,5].includes(d.a)&&(d.tool||d.entry)&&!unloadHot(d)&&!feederOnlyUnload(d))
 }
 function promptForHeat(d){
- if(sharedCut(d))return false;
+ if(sharedCut(d))return d.stats.shared_precut===1&&d.permitted===false;
  return unloadNeedsHeat(d)&&d.hotLoad&&d.target===0
 }
 function heatHint(d){
@@ -784,7 +784,7 @@ function message(d){
  if(d.running)return 'Print active. Can’t load or unload. Pause to unload.';
  if(needsRetractFix(d))return 'Upgrade RXFA.cfg in Pin setup and restart Klipper before cold unload or Park. Older macros may feed forward.';
  if(d.stats?.manual_reload&&[0,5].includes(d.a))return d.entry&&!d.tool&&!d.a&&!d.stats.remove_tip?'Filament detected. Select Load manually.':d.entry||d.tool?'Unload any remaining filament, then reinsert it and select Load manually.':d.a===5?'Select Abort to clear the failed cycle, then insert filament and select Load manually.':'Insert filament and select Load manually. Automatic insertion is paused.';
- if(sharedCut(d)&&!d.permitted)return 'Klipper blocks extruder movement at this temperature. Preheat to enable shared retract. The feeder will wait.';
+ if(sharedCut(d)&&!d.permitted)return 'Klipper blocks extruder movement at this temperature. Select Unload to preheat for shared retract. Both motors will wait.';
  if(sharedCut(d))return d.stats.shared_precut!==1?'Update RXFA.cfg in Pin setup and restart Klipper for shared retract.':'Both motors retract '+d.stats.unload_shared+' mm, then the feeder retracts '+d.stats.unload_distance+' mm. Cutter skipped.';
  if(externalUnload(d))return 'Unload runs '+[$('skipCut').checked?'':d.stats.cut_hook,d.stats.unload_hook,'feeder'].filter(Boolean).join(' → ');
  if(precut(d))return 'Unload retracts only the feeder. No cutter or extruder movement.';
@@ -970,7 +970,9 @@ function panelCommand(k,status){
 async function act(k,auto=null){
  cancelRoute('Automatic loading cancelled: manual motion selected.');
  if(!auto)cancelHeatUnload('Automatic unload cancelled: manual control selected.');
- if(!pending&&k==='unload'&&promptForHeat(data)){openHeat('Unload requires the correct material temperature. Choose Set target & unload to automatically unload at temperature.');return}
+ if(!pending&&k==='unload'&&promptForHeat(data)){openHeat(sharedCut(data)
+  ? 'Klipper is blocking shared retract. Choose your material temperature, then Set target & unload. Both motors will wait for permission. The cutter will be skipped.'
+  : 'Unload requires the correct material temperature. Choose Set target & unload to automatically unload at temperature.');return}
  if(pending||!allowed(data,k))return;
  if(!live){simulate(k);return}
  const s=session,before=data,command=panelCommand(k,before);
@@ -3140,7 +3142,7 @@ function openHeat(reason=''){
  if($('setHeat').disabled||!data||$('heatBox').open)return;
  $('heatSet').hidden=false;
  routeHeatChoice=null;$('heatRoute').hidden=true;$('heatUnload').hidden=false;drawCutUnload(data);
- $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target);put('heatError','');
+ $('heatFinish').hidden=$('stageHeat').hidden||$('stageHeat').disabled; $('heatTarget').value=Math.round(data.target||(sharedCut(data)?Number($('routeTemp').value)||0:0));put('heatError','');
  put('heatInfo',(live?location.host:'Demo')+' · '+(reason||'Set 0 to switch off.'));$('heatBox').showModal()
 }
 $('nozzle').onclick=e=>{if(e.target!==$('demoHeat')&&e.target!==$('coolNow')&&e.target!==$('cancelHeatUnload'))openHeat()};
@@ -3162,6 +3164,8 @@ async function setTarget(value,finish=false,inline=false,quickCool=false,autoUnl
    const cfg=await request('/printer/objects/query?configfile=settings');
    max=Math.floor(Number(cfg.status?.configfile?.settings?.extruder?.max_temp))-1;
    const d=await read();heatState=d;
+   const minExtrude=Number(cfg.status?.configfile?.settings?.extruder?.min_extrude_temp);
+   if(autoUnload&&sharedCut(d)&&Number.isFinite(minExtrude)&&target<minExtrude)throw Error('Klipper requires at least '+minExtrude+' °C for shared retract. Select a suitable material temperature.');
    if(autoUnload&&(!autoUnloadEligible(d,target)||d.a!==data.a||d.entry!==data.entry||d.tool!==data.tool||d.print!==data.print||panelCommand('unload',d)!==panelCommand('unload',data)))throw Error('Automatic unload cancelled: printer state changed.');
    if(target===0&&!cooldownAllowed(d))throw Error('Cooldown cancelled: printer state changed.');
    if(finish&&(d.a!==6||d.paused||d.sd||!d.tool||!d.entry||!d.enabled||d.stats?.heat_goal!==0||target<170))throw Error('Stage filament and select a valid hot target.');
@@ -3390,7 +3394,7 @@ function routeAllows(d,i){
  if(needsRetractFix(d)&&(i===1||i===0&&feederOnlyUnload(d)))return false;
  if(!routeIdle(d))return false;
  const modern=routeReady(d),known=modern||routeLegacy(d),staged=d.a===6&&d.entry&&d.tool,atEntry=d.a===0&&d.entry&&!d.tool;
- return [known&&(allowed(d,'unload')||!sharedCut(d)&&autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
+ return [known&&(allowed(d,'unload')||promptForHeat(d)||!sharedCut(d)&&autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
 }
 function routeHotReady(d,target){return !!(d?.hot&&d.target===target&&target>=170&&Math.abs(d.temp-target)<=4)}
 function cancelRoute(reason='Automatic loading cancelled. Heater target unchanged.'){
@@ -3537,7 +3541,7 @@ async function routeRun(i){
  if(pending||routeIntent)return;
  if(i!==5&&!routeAllows(data,i)||i===5&&!routeReady(data,true))return;
  if(i===0){
-  if(allowed(data,'unload'))return act('unload');
+  if(allowed(data,'unload')||promptForHeat(data))return act('unload');
   openHeat('Select the material temperature, then Set target & unload.');return
  }
  if(i===3&&!routeReady(data))return act('load');
@@ -4023,11 +4027,11 @@ $('saveCutEditor').onclick=async()=>{
 function cameraStatus(mode){put('cameraStatus',mode);$('cameraStatus').setAttribute('data-mode',mode)}
 
 function cutUnloadReady(d){
- return homeAllowed(d)&&hookIdle(d)&&d.stats.rxfa_cut_unload===2&&!!d.stats.cut_hook&&!d.stats.ptfe_mm&&!d.stats.rxfa_inlet_off&&d.permitted===true
+ return homeAllowed(d)&&hookIdle(d)&&!sharedCut(d)&&d.stats.rxfa_cut_unload===2&&!!d.stats.cut_hook&&!d.stats.ptfe_mm&&!d.stats.rxfa_inlet_off&&d.permitted===true
 }
 function drawCutUnload(d){
  const b=$('homeCutUnload');
- b.hidden=!live||!d?.stats?.cut_hook||$('heatUnload').hidden;
+ b.hidden=!live||sharedCut(d)||!d?.stats?.cut_hook||$('heatUnload').hidden;
  b.disabled=pending||!cutUnloadReady(d);
  b.title=d?.stats?.rxfa_cut_unload!==2?'Update RXFA.cfg when idle':!d.permitted?'Preheat for reverse handoff':'Home XY, cut, reverse both drives and unload'
 }

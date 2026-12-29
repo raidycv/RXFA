@@ -103,7 +103,7 @@ function unloadNeedsHeat(d){
  return !!(d&&d.ready&&d.enabled&&!d.running&&!d.service&&[0,5].includes(d.a)&&(d.tool||d.entry)&&!unloadHot(d)&&!feederOnlyUnload(d))
 }
 function promptForHeat(d){
- if(sharedCut(d))return false;
+ if(sharedCut(d))return d.stats.shared_precut===1&&d.permitted===false;
  return unloadNeedsHeat(d)&&d.hotLoad&&d.target===0
 }
 function heatHint(d){
@@ -139,7 +139,7 @@ function message(d){
  if(d.running)return 'Print active. Can’t load or unload. Pause to unload.';
  if(needsRetractFix(d))return 'Upgrade RXFA.cfg in Pin setup and restart Klipper before cold unload or Park. Older macros may feed forward.';
  if(d.stats?.manual_reload&&[0,5].includes(d.a))return d.entry&&!d.tool&&!d.a&&!d.stats.remove_tip?'Filament detected. Select Load manually.':d.entry||d.tool?'Unload any remaining filament, then reinsert it and select Load manually.':d.a===5?'Select Abort to clear the failed cycle, then insert filament and select Load manually.':'Insert filament and select Load manually. Automatic insertion is paused.';
- if(sharedCut(d)&&!d.permitted)return 'Klipper blocks extruder movement at this temperature. Preheat to enable shared retract. The feeder will wait.';
+ if(sharedCut(d)&&!d.permitted)return 'Klipper blocks extruder movement at this temperature. Select Unload to preheat for shared retract. Both motors will wait.';
  if(sharedCut(d))return d.stats.shared_precut!==1?'Update RXFA.cfg in Pin setup and restart Klipper for shared retract.':'Both motors retract '+d.stats.unload_shared+' mm, then the feeder retracts '+d.stats.unload_distance+' mm. Cutter skipped.';
  if(externalUnload(d))return 'Unload runs '+[$('skipCut').checked?'':d.stats.cut_hook,d.stats.unload_hook,'feeder'].filter(Boolean).join(' → ');
  if(precut(d))return 'Unload retracts only the feeder. No cutter or extruder movement.';
@@ -324,7 +324,9 @@ function panelCommand(k,status){
 async function act(k,auto=null){
  cancelRoute('Automatic loading cancelled: manual motion selected.');
  if(!auto)cancelHeatUnload('Automatic unload cancelled: manual control selected.');
- if(!pending&&k==='unload'&&promptForHeat(data)){openHeat('Unload requires the correct material temperature. Choose Set target & unload to automatically unload at temperature.');return}
+ if(!pending&&k==='unload'&&promptForHeat(data)){openHeat(sharedCut(data)
+  ? 'Klipper is blocking shared retract. Choose your material temperature, then Set target & unload. Both motors will wait for permission. The cutter will be skipped.'
+  : 'Unload requires the correct material temperature. Choose Set target & unload to automatically unload at temperature.');return}
  if(pending||!allowed(data,k))return;
  if(!live){simulate(k);return}
  const s=session,before=data,command=panelCommand(k,before);

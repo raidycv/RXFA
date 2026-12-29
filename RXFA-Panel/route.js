@@ -63,7 +63,7 @@ function routeAllows(d,i){
  if(needsRetractFix(d)&&(i===1||i===0&&feederOnlyUnload(d)))return false;
  if(!routeIdle(d))return false;
  const modern=routeReady(d),known=modern||routeLegacy(d),staged=d.a===6&&d.entry&&d.tool,atEntry=d.a===0&&d.entry&&!d.tool;
- return [known&&(allowed(d,'unload')||!sharedCut(d)&&autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
+ return [known&&(allowed(d,'unload')||promptForHeat(d)||!sharedCut(d)&&autoUnloadEligible(d,220)),modern&&staged&&!d.stats.gripped_tip,modern&&atEntry,known&&(atEntry||modern&&staged&&!d.stats.gripped_tip),known&&(atEntry||staged)][i]
 }
 function routeHotReady(d,target){return !!(d?.hot&&d.target===target&&target>=170&&Math.abs(d.temp-target)<=4)}
 function cancelRoute(reason='Automatic loading cancelled. Heater target unchanged.'){
@@ -210,7 +210,7 @@ async function routeRun(i){
  if(pending||routeIntent)return;
  if(i!==5&&!routeAllows(data,i)||i===5&&!routeReady(data,true))return;
  if(i===0){
-  if(allowed(data,'unload'))return act('unload');
+  if(allowed(data,'unload')||promptForHeat(data))return act('unload');
   openHeat('Select the material temperature, then Set target & unload.');return
  }
  if(i===3&&!routeReady(data))return act('load');

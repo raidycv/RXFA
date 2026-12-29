@@ -42,6 +42,8 @@ const flush=()=>new Promise(setImmediate);
  queryFails=false;finishPost();await action;assert.equal(els.badge.textContent,'Connected');
  assert.equal(posts.length,1);assert(!run('pending'));
  // Combined home/cut/unload uses the same monitor, with reverse movement even if inlet clears.
+ assert(els.skipCut.checked);
+ els.skipCut.checked=false;els.skipCut.onchange();
  run("openHeat();");
  const unload=els.homeCutUnload.onclick();await flush();
  assert.equal(posts.at(-1),'RXFA_HOME_CUT_UNLOAD');

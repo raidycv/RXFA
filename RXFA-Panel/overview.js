@@ -267,11 +267,11 @@ $('saveCutEditor').onclick=async()=>{
 function cameraStatus(mode){put('cameraStatus',mode);$('cameraStatus').setAttribute('data-mode',mode)}
 
 function cutUnloadReady(d){
- return homeAllowed(d)&&hookIdle(d)&&d.stats.rxfa_cut_unload===2&&!!d.stats.cut_hook&&!d.stats.ptfe_mm&&!d.stats.rxfa_inlet_off&&d.permitted===true
+ return homeAllowed(d)&&hookIdle(d)&&!sharedCut(d)&&d.stats.rxfa_cut_unload===2&&!!d.stats.cut_hook&&!d.stats.ptfe_mm&&!d.stats.rxfa_inlet_off&&d.permitted===true
 }
 function drawCutUnload(d){
  const b=$('homeCutUnload');
- b.hidden=!live||!d?.stats?.cut_hook||$('heatUnload').hidden;
+ b.hidden=!live||sharedCut(d)||!d?.stats?.cut_hook||$('heatUnload').hidden;
  b.disabled=pending||!cutUnloadReady(d);
  b.title=d?.stats?.rxfa_cut_unload!==2?'Update RXFA.cfg when idle':!d.permitted?'Preheat for reverse handoff':'Home XY, cut, reverse both drives and unload'
 }
