@@ -11,18 +11,19 @@ for name, src in re.findall('^\\[(?:gcode_macro|delayed_gcode) (.+?)\\]\\n([^\\[
 print(len(mac))
 import ast
 
-def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, temp=210, tolerance=0, reject=False):
+def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, temp=210, tolerance=0, reject=False, heat_trace=None, expected_wait=None, stable=0, timeout=8):
     s = {k: ast.literal_eval(v) for k, v in re.findall('^variable_(\\w+): (.*)$', cfg, re.M) if not v.startswith('{%')}
     key = 'filament_switch_sensor second'
-    s.update(handoff_tolerance=tolerance, start_mode=3, arrival_check="" if inlet_only else key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
+    s.update(handoff_tolerance=tolerance, stable_seconds=stable, heat_wait_seconds=timeout, start_mode=3, arrival_check="" if inlet_only else key, max_travel=limit, approach_distance=5, arrival_advance=8, parked=int(first > 0))
     p = {'gcode_macro _AUTOLOADER': s, 'filament_switch_sensor loader_entry': dict(enabled=True, filament_detected=True), 'filament_switch_sensor material_0': dict(enabled=True, filament_detected=first == 0), key: dict(enabled=True, filament_detected=second == 0), 'extruder': dict(target=210, temperature=temp, can_extrude=True), 'print_stats': dict(state='printing'), 'pause_resume': dict(is_paused=False), 'configfile': dict(settings=dict(extruder=dict(max_extrude_only_distance=50)))}
 
     def error(msg):
         raise ValueError(msg)
     mm = 0
+    waits = 0
 
     def call(name, params):
-        nonlocal mm
+        nonlocal mm, waits
         if name=='_RXFA_PRINT_STEP' and fault:
             if fault=='heat': p['extruder']['can_extrude']=False
             if fault=='inlet': p['filament_switch_sensor material_0']['filament_detected']=False
@@ -44,6 +45,15 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
                 pass
             elif op in mac:
                 call(op, dict((x.split('=') for x in cmd.split()[1:])))
+            elif op == 'G4' and name == '_RXFA_PRINT_HEAT_TICK':
+                waits += 1
+                assert waits <= timeout
+                if heat_trace and waits <= len(heat_trace):
+                    sample = heat_trace[waits-1]
+                    if isinstance(sample,dict):
+                        p['extruder'].update(sample)
+                    else:
+                        p['extruder']['temperature'] = sample
             elif op == 'G1' or ' MOVE=' in cmd:
                 assert inlet_only or not p[key]['filament_detected']
                 mm += float(re.search('(?:MOVE=| E)([.0-9]+)', cmd)[1])
@@ -52,13 +62,14 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
                 p[key]['filament_detected'] = mm >= second
     try:
         call('RXFA_PRINT_START', {})
-        if inlet_only and not fail:
+        if inlet_only and not fail and expected_wait is None:
             before = mm
             call('RXFA_PRINT_START', {})
             assert before == mm
     except ValueError as ex:
         if reject:
             assert 'print temperature' in str(ex) and mm == 0 and not s['clamped'], ex
+            if expected_wait is not None: assert waits == expected_wait
             return
         if fault:
             assert ('Lost extrusion' if fault=='heat' else 'Sensor 1 clear') in str(ex), ex
@@ -66,6 +77,7 @@ def simulate(limit, first, second, fail=False, inlet_only=False, fault=None, tem
         assert fail and s['active'] == 5 and (not s['clamped']), ex
     else:
         assert not reject and not fail and mm == second and (not s['active']) and (not s['clamped'])
+    if expected_wait is not None: assert waits == expected_wait, waits
     print('travel', mm, 'limit', limit, 'failed', fail)
 simulate(620, 0, 10, True, inlet_only=True, fault='heat')
 simulate(620, 0, 10, True, inlet_only=True, fault='inlet')
@@ -217,17 +229,26 @@ def load_tests():
     p[key]['filament_detected']=True
     assert not render('_RXFA_SECOND_STEP').strip()
     p[key]['filament_detected']=False
-    assert render('RXFA_PRINT_START').count('_RXFA_CHECK_LOAD_TEMP')==3
+    assert '_RXFA_PRINT_WAIT_TEMP' in render('RXFA_PRINT_START')
+    assert '_RXFA_PRINT_HEAT_TICK' in render('_RXFA_PRINT_WAIT_TEMP')
+    assert '_RXFA_CHECK_LOAD_TEMP' in render('_RXFA_PRINT_WAIT_TEMP')
     s['verify_second']=0
     assert render('_RXFA_VERIFY_SECOND').strip()=='_AUTOLOADER_PURGE'
     assert 'F270' in render('_AUTOLOADER_PURGE')
     p[key]['enabled']=False
-    assert '_RXFA_PRINT_STEP' in render('RXFA_PRINT_START')
+    assert '_RXFA_PRINT_STEP' in render('_RXFA_PRINT_START_READY')
     s['load_min']=220
     try: render('RXFA_PRINT_START')
     except ValueError as exc: assert 'print temperature' in str(exc)
     else: raise AssertionError('load minimum ignored')
 load_tests()
+# A temperature just outside tolerance recovers; dwell is bounded, even if it never recovers.
+simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[209.5],expected_wait=1)
+simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[210,208,210,210,210],stable=2,expected_wait=5)
+simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,timeout=3,reject=True,expected_wait=3)
+simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[{'target':0}],reject=True,expected_wait=1)
+simulate(620,0,10,inlet_only=True,temp=208,tolerance=1,heat_trace=[{'temperature':210,'can_extrude':False},{'can_extrude':True}],expected_wait=2)
+print('PASS bounded print-start heat wait, stable hold, target changes and extrusion permission')
 
 def cold_handoff_tests():
     s = {k: ast.literal_eval(v) for k,v in re.findall(r'^variable_(\w+): (.*)$',cfg,re.M)}

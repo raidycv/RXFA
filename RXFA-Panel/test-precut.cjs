@@ -124,3 +124,7 @@ assert(env.upgradedWithActions.includes('# RXFA action loader @none'));
 assert(env.upgradedWithActions.includes('# RXFA action nozzle CHANGE_SPOOL'));
 assert(env.upgradedWithActions.includes('if false and printer.print_stats.state'));
 assert.equal(run('migrateStock(upgradedWithActions,true)'),true);
+
+env.previousPrintHeat=fs.readFileSync('vbeforeprintheatwait.cfg','utf8');
+assert.equal(run('migrateStock(previousPrintHeat)'),run('templateRX'));
+assert.equal(run("migrateStock(previousPrintHeat+'# custom')"),env.previousPrintHeat+'# custom');

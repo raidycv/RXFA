@@ -18,7 +18,7 @@ assert.throws(()=>run("cleanProfiles([presetProfile('PLA')])"));
  assert(!els.quickFeed&&!els.quickBack&&!els.quickNote);
  const cfg=fs.readFileSync('examples/RXFA.cfg','utf8');
  for(const macro of ['RXFA_APPLY_PROFILE','RXFA_PRINT_START','RXFA_PRINT_END','RXFA_PRINT_CANCEL','_RXFA_RECORD'])assert(cfg.includes('[gcode_macro '+macro+']'));
- const start=cfg.split('[gcode_macro RXFA_PRINT_START]')[1].split('\n[')[0];
+ const start=cfg.split('[gcode_macro RXFA_PRINT_START]')[1].split('[gcode_macro RXFA_PRINT_CANCEL]')[0];
  assert(start.includes('not s.gripped_tip and not after_heat'));
  assert(start.includes('not e.can_extrude')&&start.includes('(e.temperature-e.target)|abs > (s.handoff_tolerance'));
  assert(start.includes("s.arrival_check if s.verify_second else ''"));

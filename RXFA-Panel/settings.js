@@ -27,7 +27,7 @@ const groups={
  ['arrival_advance','Sensor 2 search distance','mm',0,50,'Extra travel after shared advance. Zero checks without extra travel. Also shown in Pin setup.'],
  ['arrival_speed','Sensor 2 approach speed','mm/s',0.1,30,'Extruder speed during the extra search after shared advance.'],
  ['purge_feedrate','Post-handoff purge speed','mm/min',1,1800,'Extruder speed after release. 300 mm/min equals 5 mm/s.'],
- ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for a hot nozzle. The macro does not heat it.',true],
+ ['heat_wait_seconds','Heat timeout','s',1,1800,'Maximum wait for print-start temperature or automatic heated finish. RXFA print start does not change the nozzle target.',true],
  ['purge_distance','Purge after release','mm',0,50,'Extruder-only travel after handoff.']],
  'Unload':[
  ['unload_pre_distance','Initial retract','mm',0.1,50,'Extruder-only pull before the feeder engages.'],
