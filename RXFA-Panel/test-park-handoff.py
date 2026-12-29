@@ -205,7 +205,7 @@ p['extruder'].update(target=210,temperature=210)
 p['filament_switch_sensor material_0']['filament_detected']=True
 reports=[]
 assert mac['RXFA_HANDOFF_STATUS'].render(printer=p).strip()=='_RXFA_SEEK_ERROR REASON=STATUS'
-p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1)
+p['gcode_macro _AUTOLOADER'].update(gripped_tip=0,print_seated=0,final_heat_wait=1,step_heat_wait=1,smooth_handoff=1,fast_heat=1)
 output=mac['_RXFA_SEEK_ERROR'].render(printer=p,params={'REASON':'STATUS'},action_respond_info=lambda msg: reports.append(msg) or '')
 assert not output.strip() and 'Sensor1=1 Sensor2=off' in reports[0]
 print('PASS read-only status', reports[0])
@@ -242,7 +242,9 @@ def load_tests():
     assert not render('_RXFA_SECOND_STEP').strip()
     p[key]['filament_detected']=False
     assert '_RXFA_PRINT_WAIT_TEMP' in render('RXFA_PRINT_START')
-    assert '_RXFA_PRINT_HEAT_TICK' in render('_RXFA_PRINT_WAIT_TEMP')
+    assert render('_RXFA_PRINT_WAIT_TEMP').count('_RXFA_PRINT_HEAT_TICK')==1
+    s['print_wait_ready']=1
+    assert not render('_RXFA_WAIT_REMAINING').strip()
     assert '_RXFA_CHECK_LOAD_TEMP' not in render('_RXFA_PRINT_WAIT_TEMP')
     s['verify_second']=0
     assert render('_RXFA_VERIFY_SECOND').strip()=='_AUTOLOADER_PURGE'
@@ -322,3 +324,7 @@ print('PASS mid-handoff recovery at 8 mm and bounded timeout')
 
 simulate(580,0,20,inlet_only=True,fault='smooth')
 simulate(580,80,100,inlet_only=True,fault='smooth')
+
+simulate(580,0,10,inlet_only=True,temp=205,timeout=151,expected_wait=151,reject=True)
+simulate(580,0,10,inlet_only=True,temp=205,timeout=300,expected_wait=11,heat_trace=[205]*10+[210])
+simulate(580,0,10,inlet_only=True,timeout=300,expected_wait=0)
