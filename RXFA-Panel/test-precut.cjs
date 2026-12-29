@@ -165,3 +165,5 @@ env.prevEntry=fs.readFileSync('vbeforeentryreload.cfg','utf8');
 assert.equal(run('migrateStock(prevEntry)'),run('templateRX'));
 env.prevInsert=fs.readFileSync('vbeforereinsert.cfg','utf8');
 assert.equal(run('migrateStock(prevInsert)'),run('templateRX'));
+env.prevRunoutCommands=fs.readFileSync('vbeforerunoutcommands.cfg','utf8');
+assert.equal(run('migrateStock(prevRunoutCommands)'),run('templateRX'));

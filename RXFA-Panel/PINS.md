@@ -93,4 +93,4 @@ runout_gcode:
     {% endif %}
 ```
 
-If a separate cutter macro retracts past a switch before RXFA_PRINT_END begins, the guard cannot cover that earlier move. Configure the cutter in RXFA and let RXFA_PRINT_END call it once instead.
+For a separate cutter, use the Wiki PRINT_END example with RXFA_RUNOUT_OFF before the cut and RXFA_RUNOUT_ON after parking. Remove any duplicate definitions of these built-in macros before upgrading. The manual guard has a 90-second fallback. With an RXFA-managed cutter, RXFA_PRINT_END alone handles the guard.

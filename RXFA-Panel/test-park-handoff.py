@@ -394,6 +394,13 @@ def runout_tests():
                 assert ('PAUSE' in run('_RXFA_RUNOUT',SOURCE=source)) == (not active and not guard)
     assert 'suppress_runout VALUE=0' in run('_RXFA_REARM_RUNOUT')
     assert 'PAUSE' not in run('_RXFA_REARM_RUNOUT')
+    off=run('RXFA_RUNOUT_OFF')
+    assert 'suppress_runout VALUE=1' in off and 'DURATION=90' in off
+    s.update(suppress_runout=1,cancel_release=0)
+    for name in ('RXFA_RUNOUT_ON','RXFA_PRINT_CANCEL'):
+        out=run(name)
+        assert 'suppress_runout VALUE=0' in out and 'DURATION=0' in out
+        assert 'PAUSE' not in out and 'SET_FILAMENT_SENSOR' not in out
     p['print_stats']['state']='complete'
     p['virtual_sdcard']['is_active']=False
     assert 'PAUSE' not in run('_RXFA_RUNOUT',SOURCE='toolhead')
