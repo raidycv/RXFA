@@ -148,3 +148,4 @@ env.oldDirect=fs.readFileSync('vbeforedirect.cfg','utf8');
 assert.equal(run('migrateStock(oldDirect)'),run('templateRX'));
 env.prevUnload=fs.readFileSync('vbeforedirectunload.cfg','utf8');assert.equal(run('migrateStock(prevUnload)'),run('templateRX'));
 env.prevRestore=fs.readFileSync('vbeforeunloadrestore.cfg','utf8');assert.equal(run('migrateStock(prevRestore)'),run('templateRX'));
+env.prevEnd=fs.readFileSync('vbeforeendjob.cfg','utf8');assert.equal(run('migrateStock(prevEnd)'),run('templateRX'));
