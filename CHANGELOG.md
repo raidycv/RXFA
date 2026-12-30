@@ -1,5 +1,9 @@
 # Changelog
 
+## V3.5 hardware edition
+
+Corrected mount assignments in the STEP assembly, adjusted fastener alignment and exported both V3.5 print sets. V3.4 remains available.
+
 ## V3.4 hardware edition
 
 V3.4 updates the enclosure (P01), optional top lid (P09) and grip indicator (P10) for both left and right mounts. P02–P08 and the hardware list are unchanged from V3.3.

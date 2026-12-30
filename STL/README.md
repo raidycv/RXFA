@@ -1,6 +1,10 @@
 # RXFA printable files
 
-## V3.4 — current hardware
+## V3.5 — current hardware
+
+[Print guide](V3.5/) · [All 20 STLs](V3.5/RXFA-V3.5-STL.zip) · [Left](V3.5/Left-Mount/) · [Right](V3.5/Right-Mount/)
+
+## V3.4 — previous hardware
 
 [All 20 STL files](V3.4/RXFA-V3.4-STL.zip) · [Left mount](V3.4/Left-Mount/) · [Right mount](V3.4/Right-Mount/) · [Named STEP](../CAD/V3.4/RXFA-V3.4-Named-Assembly.step)
 

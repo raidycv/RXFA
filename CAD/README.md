@@ -1,5 +1,9 @@
 # RXFA CAD
 
+## V3.5 hardware
+
+[Assembly groups](V3.5/) · [Download STEP ZIP](RXFA-V3.5-CAD.zip) · [STL files](../STL/V3.5/)
+
 ## V3.4 hardware
 
 [Named STEP](V3.4/RXFA-V3.4-Named-Assembly.step) · [CAD ZIP](RXFA-V3.4-CAD.zip) · [Print files](../STL/V3.4/)

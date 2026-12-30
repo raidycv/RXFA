@@ -1,4 +1,4 @@
-# RXFA V3.4 · RX Filament Autoloader
+# RXFA V3.5 · RX Filament Autoloader
 
 **[▶ Original RXFA on YouTube](https://www.youtube.com/shorts/GogxG9mgiCw)** &nbsp; · &nbsp; [Previous MakerWorld print profile](https://makerworld.com/en/models/3903753-rx-filament-autoloader#profileId-4530864) &nbsp; · &nbsp; [Interactive BOM](https://raidycv.github.io/RXFA/) &nbsp; · &nbsp; [Klipper setup](Klipper/)
 
@@ -55,6 +55,12 @@ See [sensor setup](RXFA-Panel/PINS.md#choose-your-sensors) before installing. Th
 [Board presets and pin references](RXFA-Panel/BOARDS.md) · [Pin setup](RXFA-Panel/PINS.md)
 
 Open `web/index.html` from the extracted panel ZIP to try calibration and diagnostics in demo mode. Live maintenance and counters require the included API 5 configuration. Review your wiring and servo limits before installation. Use only one RXFA configuration. Hardware testing is pending.
+
+## RXFA V3.5 · hardware
+
+[CAD assembly](CAD/V3.5/) · [Download STEP ZIP](CAD/RXFA-V3.5-CAD.zip) · [All 20 STLs](STL/V3.5/RXFA-V3.5-STL.zip) · [Left mount](STL/V3.5/Left-Mount/) · [Right mount](STL/V3.5/Right-Mount/)
+
+Choose one side and print P01–P08. Add P09 and P10 together for the optional lid. V3.5 revises mounting alignment and separates the left and right hardware in the STEP tree. Physical fit testing is pending.
 
 ## RXFA V3.4 · hardware update
 
