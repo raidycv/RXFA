@@ -6,7 +6,7 @@
 
 [Web UI guide](#web-ui-guide) · [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
-[![RXFA V3.3 with grip indicator on the optional lid](Media/V3.3/RXFA-V3.3-Grip-Indicator.webp)](Media/V3.3/RXFA-V3.3-Grip-Indicator.webp)
+[![RXFA V3.5 left mount with blue housing, grip indicator and orange filament](Media/V3.5/RXFA-V3.5.jpg)](Media/V3.5/RXFA-V3.5.jpg)
 
 | [▶ How it works · 3D cutaway](https://raidycv.github.io/RXFA/videos/#mechanism) | [▶ Web UI · Loading cycle](https://raidycv.github.io/RXFA/videos/#ui) |
 | :---: | :---: |
