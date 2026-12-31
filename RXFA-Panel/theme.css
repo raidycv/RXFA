@@ -8,7 +8,7 @@ html[data-theme=light]{color-scheme:light;--offline:#ab3028;--demo:#924308;--ink
  --soft:hsl(207,21%,calc(var(--panel-lightness,93%) - 4%));--blue:#125b89;--warn:#a22a23}
 html[data-theme=light] body{background:hsl(209,19%,calc(var(--panel-lightness,93%) - 7%));color:var(--ink);--dim:#405263;--red:#bf3029;--mint:#10654e;--line:var(--edge)}
 html[data-theme=light] :is(section,dialog,.routePanel,.overviewCamera,.pinLayout details){background:var(--surface);color:var(--ink);border-color:var(--edge)}
-html[data-theme=light] header{background:#fff;border-color:var(--edge)}
+html[data-theme=light] header{background:var(--surface);border-color:var(--edge)}
 html[data-theme=light] header .rx-brand img{background:#10151b;padding:5px;border-radius:7px}
 html[data-theme=light] :is(#rxSidebar a,#rxSidebar a:first-child,#pages button,#tabs button,#setHeat,#settings #closeSet){color:var(--ink);background:transparent}
 html[data-theme=light] :is(#rxSidebar a:first-child span,#backHome,a,.boardPreset a,#wiring #motorOpen,#stepNo,#work #guideHint,#work #motionNote){color:var(--blue)}
@@ -74,3 +74,44 @@ html[data-theme=light] :where(input:not([type]),input[type=text],input[type=sear
 #arrivalWrap label+label{margin-top:9px}
 :where(input,textarea)::placeholder{color:var(--dim);opacity:1}
 html:not([data-theme=light]) :where(input,select,textarea):focus-visible{outline:2px solid #68bdb6;outline-offset:1px}
+
+/* Single feeder dashboard. Keep sensor, strand and warning colours independent. */
+:root{--title-font:Sora,system-ui,sans-serif;--ui-font:Outfit,system-ui,sans-serif;--reading-font:Rajdhani,ui-monospace,monospace}
+html[data-theme=gold]{--title-font:"Space Grotesk",system-ui,sans-serif;--ui-font:Inter,system-ui,sans-serif;--reading-font:"JetBrains Mono",monospace}
+body,body select,body input,body dialog{font-family:var(--ui-font)}
+body :is(h1,h2,h3,h4,button),body .routeStage button{font-family:var(--title-font)}
+body :is(.mono,time,#temp,#routeTemp),body #fields input,body .schematic svg text{font-family:var(--reading-font);font-variant-numeric:tabular-nums}
+body header>div{height:auto;flex-wrap:wrap;padding-block:10px}
+body header .rx-brand{max-width:100%;flex-wrap:wrap}
+header .rx-brand h1{font-size:clamp(17px,2vw,25px);line-height:1.2;letter-spacing:-.04em;padding:3px 0;background:linear-gradient(100deg,#ff393e,#ee5156 26%,#cd9599 57%,#b2bac4);background-clip:text;-webkit-background-clip:text;color:transparent}
+html[data-theme=light] header .rx-brand h1{background-image:linear-gradient(100deg,#ca2031,#923e49,#414d5b)}
+html[data-theme=light] body{background:hsl(210,20%,calc(var(--panel-lightness) - 5%))}
+html[data-theme=light] body :is(#load,#finish,#destGrip,#destHot,#startTrial){background:#d1e5fb;border-color:#91b9e4;color:#134f98}
+html[data-theme=light] body :is(#unload,#destUnload,#unloadTrial){background:#f7dce0;border-color:#e8adb6;color:#aa2636}
+@property --rx-turn{syntax:"<angle>";inherits:false;initial-value:0deg}
+html[data-theme=rainbow]{--accent:#d7ccff;--tint:#29263d;--rim-muted:#514c65}
+html[data-theme=rainbow] :where(button,select){--rim:conic-gradient(from var(--rx-turn),#52dadd,#7859ff 14%,#de65e9 30%,#ff7067 48%,#ffdc50 61%,#71e985 81%,#52dadd)}
+html[data-theme=gold]{--accent:#efc78c;--rim:linear-gradient(145deg,#fff0c6,#c09051 35%,#f8d59a 68%,#a87638);--tint:#302a21;--rim-muted:#675338}
+html[data-theme=gold] .schematic{background:radial-gradient(ellipse,#2e2922,#161514)}
+html[data-theme=gold] .driveTrim{stroke:#edc182}
+html[data-theme=rainbow] .schematic{background:linear-gradient(110deg,#142323,#201e2e 50%,#281c25)}
+html[data-theme=rainbow] .driveTrim{stroke:url(#rxSpectrum)}
+html:is([data-theme=gold],[data-theme=rainbow]) :is(section,dialog,.routePanel){border-color:var(--rim-muted)}
+html:is([data-theme=gold],[data-theme=rainbow]) :is(h2,h3){color:var(--accent)}
+html:is([data-theme=gold],[data-theme=rainbow]) body :is(button:not(.abort,#abort,#stopJog,#cancelTrial),select){
+
+ background:linear-gradient(var(--fill,#1e2025),var(--fill,#1e2025)) padding-box,var(--rim) border-box!important;
+ border:1px solid transparent!important;border-radius:999px!important;color:var(--accent)!important;
+ transition:--rx-turn .72s ease,filter .2s,box-shadow .2s
+}
+html:is([data-theme=gold],[data-theme=rainbow]) :is(#pages,#tabs) button{padding:8px 12px}
+html:is([data-theme=gold],[data-theme=rainbow]) :is(#pages,#tabs) button:not([aria-pressed=true]){--rim:linear-gradient(var(--rim-muted),var(--rim-muted));--accent:#c8cbd2}
+html:is([data-theme=gold],[data-theme=rainbow]) body button[aria-pressed=true]{--fill:var(--tint)}
+html:is([data-theme=gold],[data-theme=rainbow]) body :is(#load,#destGrip,#destHot,#finish,#startTrial,#endTrial,#stageHeat){--fill:#19395b;--accent:#c1e2ff}
+html:is([data-theme=gold],[data-theme=rainbow]) body :is(#unload,#destUnload,#unloadTrial){--fill:#522630;--accent:#ffced1}
+html:is([data-theme=gold],[data-theme=rainbow]) :is(button,select):enabled:is(:hover,:focus-visible){--rx-turn:65deg;filter:brightness(1.15);box-shadow:0 2px 9px var(--rim-muted)}
+html:is([data-theme=gold],[data-theme=rainbow]) #pages{overflow-x:auto;gap:8px;padding-bottom:8px}
+html:is([data-theme=gold],[data-theme=rainbow]) select option{background:#20222a;color:white}
+@media(max-width:760px){body header>div>.row{justify-content:flex-start}body #pages{overflow-x:auto}body #pages button{flex:none}body .rx-brand h1{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html[data-theme] body :is(button,select){transition:none!important}}
+@media(forced-colors:active){header .rx-brand h1{color:CanvasText}}

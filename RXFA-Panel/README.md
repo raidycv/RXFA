@@ -251,3 +251,7 @@ check cancels purge. Existing configurations must be upgraded through Macros & p
 ### KlipperScreen feeder-only mode
 
 **Feeder only · no heat** starts enabled. Load stages at the inlet sensor before the gears. Unload retracts staged filament until the feeder entry clears or the travel limit is reached. **Cut** separately runs the configured cutter macro, which may move the printer or heat the nozzle. No automatic cut is assumed. These controls require an idle printer. Turn off feeder-only mode for normal hot operation. Update RXFA.cfg and restart KlipperScreen after updating.
+
+### Appearance
+
+Choose Original, Rainbow, Gold or White in the header. Gold uses Space Grotesk, Inter and JetBrains Mono. The others use Sora, Outfit and Rajdhani. White follows the system light preference until you choose a theme. Previous Dark and Light choices map to Original and White. Preferences stay in this browser. Fonts are embedded for offline use.

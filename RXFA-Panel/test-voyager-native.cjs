@@ -7,6 +7,12 @@ async function check(href,match){
  Object.defineProperties(w.HTMLElement.prototype,{offsetHeight:{get:()=>44},offsetWidth:{get:()=>240}});
  w.Element.prototype.getBoundingClientRect=()=>({width:24,height:20,left:0,right:24});
  w.fetch=async()=>({ok:true,json:async()=>[{title:'Autoloader',href}]});
+ // Stop the launcher's scheduling before jsdom tears down the document.
+ const frames=new Set(),raf=w.requestAnimationFrame.bind(w);
+ w.requestAnimationFrame=callback=>{
+  const id=raf(t=>{frames.delete(id);callback(t)});
+  frames.add(id);return id;
+ };
  const tick=()=>new Promise(resolve=>w.requestAnimationFrame(resolve));
  item.onclick=()=>{w.location.hash='/link-autoloader'};
  try{
@@ -25,7 +31,7 @@ async function check(href,match){
   item.remove();await tick();await tick();
   assert(d.querySelector('#rxfa-sidebar'));
   assert.equal(item.textContent,'Autoloader');
- }finally{w.close()}
+ }finally{w.requestAnimationFrame=()=>0;for(const id of frames)w.cancelAnimationFrame(id);w.close()}
 }
 (async()=>{
  await check('/rxfa.html?v=082',true);

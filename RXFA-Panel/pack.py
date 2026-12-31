@@ -29,7 +29,7 @@ s=s.replace('<button id="mode">Connect printer</button>', '<button id="mode" hid
 s=s.replace('</style>',P('workspace.css').read_text()+'</style>').replace('<article>',P('workspace.html').read_text()+'<div id="homeView"><article>',1).replace('<div class="row" id="foot">','</div><div class="row" id="foot">')
 s=s.replace('\ndemo();\n</script>','\n'+P('workspace.js').read_text()+'\n'+P('controls.js').read_text()+'\n'+P('route.js').read_text()+'\n'+P('profiles.js').read_text()+'\n'+P('overview.js').read_text()+'\n'+P('sidebar.js').read_text()+'\n'+P('language.js').read_text()+'\nstartPanel();\n</script>')
 s=s.replace('<article class="lower">',P('route.html').read_text()+'<article class="lower">')
-theme = '<label class="themePicker"><span>Theme</span><select id="panelTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>'
+theme = '<label class="themePicker"><span>Theme</span><select id="panelTheme"><option value="dark">Original</option><option value="rainbow">Rainbow</option><option value="gold">Gold</option><option value="light">White</option></select></label>'
 theme += '<div class="themeLevel"><label for="themeBrightness">Brightness</label><input type="range" id="themeBrightness" min="0" max="100" value="55"><output id="themePercent" for="themeBrightness">55%</output></div>'
 s=s.replace('<button id="pinOpen">',theme+'<button id="pinOpen">',1)
 s=s.replace('</style>',P('theme.css').read_text()+'</style>',1)
@@ -40,6 +40,18 @@ s=s.replace('<div class="row" id="foot">',P('report.html').read_text()+'<div cla
 s=s.replace('GitHub ↗</a></nav>','GitHub ↗</a><a id="reportProblem" href="#problemDialog">Report a problem</a></nav>',1)
 s=s.replace('\nstartPanel();\n</script>',P('report.js').read_text()+'\nstartPanel();\n</script>',1)
 assert 'id="reportProblem"' in s and 'id="problemDialog"' in s
+# Bundle the Latin faces with their licenses so the single-file install works offline.
+faces=[]
+for family in ('Sora','Outfit','Rajdhani','Space Grotesk','Inter','JetBrains Mono'):
+ slug=family.lower().replace(' ','-')
+ license_text=P(f'fonts/{slug}-LICENSE.txt').read_text()
+ faces.append('/* '+license_text.replace('*/','* /')+' */')
+ for weight in (400,700):
+  data=P(f'fonts/{slug}-{weight}.woff2').read_bytes()
+  assert data.startswith(b'wOF2')
+  encoded=base64.b64encode(data).decode('ascii')
+  faces.append(f'@font-face{{font-family:"{family}";font-weight:{weight};font-display:swap;src:url(data:font/woff2;base64,{encoded}) format("woff2")}}')
+s=s.replace('</style>','\n'.join(faces)+'</style>',1)
 # Keep the favicon self-contained for all frontends and offline copies.
 icon=base64.b64encode(P('favicon.png').read_bytes()).decode('ascii')
 s=s.replace('</title>', '</title><link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,'+icon+'">', 1)
