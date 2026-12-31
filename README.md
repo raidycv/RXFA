@@ -4,6 +4,8 @@
 
 **[Lightweight RXFA installer · SSH](#installation)** · [Update RXFA](#update-rxfa) · [Voyager UI](RXFA-Panel/README.md#voyager-ui) · [Moonraker Update Manager](#moonraker-update-manager)
 
+**[▶ Try the interactive single-feeder demo](https://raidycv.github.io/RXFA/demo.html)** · No printer required. Try Load and Unload, change themes, or explore a simulated failed load.
+
 [Web UI guide](#web-ui-guide) · [KlipperScreen install](#klipperscreen-installation) · [KlipperScreen uninstall](#klipperscreen-uninstall)
 
 [![RXFA V3.5 left mount with blue housing, grip indicator and orange filament](Media/V3.5/RXFA-V3.5.jpg)](Media/V3.5/RXFA-V3.5.jpg)
